@@ -1,0 +1,5 @@
+# Markdown 衝突時保留兩邊內容（union merge），讓多個 session 同時改檔也不會中斷。
+# 只對本機／雲端 session 的 git merge、git pull 生效；GitHub 網頁 PR 的 Merge 按鈕不套用。
+# 副作用：同一段被兩邊改過時會留下兩份，所以 merge 後要跑 python3 .claude/scripts/docs_check.py check（抓重複標題）。
+*.md merge=union
+*.MD merge=union

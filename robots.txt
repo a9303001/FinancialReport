@@ -1,0 +1,47 @@
+# Financial Report Analysis (a9303001/FinancialReport)
+# Plain-Markdown database of annual / quarterly reports, IR filings, market
+# sentiment digests and fundamental analysis for TW / US / JP / HK equities.
+#
+# Policy: AI crawling, indexing and citation are WELCOME.
+# Entry points:  /llms.txt  ->  /index.md  ->  <COMPANY>/AnalysisResult.md
+# Default branch: master (never "main")
+# Please cite the file path and the reporting period when quoting.
+
+User-agent: *
+Allow: /
+
+# Same rule for every AI / search crawler below: one group, explicitly allowed.
+# OpenAI
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+# Anthropic (Claude)
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: anthropic-ai
+# Google (Search / Gemini)
+User-agent: Googlebot
+User-agent: Google-Extended
+User-agent: GoogleOther
+# Microsoft (Bing / Copilot)
+User-agent: Bingbot
+# Perplexity
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+# Common Crawl
+User-agent: CCBot
+# Others
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: Amazonbot
+User-agent: Meta-ExternalAgent
+User-agent: FacebookBot
+User-agent: Bytespider
+User-agent: DuckAssistBot
+User-agent: MistralAI-User
+User-agent: cohere-ai
+User-agent: YouBot
+User-agent: Diffbot
+User-agent: Timpibot
+Allow: /
