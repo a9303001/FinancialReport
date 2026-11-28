@@ -34,10 +34,10 @@ description: 收集個股「最新財務報告（2 年報 + 1 季報）」與「
 | 抓網頁 | `WebFetch` | `read_url` / `read_url_content` |
 | 指令 / 下載 / 跑腳本 | `Bash`（`curl`、`python` 等） | `run_shell_command` |
 | 讀寫檔 | `Read` / `Edit` / `Write` | `view_file` / `write_file` / `edit_file` |
-| MCP 爬取 | `firecrawl_*`、Bright Data `scrape_as_markdown` / `search_engine`、`mcp__Apify__*`、`mcp__playwright__*`、Exa `web_search_exa` | 已連接的同名 MCP 工具 |
+| MCP 爬取 | `firecrawl_*`、Bright Data `web_fetch`（舊名 `scrape_as_markdown`）/ `search_engine`、`mcp__Apify__*`、`mcp__playwright__*`、Exa `web_search_exa` | 已連接的同名 MCP 工具 |
 | 呼叫其他 Skill | `Skill`（`edinet`、`hkexnews`、`edgar`、`mops`、`Convert2md`） | 直接讀該 skill 的 `SKILL.md` 照做 |
 
-- **內建工具** = `WebSearch` / `WebFetch` / `curl` 這類原生工具；`curl` 一律帶瀏覽器 User-Agent（下文寫 `<UA>`）：`-A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36"`。Claude 的 MCP 工具若是延遲載入（deferred），先用 `ToolSearch`（如 `select:mcp__brightdata__scrape_as_markdown`）載入再呼叫；搜不到才算「環境沒連上」。
+- **內建工具** = `WebSearch` / `WebFetch` / `curl` 這類原生工具；`curl` 一律帶瀏覽器 User-Agent（下文寫 `<UA>`）：`-A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36"`。Claude 的 MCP 工具若是延遲載入（deferred），先用 `ToolSearch`（如 `select:mcp__brightdata__web_fetch`）載入再呼叫；搜不到才算「環境沒連上」。
 - 下文路徑：`<REPO>` = repo 根目錄；`<SK>` = `<REPO>/.claude/skills/collectStk`（Gemini 用 `.agents/skills/collectStk`，內容相同）；`<SCRATCH>` = 暫存目錄；`<資料夾>` = 公司資料夾絕對路徑。
 
 本 Skill 的檔案（`.claude/skills/collectStk/` 為唯一編輯來源，`.agents/` 是鏡像）：
@@ -88,14 +88,14 @@ MCP 分兩類，故障原因與修法不同：
 
 #### 3.0.1 怎麼測
 
-**測「真正要用的抓取工具」**，不要測統計／目錄類工具：連接器權限是逐工具設定，`session_stats`、`search-actors` 能用不代表 `scrape_as_markdown`、`apify--web-fetch` 能用。
+**測「真正要用的抓取工具」**，不要測統計／目錄類工具：連接器權限是逐工具設定，`session_stats`、`search-actors` 能用不代表 `web_fetch`、`apify--web-fetch` 能用。
 
 同一則回應內平行送出（目標都用 `https://example.com`，花費最低）：
 
 | MCP | 探測呼叫 | 成功判準 |
 | :--- | :--- | :--- |
 | Firecrawl | `firecrawl_scrape`（url `https://example.com`、`formats: ["markdown"]`） | 回傳含 `documentation examples`，或 `metadata.title` 為 `Example Domain` |
-| Bright Data | `scrape_as_markdown`（同上） | 回傳 `title` 為 `Example Domain` |
+| Bright Data | `web_fetch`（舊名 `scrape_as_markdown`；同上） | 回傳 `title` 為 `Example Domain` |
 | Apify | `apify--web-fetch`（`GET /`，query `url=https://example.com`）；沒有此工具就用 `call-actor` 跑 `apify/rag-web-browser` | 同上 |
 | Exa | `web_search_exa`（`numResults: 1`，查該公司名） | 有結果 |
 | Playwright | `browser_navigate` 到 `https://example.com` | 頁面標題 `Example Domain` |
@@ -120,7 +120,7 @@ MCP 分兩類，故障原因與修法不同：
 #### 3.0.3 「需要核准」的根因與修法（寫進報告給使用者；AI 不可自行處理）
 
 - **根因**：claude.ai 連接器的工具權限設成「需要核准（Needs approval）」時，claude.ai 會把 `always_ask` 政策推給 session。這一層高於 repo 設定：`.claude/settings.json` 的 `permissions.allow`（已含 `mcp__*`、`mcp__brightdata__*`、`mcp__firecrawl-mcp__*`）與 `PermissionRequest` 自動允許 hook 都管不到；雲端 session 也會忽略 `defaultMode: bypassPermissions`。**不要再為此改 repo 設定。**
-- **修法（使用者做一次，之後所有雲端與排程執行都生效）**：開 `https://claude.ai/customize/connectors` → 點 **Firecrawl** → 工具權限（Tool permissions）設為「一律允許（Always allow）」；**Bright Data**、**Apify**、**Exa** 同樣處理。可直接整個連接器設一律允許；最少要開：Firecrawl `firecrawl_scrape`、`firecrawl_search`；Bright Data `scrape_as_markdown`、`search_engine`；Apify `apify--web-fetch`、`call-actor`、`get-dataset-items`；Exa `web_search_exa`。選項是灰的 = 組織管理員鎖住，要請管理員開。
+- **修法（使用者做一次，之後所有雲端與排程執行都生效）**：開 `https://claude.ai/customize/connectors` → 點 **Firecrawl** → 工具權限（Tool permissions）設為「一律允許（Always allow）」；**Bright Data**、**Apify**、**Exa** 同樣處理。可直接整個連接器設一律允許；最少要開：Firecrawl `firecrawl_scrape`、`firecrawl_search`；Bright Data `web_fetch`（舊名 `scrape_as_markdown`）、`search_engine`；Apify `apify--web-fetch`、`call-actor`、`get-dataset-items`；Exa `web_search_exa`。選項是灰的 = 組織管理員鎖住，要請管理員開。
 - **需重新登入**：同一頁面點該連接器重新連線。**額度**：到該服務後台加值或等下個計費週期。
 
 #### 3.0.4 連接器被停用時的替代路徑
@@ -135,7 +135,7 @@ MCP 分兩類，故障原因與修法不同：
 
 1. **先查 §4 站點知識庫**：該站有已驗證的免 MCP 捷徑（官方 API、SSR 頁、替代站），直接用，成功即止。
 2. **內建工具**：`curl` / `WebFetch`。
-3. **MCP 鏈**：`firecrawl_scrape` → Bright Data `scrape_as_markdown` → Apify → Playwright，依序遞補，任一成功即止；**預檢停用的直接略過**。Apify 抓一般網頁用 `apify--web-fetch` 或 `apify/rag-web-browser`（`query` 填網址、`maxResults: 1`，一次約 0.01 CU）。
+3. **MCP 鏈**：`firecrawl_scrape` → Bright Data `web_fetch` → Apify → Playwright，依序遞補，任一成功即止；**預檢停用的直接略過**。Apify 抓一般網頁用 `apify--web-fetch` 或 `apify/rag-web-browser`（`query` 填網址、`maxResults: 1`，一次約 0.01 CU）。
 4. **索引**：整條鏈失敗、或 §4 註明「只能取索引」→ `firecrawl_search` / Bright Data `search_engine` / Exa `web_search_exa` / `WebSearch`（搭 `site:` 或 `allowed_domains`），依 §3.6 標註。
 
 | 規則 | 內容 |
