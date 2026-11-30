@@ -1,13 +1,11 @@
 ---
 name: sector-software
-description: 軟體與網路平台產業分析 Skill（《股市真規則》第 19 章）— 企業軟體、SaaS、資安、垂直軟體、網路平台。分析這類個股時由 sector-router 載入：轉換成本與網路效應、遞延收入與 billings、ARR／NRR、DSO、資本化軟體、股票酬勞（SBC）稀釋、Rule of 40 等 KPI，Dorsey 列出的軟體會計紅旗、附註必讀與評價方法。
+description: 軟體與網路平台產業分析 Skill — 企業軟體、SaaS、資安、垂直軟體、網路平台。分析這類個股時由 sector-router 載入：轉換成本與網路效應、遞延收入與 billings、ARR／NRR、DSO、資本化軟體、股票酬勞（SBC）稀釋、Rule of 40 等 KPI，軟體會計紅旗、附註必讀與評價方法。
 ---
 
 # sector-software — 軟體與網路平台
 
-> **出處**：《股市真規則》第 19 章 Software（Segments、Economic Moats、Software Accounting 101、Red Flags、
-> Hallmarks of Success、What's Not to Like）。SaaS 指標（ARR、NRR、Rule of 40）為延伸。
-> **用法**：先過 `sector-router` §4，再讀本檔；輸出規格見 `sector-router` §5。
+> **用法**：由 `sector-router` 判定產業後載入（StockAnalysis 與對話中的個股分析都要），先過 router §3 共通框架，再讀本檔；輸出規格見 router §4。
 
 ---
 
@@ -16,7 +14,7 @@ description: 軟體與網路平台產業分析 Skill（《股市真規則》第 
 - **邊際成本接近零**：寫好一次就能賣無數次 → 毛利率常 70–90%，規模一大營業利益率可以非常高。
 - **前期成本高、收入慢慢進來**：訂閱制讓營收平滑，但早期 FCF 為負。
 - **技術變遷快**：今天的龍頭可能被平台轉移（主機 → PC → 雲端 → AI）淘汰。
-- Dorsey 的「What's Not to Like」：大量股票酬勞稀釋股東、會計裁量空間大、熱門題材常讓估值脫離基本面。
+- 不討喜之處：大量股票酬勞稀釋股東、會計裁量空間大、熱門題材常讓估值脫離基本面。
 
 ## 2. 護城河
 
@@ -54,7 +52,7 @@ description: 軟體與網路平台產業分析 Skill（《股市真規則》第 
 6. **併購**：PPA、商譽、取得的技術與客戶關係攤銷年限。
 7. **雲端採購承諾**：對 AWS／Azure／GCP 的長期運算資源採購承諾（未來的固定成本義務）。
 
-## 6. 紅旗（Dorsey 第 19 章「Red Flags」＋延伸）
+## 6. 紅旗
 
 - **DSO 上升**：可能在給客戶更長付款期限換營收，或提前認列。
 - **遞延收入成長放緩或下降**、billings 成長落後營收。
@@ -86,7 +84,7 @@ description: 軟體與網路平台產業分析 Skill（《股市真規則》第 
 - **支柱 5**：用 RPO、NRR、billings 推未來成長，不只看歷史營收。
 - **第 9 段股數變化**：SBC 造成的年稀釋率一定要寫，即使 2 年變化 < 10%（寫一行即可）。
 
-## 10. 檢核清單（Dorsey 第 19 章濃縮）
+## 10. 檢核清單
 
 - [ ] 收入有多少是經常性？客戶黏著度（NRR、轉換成本）多高？
 - [ ] 遞延收入、DSO、未開票應收是否健康？
@@ -94,6 +92,13 @@ description: 軟體與網路平台產業分析 Skill（《股市真規則》第 
 - [ ] SBC 稀釋多大？扣掉 SBC 後還賺錢嗎？
 - [ ] 技術平台轉移（例如 AI）會強化還是削弱護城河？
 
+## 參考來源
+
+> 書籍觀點只作參考，已融入上面各段，不按書的章節編排。新增書籍時：把重點融入對應段落（KPI、附註、紅旗、評價…），
+> 再在下面加一行「書名（作者，年份）｜補了哪些段落」。
+
+- 《股市真規則》（The Five Rules for Successful Stock Investing，Pat Dorsey，2004）｜產業本質、護城河、紅旗、檢核清單
+
 ## 經驗補充
 
-- （新增格式：yyyy-MM-dd｜公司｜學到什麼）
+- （新增格式：yyyy-MM-dd｜學到什麼；寫成不看公司名也能懂的產業通則）

@@ -252,8 +252,8 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `Convert2md` | 用 MCP `convert_pdf_to_markdown` 把 PDF 轉 Markdown（加 `--html` 時用 `scripts/html2md.py` 轉 SEC HTML／iXBRL），檢查 CID 亂碼並刪除失敗檔；掃描與驗收腳本在 `scripts/`（可帶掃描範圍參數只轉指定資料夾，如 `collectState` 只轉 `<cc>_state/`） |
 | `collectState` | `jp /collectState`、`hk /collectState`：只抓最近 1 個月：先刪 `<cc>_state/` 發布日超過 1 個月的資料，再只收集該國最近 1 個月發布的房地產／REIT 新聞、報告與輿情（已收過的不重抓）（hk 加中國房地產），全部轉 Markdown 並重建 `0.Index.md`；只收集不分析（分析由 `stateAnalysis` 負責） |
 | `stateAnalysis` | `jp /stateAnalysis`、`hk /stateAnalysis`：讀 `<cc>_state/` 與本機 REIT 資料夾＋deep research，依景氣溫度計、五盞燈、房價 40 個月／租金 60 個月規則、政策與土地制度情境，判斷 REIT 進場時點與逐檔燈號，整份重寫 `<cc>_state/AnalysisResult.md`（越重要越上面：前五章白話首頁、之後佐證；零表格、≤ 1000 行） |
-| `sector-router` | 產業分流：分析任何個股前先載入，依分部營收／營業利益判定產業、載入對應 `sector-*` Skill，並套用 Dorsey《股市真規則》共通框架（五大規則、護城河、10 分鐘測試、財報造假警訊）；內含追蹤公司 → 產業對照 |
-| `sector-*`（18 個） | 產業分析重點：`healthcare`、`consumer-services`、`business-services`、`banks`、`insurance`、`software`、`hardware`、`semiconductors`、`media`、`telecom`、`consumer-goods`、`materials`、`industrials`、`autos`、`energy`、`utilities`、`reits`、`real-estate`；每個含護城河、必看 KPI、財報科目、附註必讀、紅旗、評價方法、市場別注意 |
+| `sector-router` | 產業分流：分析任何個股（含 `StockAnalysis`）時載入，每次由 AI 依最新財報分部營收／營業利益自行判定產業（不維護個股對照表），載入對應 `sector-*` Skill，並套用共通框架（護城河、10 分鐘快篩、財報警訊、評價原則） |
+| `sector-*`（18 個） | 產業分析重點：`healthcare`、`consumer-services`、`business-services`、`banks`、`insurance`、`software`、`hardware`、`semiconductors`、`media`、`telecom`、`consumer-goods`、`materials`、`industrials`、`autos`、`energy`、`utilities`、`reits`、`real-estate`；每個含護城河、必看 KPI、財報科目、附註必讀、紅旗、評價方法、市場別注意；書籍觀點只作參考並融入各段，可持續補充其他書 |
 | `rg` | ripgrep 執行檔選用規範（PATH／內建 Grep → `D:\Prog_install\ripgrep\rg.exe` → 其他搜尋方式） |
 
 ### 排程（Routines）

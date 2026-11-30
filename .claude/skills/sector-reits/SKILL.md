@@ -1,12 +1,11 @@
 ---
 name: sector-reits
-description: REIT 產業分析 Skill（延伸章節）— J-REIT 投資法人、港股 REIT／產業信託、美股 REIT、台股 REIT、S-REIT，依物業類型（辦公、零售、住宅、物流、飯店、醫療照護、資料中心、底地）分別給重點。分析個別 REIT 時由 sector-router 載入，與 StockAnalysis §3.4 配息品質、AGENTS.md「三、REIT 分析規則」搭配：出租率、WALE、租金調幅、NOI、cap rate、NAV 折溢價、LTV、利率與再融資、外部管理人利益衝突、增發稀釋等 KPI，附註必讀、紅旗與 P/NAV、殖利率利差評價。
+description: REIT 產業分析 Skill — J-REIT 投資法人、港股 REIT／產業信託、美股 REIT、台股 REIT、S-REIT，依物業類型（辦公、零售、住宅、物流、飯店、醫療照護、資料中心、底地）分別給重點。分析個別 REIT 時由 sector-router 載入，與 StockAnalysis §3.4 配息品質、AGENTS.md「三、REIT 分析規則」搭配：出租率、WALE、租金調幅、NOI、cap rate、NAV 折溢價、LTV、利率與再融資、外部管理人利益衝突、增發稀釋等 KPI，附註必讀、紅旗與 P/NAV、殖利率利差評價。
 ---
 
 # sector-reits — 不動產投資信託（REIT）
 
-> **出處**：《股市真規則》2004 年版沒有 REIT 專章；本 Skill 以書中第 9 章「Say Yes to Yield」與護城河框架為骨幹，
-> 依各國 REIT 制度與本 repo 大量追蹤的 J-REIT／港股 REIT 經驗補寫。
+> **用法**：由 `sector-router` 判定產業後載入（StockAnalysis 與對話中的個股分析都要），先過 router §3 共通框架，再讀本檔；輸出規格見 router §4。
 > **分工**：配息來源拆解、DPU ÷ AFFO 等「配息品質」算法 → **StockAnalysis §3.4**（不重寫）；
 > REIT 必備數據（P/B、殖利率、租金報酬率、空租率、負債比率）→ **AGENTS.md 三、§2**；本檔負責「物業與資本結構」面。
 > 國家層級景氣與進場時點 → `stateAnalysis`（`jp_state/`、`hk_state/` 的 AnalysisResult.md 要一併讀）。
@@ -117,6 +116,13 @@ description: REIT 產業分析 Skill（延伸章節）— J-REIT 投資法人、
 - [ ] DPU 是不是靠收租付的（§3.4）？有無一次性墊高？
 - [ ] 管理人與贊助商是否與單位持有人利益一致？
 
+## 參考來源
+
+> 書籍觀點只作參考，已融入上面各段，不按書的章節編排。新增書籍時：把重點融入對應段落（KPI、附註、紅旗、評價…），
+> 再在下面加一行「書名（作者，年份）｜補了哪些段落」。
+
+- 《股市真規則》（The Five Rules for Successful Stock Investing，Pat Dorsey，2004）｜產業本質、護城河、紅旗、檢核清單
+
 ## 經驗補充
 
-- （新增格式：yyyy-MM-dd｜公司｜學到什麼）
+- （新增格式：yyyy-MM-dd｜學到什麼；寫成不看公司名也能懂的產業通則）
