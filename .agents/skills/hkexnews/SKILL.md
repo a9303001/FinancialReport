@@ -180,5 +180,6 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 
 ## 10. 變更紀錄
 
+- 2026-12-01：`Log/hkexnews_Summary_{yyyyMMdd}.md` 檔名與標題日期改用台北時間（雲端容器為 UTC，原本會比 collectStk 執行日少一天）；selftest --offline 全過。
 - 2026-11-26 v2.0.0：改寫。**英文版優先**：既有檔依內容判斷語言，只有中文版就補抓英文版（同名被佔 → `_EN`），`verify --prune-zh` 在英文版驗證通過後刪中文重複檔並把 `_EN` 改回標準檔名、`verify` 檢查英文版內容不是中文，英文湊不滿份數才用中文補期別，`--accept-zh` 可關閉；搜尋由 6 次分類請求改 2 次群組請求（解析 `LONG_TEXT`，被截斷自動退回逐分類）；代號解析改用港交所完整股票清單（修 `prefix.do` 把 08001 查成 80016、GEM 無中文名）；中文標題日期／季度解析（「截至2026年9月30日止九個月」「二零二五年年報」）與中文附屬文件關鍵字；PDF 串流下載；`list` 顯示語言與 download 預定動作；`--out` 也可用於 `list`。
 - 2026-11-26 v1.0.0：新建。從 collectStk `references/sites_hk_cn.md` §5.4／§7.3-HK 移入 HKEXnews 流程並腳本化：分類代碼精準搜尋、決算月／FY 推算（含 3 月決算）、2 年報 + 1 中報 + 最新業績選檔、舊檔名／HKEX 編號／中文原檔名與內容種類判定、`_HKEX` 並存、Convert2md 串接與 `verify`、`search`／`fetch` 給 collectState、`learn` 經驗回寫、`selftest`、`.agents` 鏡像。

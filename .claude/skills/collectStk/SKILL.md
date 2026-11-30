@@ -75,7 +75,7 @@ MCP 分兩類，故障原因與修法不同：
 | 5 | 自我檢查並修正 Skill／腳本（`selfcheck.py --fix` + 修 issues 清單） | §10 |
 | 6 | 寫執行報告、commit、push | §11 |
 
-多家公司同日執行：每家一個子代理人做 Phase 1~4，主代理人統一做 Phase 0、5、6。
+多家公司同日執行：每家一個子代理人做 Phase 1~4，主代理人統一做 Phase 0、5、6。子代理人呼叫 `Convert2md` 時 `<SCRATCH>` 一律改用 `<SCRATCH>/c2m_{TICKER}/`，否則共用的 `convert_tasks.json` 會被另一家覆寫、刪錯公司的 PDF；`Log/conversion_summary.md` 只留最後一家，報告 §6 以各子代理回報為準 [2026-12]。
 
 ---
 
