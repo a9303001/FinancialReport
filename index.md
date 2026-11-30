@@ -414,7 +414,7 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | `.claude/skills/stateAnalysis/SKILL.md` | 國家層級房地產景氣 × REIT 深度分析 Skill（`jp /stateAnalysis`、`hk /stateAnalysis`，輸出 `<cc>_state/AnalysisResult.md`） |
 | `.claude/skills/stateAnalysis/references/` | stateAnalysis 的輸出樣板 `output_template.md` 與國家模組 `jp.md`、`hk.md`（門檻、標的池、錨點、行事曆） |
 | `.claude/skills/stateAnalysis/scripts/state_analysis_tools.py` | stateAnalysis 輔助腳本：`skeleton`、`series`、`budget`、`check`、`selftest` |
-| `.claude/skills/sector-router/SKILL.md` | 產業分流 Skill：分析個股前判定產業、載入 `sector-*` 產業 Skill；Dorsey《股市真規則》共通框架；追蹤公司 → 產業對照 |
+| `.claude/skills/sector-router/SKILL.md` | 產業分流 Skill：分析個股（含 `StockAnalysis`）時由 AI 自行判定產業、載入 `sector-*` 產業 Skill；共通框架（護城河、快篩、財報警訊、評價） |
 | `.claude/skills/sector-*/SKILL.md` | 18 個產業分析 Skill（醫療、消費服務、商業服務、銀行、保險、軟體、硬體、半導體、媒體、電信、消費品、原物料、工業、汽車、能源、公用事業、REIT、不動產）：護城河、KPI、財報科目、附註必讀、紅旗、評價 |
 | `.claude/skills/rg/SKILL.md` | ripgrep 執行檔選用規範 |
 | `Routines_*.md` | 排程任務定義（每日輪替收集、每日深度分析、根目錄 ↔ History 歸檔同步、日港國家層級 REIT 情報） |
