@@ -88,7 +88,7 @@ team_drive =
 Actions → **Sync to Google Drive** → Run workflow：
 
 1. 先勾 **dry_run** 跑一次，看 Summary 確認目的地與檔案數對不對
-2. 再取消 dry_run 正式跑（第一次約 800+ 個檔案、~100 MB）
+2. 再取消 dry_run 正式跑（第一次約 900+ 個檔案、~110 MB，2026-11 實測 repo 大小）
 
 ## 常見問題
 

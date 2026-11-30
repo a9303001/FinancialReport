@@ -16,7 +16,7 @@ Read order for a single company: `AnalysisResult.md` (latest deep-dive analysis,
 
 - [index.md](https://raw.githubusercontent.com/a9303001/FinancialReport/master/index.md): Main AI entry point — company coverage list, file-naming conventions, access patterns, per-model crawl guide, FAQ, and §9 direct raw-URL index for every company.
 - [README.md](https://raw.githubusercontent.com/a9303001/FinancialReport/master/README.md): Human + AI guide — quick start, repository layout, execution rules, per-model reading guidance (Claude Opus / Sonnet / Haiku, Gemini Pro / Flash / Flash-Lite, GPT, Grok, DeepSeek, Perplexity, Copilot), copy-paste prompts, crawler policy.
-- [AGENTS.md](https://raw.githubusercontent.com/a9303001/FinancialReport/master/AGENTS.md): The rule file — stock analysis rules (required metrics, per-share conversion, annual/quarterly report review, sentiment sources), REIT analysis rules, response-language and translation rules. Read this before producing any analysis.
+- [AGENTS.md](https://raw.githubusercontent.com/a9303001/FinancialReport/master/AGENTS.md): The rule file — stock analysis rules (required metrics, per-share conversion, annual/quarterly report review, report-source order and search-status reporting, sentiment sources), REIT analysis rules, response-language and translation rules. Read this before producing any analysis.
 - [robots.txt](https://raw.githubusercontent.com/a9303001/FinancialReport/master/robots.txt): Crawler policy. AI crawlers are explicitly allowed.
 
 ## Example company entries

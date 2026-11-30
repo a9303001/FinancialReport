@@ -1,2 +1,6 @@
-Run jp /collectState
-Run jp /stateanalysis
+# Routines — 日本國家層級 REIT 情報
+
+> 依序執行下列兩步，前一步做完才做下一步；單步失敗記錄後繼續，不停下來問使用者。
+
+1. 執行 `collectState` Skill，參數 `jp`（等同 `jp /collectState`）。
+2. 執行 `stateAnalysis` Skill，參數 `jp`（等同 `jp /stateAnalysis`），整份重寫 `jp_state/AnalysisResult.md`。

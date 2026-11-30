@@ -81,7 +81,7 @@ FinancialReport/
 │   ├── <yyyyMM>_<CC>_輿情新聞.md   #   月度輿情與新聞彙整
 │   └── <yyyyMMdd>_<類型>_<來源>_<標題>.md  # 單篇新聞／報告／官方數據（已轉 Markdown）
 ├── Log/                           # 排程執行紀錄與彙總
-├── Prompt/                        # 可重複使用的提示詞與參考文件
+├── Prompt/                        # 維護規則（prompt.md：兩張輪替表必須同步）與參考文件
 ├── Analysis/                      # 總經／REIT／新聞分析 routine、prompt 與結果檔（原 gemini/），含 Reit_Hk.md、Reit_Jp.md
 │
 ├── Routines_collectStk.md         # ★ 每日輪替表（Single Source of Truth）
@@ -140,7 +140,8 @@ FinancialReport/
 
 ### 分析輸出必備項目
 
-- **必備數據**：最新 EPS、本益比（PE）、預估 EPS、近五年營業利益率中位數、負債比率、OPM、近五年 ROE 中位數、近五年殖利率中位數、5 年與 10 年淨利 CAGR
+- **必備數據**（[`AGENTS.md`](AGENTS.md) §3）：最新 EPS、本益比（PE）、預估 EPS、負債比率、OPM、近五年 ROE 中位數、近五年殖利率中位數、5 年與 10 年淨利 CAGR
+- **`StockAnalysis` Skill 加列**（只套用於 `AnalysisResult.md`）：近五年營業利益率中位數、近 5 年逐年 FCF Margin 與每股 FCF
 - **REIT 加項**：股價淨值比、殖利率、租金報酬率、空租率、負債比率
 - **公式**：
 
@@ -151,7 +152,8 @@ OPM (%)      = 營業利益率 / 稅前淨利率 × 100%    （本 repo 自定�
 淨利 CAGR    = (期末淨利 / 期初淨利)^(1/年數) − 1
 ```
 
-- **股數變動**：若近兩年流通在外股數變動 > 10%，必須說明原因（庫藏股、增發、員工認股、可轉債轉換）與對 EPS 的影響
+- **年報季報**：用過去兩年年報＋最新季報分析利多與風險；取得順序與「搜尋狀態回報」見 [`AGENTS.md`](AGENTS.md) §4.3、§4.4
+- **股數變動**：若近兩年流通在外股數變動 > 10%，必須說明原因（庫藏股、增發、員工認股、可轉債轉換）與對 EPS 的影響；≤ 10% 省略
 - **輿情來源**：Reddit、X、Seeking Alpha、PTT、Mobile01、股市爆料同學會、雪球、東方財富股吧、LIHKG、minkabu、kabutan、5ch 等
 
 ---
@@ -255,10 +257,11 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 
 | 檔案 | 觸發 | 行為 |
 | :--- | :--- | :--- |
-| `Routines_collectStk.md` | 每日 | 依「今天幾號」對照輪替表，收集當日公司的財報與輿情 |
+| `Routines_collectStk.md` | 每日 | 依「今天幾號」（台北時間）對照輪替表，收集當日公司的財報與輿情 |
 | `Routines_StockAnalysis.md` | 每日 | 依同一組執行日期 × 公司資料夾（本檔另列 `MARKET`／`EXTRA_ANALYSIS`）執行深度分析，輸出 `AnalysisResult.md` |
 | `Routines_Move2History.md` | 不定期 | 讓根目錄公司資料夾集合等於輪替表；不在表上的移入 `History/`（雙向搬移、不刪資料） |
 | `Routines_jp_state.md` / `Routines_hk_state.md` | 排程 | 依序跑 `collectState` → `stateAnalysis`（hk 含中國房地產），更新 `<cc>_state/AnalysisResult.md` |
+| `hourAnalysis.md` | 臨時 | 使用者臨時指定的個股分析清單，逐一執行 `StockAnalysis` |
 | `Analysis/Reit_Hk.md` / `Analysis/Reit_Jp.md` | 不定期 | 港股 REIT 殖利率 Top10 / 日股 REIT 殖利率 Top20（Top10 詳細檔）篩選與分析 |
 
 > **輪替表是唯一真實依據**：要新增或停止追蹤公司，改 `Routines_collectStk.md`，同步更新 `Routines_StockAnalysis.md` 的對應條目，再跑 `Routines_Move2History.md` 同步資料夾。

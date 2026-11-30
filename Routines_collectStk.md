@@ -1,10 +1,21 @@
 /goal
-# Routines
-— 每日輪替執行排程 (Daily Rotation Schedule)｜舊檔名 `Routines_CollectsentimentAndReports.md`（2026-11-21 改名）
-> 1. 取得今日的「日」(Day of the Month，1 ~ 31)。
-> 2. 對照下方「每日輪替表」的「執行日期」欄。
-> 3. 若當日有對應公司（同一日期可能有多列，全部都要做）→ 呼叫 `collectStk` skill，帶入該列的 `COMPANY_TICKER` 與 `COMPANY_NAME`。
-> 4. 若當日標記為「無/不執行 (Skip)」→ 不做任何事，直接結束。
+
+# Routines — collectStk 每日輪替執行排程（Daily Rotation Schedule）
+
+> **一句話任務**：依「今天是幾號」從下方輪替表取出當日公司，逐間呼叫 `collectStk` Skill 收集財報與輿情。
+> **執行模式**：全自動，不中途停下問使用者；某間公司失敗就記錄後做下一間。
+> **本表是唯一真實依據（Single Source of Truth）**：追蹤哪些公司、資料夾名稱、執行日期都以本表為準；`Routines_StockAnalysis.md` 的「執行日期 × 資料夾」必須與本表一致、順序相同（改本表時一起改）。
+> 舊檔名 `Routines_CollectsentimentAndReports.md`（2026-11-21 改名）。
+
+## 執行步驟
+
+1. **取今天的「日」**（1～31），一律用台北時間，必須實際執行指令取得，不可憑印象（雲端容器預設 UTC，會差一天）：
+   - Linux／macOS：`TZ=Asia/Taipei date "+%d"`
+   - Windows PowerShell：`[TimeZoneInfo]::ConvertTimeBySystemTimeZoneId((Get-Date),'Taipei Standard Time').Day`
+2. 對照下方「每日輪替表」的「執行日期」欄，取出**所有**符合的列（同一日期可能有多列，例如 1、14 日，全部都要做）。
+3. 每一列呼叫一次 `collectStk` Skill，傳入該列的 `COMPANY_TICKER` 與 `COMPANY_NAME`（資料夾以「本地資料夾名稱」欄為準）。
+4. 當日為「無/不執行 (Skip)」（31 日）→ 不做任何事，直接結束。
+
 ---
 
 

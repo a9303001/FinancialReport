@@ -43,7 +43,7 @@
 ## 執行流程 (Execution Flow)
 
 ```
-Step 0  取今日日期（UTC+8）＋ git pull 同步
+Step 0  取今日日期（UTC+8）＋ 同步 master
   ↓
 Step 1  讀輪替表 → 鎖定今日對應公司（可能多間）
   ↓
@@ -65,9 +65,10 @@ Step 5  交付：commit & push（依當前環境的分支規範）
    TZ=Asia/Taipei date "+%Y/%m/%d %H:%M:%S"      # Linux / macOS
    ```
    ```powershell
-   Get-Date -Format "yyyy/MM/dd HH:mm:ss"        # Windows PowerShell
+   [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId((Get-Date),'Taipei Standard Time').ToString('yyyy/MM/dd HH:mm:ss')   # Windows PowerShell
    ```
-2. `git pull` 同步最新資料；衝突則 `git stash` → `pull` → `stash pop`；網路失敗重試最多 3 次（間隔 2s / 4s / 8s），仍失敗則記錄後**繼續**。
+   雲端容器預設 UTC，**一定要用台北時間**取「日」，否則會跑錯公司。
+2. 同步最新資料：`git fetch origin master && git merge --no-edit FETCH_HEAD`（雲端 feature 分支也能拿到 `master` 最新內容；本機在 `master` 上直接 `git pull` 亦可）；有未提交變更先 `git stash` → 同步 → `git stash pop`；網路失敗重試最多 3 次（間隔 2s / 4s / 8s），仍失敗則記錄後**繼續**。
 
 ### Step 1 — 鎖定今日公司
 
@@ -183,6 +184,7 @@ Step 0 ~ 5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   4. 如果財務數據單位是人民幣時，要轉成港幣
 
 ---
+
 - 執行日期: 1
 - `COMPANY_NAME`：2971 ES-CON日本REIT
 - `MARKET`：日股
@@ -232,6 +234,7 @@ Step 0 ~ 5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   1. 未來三年總產能規畫，總產能增加百分比（%），EPS 預估
 
 ---
+
 - 執行日期: 6
 - `COMPANY_NAME`：7203 Toyota（美股 ADR: TM）
 - `MARKET`：日股/美股
@@ -311,7 +314,7 @@ Step 0 ~ 5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   1. 湧盛前 5 大客戶是誰？
   2. 出口比重多少？
   3. 未來三年 EPS 預估
-  4. 未來電動車時代對其EPS影響? 
+  4. 未來電動車時代對其 EPS 影響？
 
 ---
 
@@ -321,7 +324,7 @@ Step 0 ~ 5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
 - `COMPANY_FOLDER`：2245詠勝昌
 - `EXTRA_ANALYSIS`：
   1. 上市櫃進度
-  2. 未來電動車時代對其EPS影響? 
+  2. 未來電動車時代對其 EPS 影響？
 
 ---
 
@@ -371,6 +374,7 @@ Step 0 ~ 5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   3. 風險
 
 ---
+
 - 執行日期: 17
 - `COMPANY_NAME`：1521 大億
 - `MARKET`：台股
