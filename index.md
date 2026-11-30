@@ -140,6 +140,7 @@ last_updated:    2026-11-30
 | `*_輿情新聞.md`（前綴 `YYYYMM`） | 單月輿情 / 新聞原始檔（已併入 `*_PublicOpinion.md`） | ★ |
 | `*_Official_IR.md` | 公司官方 IR 公告整理 | ★ |
 | `*_AI1.md`、`*F04.md`、`*FE4.md`、`*FE6.md` | 台股公開資訊觀測站財報原檔轉換 | ★ |
+| `sector.md` | 產業分類：屬於哪些 `sector-*` 產業 Skill（可多個）與判定依據（`sector-router` 寫入） | ★★ 分析前讀，決定載入哪些產業 Skill |
 | `orange.md` / `Orange.md` | 補充筆記 | ☆ |
 
 **若該公司沒有 `AnalysisResult.md`**（2026-11-30 現役 32 家都已有；封存公司有 7 家沒有，見 §9.2 標 *無分析檔* 者）：直接從年報與季報讀起，並在回覆中註明「本資料庫尚無該公司分析檔」。
@@ -414,7 +415,7 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | `.claude/skills/stateAnalysis/SKILL.md` | 國家層級房地產景氣 × REIT 深度分析 Skill（`jp /stateAnalysis`、`hk /stateAnalysis`，輸出 `<cc>_state/AnalysisResult.md`） |
 | `.claude/skills/stateAnalysis/references/` | stateAnalysis 的輸出樣板 `output_template.md` 與國家模組 `jp.md`、`hk.md`（門檻、標的池、錨點、行事曆） |
 | `.claude/skills/stateAnalysis/scripts/state_analysis_tools.py` | stateAnalysis 輔助腳本：`skeleton`、`series`、`budget`、`check`、`selftest` |
-| `.claude/skills/sector-router/SKILL.md` | 產業分流 Skill：分析個股（含 `StockAnalysis`）時由 AI 自行判定產業、載入 `sector-*` 產業 Skill；共通框架（護城河、快篩、財報警訊、評價） |
+| `.claude/skills/sector-router/SKILL.md` | 產業分流 Skill：分析個股（含 `StockAnalysis`）時判定產業（可多個）、載入 `sector-*` 產業 Skill、寫回公司資料夾 `sector.md`（腳本 `scripts/sector_md.py`）；共通框架（護城河、快篩、財報警訊、評價） |
 | `.claude/skills/sector-*/SKILL.md` | 18 個產業分析 Skill（醫療、消費服務、商業服務、銀行、保險、軟體、硬體、半導體、媒體、電信、消費品、原物料、工業、汽車、能源、公用事業、REIT、不動產）：護城河、KPI、財報科目、附註必讀、紅旗、評價 |
 | `.claude/skills/rg/SKILL.md` | ripgrep 執行檔選用規範 |
 | `Routines_*.md` | 排程任務定義（每日輪替收集、每日深度分析、根目錄 ↔ History 歸檔同步、日港國家層級 REIT 情報） |

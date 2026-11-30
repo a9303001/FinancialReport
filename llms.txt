@@ -10,14 +10,14 @@ API base: `https://api.github.com/repos/a9303001/FinancialReport/contents` (add 
 
 Layout: one folder per company, named `<ticker><name>` (e.g. `02318中國平安`) or the bare US ticker (e.g. `UHS`). Chinese folder names need UTF-8 percent-encoding in URLs — ready-made encoded URLs for all 61 companies are listed in `index.md` §9.
 
-Read order for a single company: `AnalysisResult.md` (latest deep-dive analysis, timestamp on line 1) → latest annual report → latest quarterly / interim report → `<YYYY>_PublicOpinion.md` (market sentiment).
+Read order for a single company: `AnalysisResult.md` (latest deep-dive analysis, timestamp on line 1) → `sector.md` (which sector skills apply) → latest annual report → latest quarterly / interim report → `<YYYY>_PublicOpinion.md` (market sentiment).
 
 ## Core documents
 
 - [index.md](https://raw.githubusercontent.com/a9303001/FinancialReport/master/index.md): Main AI entry point — company coverage list, file-naming conventions, access patterns, per-model crawl guide, FAQ, and §9 direct raw-URL index for every company.
 - [README.md](https://raw.githubusercontent.com/a9303001/FinancialReport/master/README.md): Human + AI guide — quick start, repository layout, execution rules, per-model reading guidance (Claude Opus / Sonnet / Haiku, Gemini Pro / Flash / Flash-Lite, GPT, Grok, DeepSeek, Perplexity, Copilot), copy-paste prompts, crawler policy.
 - [AGENTS.md](https://raw.githubusercontent.com/a9303001/FinancialReport/master/AGENTS.md): The rule file — stock analysis rules (required metrics, per-share conversion, annual/quarterly report review, report-source order and search-status reporting, sentiment sources), REIT analysis rules, response-language and translation rules. Read this before producing any analysis.
-- [sector-router](https://raw.githubusercontent.com/a9303001/FinancialReport/master/.claude/skills/sector-router/SKILL.md): Sector router — before analyzing any stock, classify its industry and load the matching `.claude/skills/sector-<name>/SKILL.md` (18 sector guides: moats, key KPIs, statement line items, footnotes to read, red flags, valuation). The sector is judged fresh for each analysis from the latest segment data; no fixed stock-to-sector map.
+- [sector-router](https://raw.githubusercontent.com/a9303001/FinancialReport/master/.claude/skills/sector-router/SKILL.md): Sector router — before analyzing any stock, classify its industry and load the matching `.claude/skills/sector-<name>/SKILL.md` (18 sector guides: moats, key KPIs, statement line items, footnotes to read, red flags, valuation). The sector is re-judged for each analysis from the latest segment data (a company can span several sectors) and recorded in the company folder's `sector.md`.
 - [robots.txt](https://raw.githubusercontent.com/a9303001/FinancialReport/master/robots.txt): Crawler policy. AI crawlers are explicitly allowed.
 
 ## Example company entries

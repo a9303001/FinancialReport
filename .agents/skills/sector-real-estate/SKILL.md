@@ -5,7 +5,7 @@ description: 不動產開發與服務產業分析 Skill — 建商、不動產�
 
 # sector-real-estate — 不動產開發與服務
 
-> **用法**：由 `sector-router` 判定產業後載入（StockAnalysis 與對話中的個股分析都要），先過 router §3 共通框架，再讀本檔；輸出規格見 router §4。
+> **用法**：由 `sector-router` 判定產業後載入（StockAnalysis 與對話中的個股分析都要；判定結果記在公司資料夾 `sector.md`），先過 router §5 共通框架，再讀本檔；輸出規格見 router §6。
 > **相關**：持有出租物業比例高時加讀 `sector-reits` §3、§4；REIT 本身載入 `sector-reits`。
 
 ---

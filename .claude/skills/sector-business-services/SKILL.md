@@ -5,7 +5,7 @@ description: 商業服務產業分析 Skill — 技術型（支付處理、資�
 
 # sector-business-services — 商業服務
 
-> **用法**：由 `sector-router` 判定產業後載入（StockAnalysis 與對話中的個股分析都要），先過 router §3 共通框架，再讀本檔；輸出規格見 router §4。
+> **用法**：由 `sector-router` 判定產業後載入（StockAnalysis 與對話中的個股分析都要；判定結果記在公司資料夾 `sector.md`），先過 router §5 共通框架，再讀本檔；輸出規格見 router §6。
 > **相關**：鐵路、航空等運輸業放在 `sector-industrials` §3.4，兩邊互相參照。
 
 ---
@@ -64,7 +64,7 @@ description: 商業服務產業分析 Skill — 技術型（支付處理、資�
 
 ## 6. 紅旗
 
-- 營收成長主要來自併購、有機成長接近零（router §3.5「連續併購者」）。
+- 營收成長主要來自併購、有機成長接近零（router §5.5「連續併購者」）。
 - 調整後 EBITDA 與 GAAP 淨利差距逐年擴大，加回項目越來越多。
 - 單一客戶佔營收 > 20% 且合約在 3 年內到期。
 - 人力型：稼動率下滑、計費費率漲幅追不上薪資、DSO 上升。

@@ -66,6 +66,7 @@ FinancialReport/
 │
 ├── <代號><公司名>/                # 現役公司資料夾，如 02318中國平安、2881富邦金、UHS
 │   ├── AnalysisResult.md      #   ★ 最新深度分析（先讀這個）
+│   ├── sector.md                  #   產業分類（sector-router 寫入，可多個產業）
 │   ├── <代號>_AnnualReport_<年>.md #   年報全文（舊檔可能為 _annual_ / F04 等，見 §檔名規則）
 │   ├── <代號>_Quarter_<年>Q<季>.md #   季報全文（半年報為 _Quarter_<年>H1）
 │   ├── <年>_PublicOpinion.md      #   年度輿情彙整總檔
@@ -102,6 +103,7 @@ FinancialReport/
 | 檔名樣式 | 內容 | 建議讀取順序 |
 | :--- | :--- | :-: |
 | `AnalysisResult.md` | 最新深度分析報告（結論、估值、每股化數據、風險/利多） | 1 |
+| `sector.md` | 產業分類：屬於哪些 `sector-*` 產業 Skill（可多個）與判定依據 | 1 |
 | `*_PublicOpinion.md` | 年度輿情彙整總檔（含各論壇原文合併） | 2 |
 | `*_AnnualReport_*.md`（新制）・`*_annual_*.md`・`*年年報.md`・`*_FY*_annual_results.md`・`*_10K_*.md` | 年報 / 10-K / 有價證券報告書 | 3 |
 | `*_Quarter_*Q*.md`（新制）・`*_10Q_*.md`・`*Q*-10-Q.md` | 季報 / 10-Q | 3 |
@@ -126,7 +128,7 @@ FinancialReport/
 | 4 | 讀最新年報 + 最新季報 | 「過去兩年年報 + 最新季報」是分析底線 |
 | 5 | 讀 `*_PublicOpinion.md` | 取市場利多 / 利空觀點，需辨識真假訊息 |
 | 6 | 上網 deep research | 補最新股價、財測、公告，與本地資料**交叉驗證** |
-| 7 | 載入產業 Skill | 讀 `.claude/skills/sector-router/SKILL.md` 判定產業，再讀對應 `sector-*`（KPI、附註、紅旗、評價） |
+| 7 | 判定產業、載入產業 Skill | 讀公司資料夾 `sector.md`（線索）與 `.claude/skills/sector-router/SKILL.md`，依最新財報重新判定（可多個），讀對應 `sector-*`；分析完寫回 `sector.md` |
 | 8 | 產出分析 | 金額每股化、風險利多並陳、加「產業檢核」、標註時間戳 |
 | 9 | 回報資料狀態 | 找到哪些、缺哪些、缺的原因（如尚未公布） |
 
@@ -252,7 +254,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `Convert2md` | 用 MCP `convert_pdf_to_markdown` 把 PDF 轉 Markdown（加 `--html` 時用 `scripts/html2md.py` 轉 SEC HTML／iXBRL），檢查 CID 亂碼並刪除失敗檔；掃描與驗收腳本在 `scripts/`（可帶掃描範圍參數只轉指定資料夾，如 `collectState` 只轉 `<cc>_state/`） |
 | `collectState` | `jp /collectState`、`hk /collectState`：只抓最近 1 個月：先刪 `<cc>_state/` 發布日超過 1 個月的資料，再只收集該國最近 1 個月發布的房地產／REIT 新聞、報告與輿情（已收過的不重抓）（hk 加中國房地產），全部轉 Markdown 並重建 `0.Index.md`；只收集不分析（分析由 `stateAnalysis` 負責） |
 | `stateAnalysis` | `jp /stateAnalysis`、`hk /stateAnalysis`：讀 `<cc>_state/` 與本機 REIT 資料夾＋deep research，依景氣溫度計、五盞燈、房價 40 個月／租金 60 個月規則、政策與土地制度情境，判斷 REIT 進場時點與逐檔燈號，整份重寫 `<cc>_state/AnalysisResult.md`（越重要越上面：前五章白話首頁、之後佐證；零表格、≤ 1000 行） |
-| `sector-router` | 產業分流：分析任何個股（含 `StockAnalysis`）時載入，每次由 AI 依最新財報分部營收／營業利益自行判定產業（不維護個股對照表），載入對應 `sector-*` Skill，並套用共通框架（護城河、10 分鐘快篩、財報警訊、評價原則） |
+| `sector-router` | 產業分流：分析任何個股（含 `StockAnalysis`）時載入，讀公司資料夾 `sector.md` 當線索、依最新財報重新判定產業（可多個），載入對應 `sector-*` Skill 並套用共通框架（護城河、10 分鐘快篩、財報警訊、評價原則），再寫回 `sector.md`（`scripts/sector_md.py` 驗證／列表／找缺檔） |
 | `sector-*`（18 個） | 產業分析重點：`healthcare`、`consumer-services`、`business-services`、`banks`、`insurance`、`software`、`hardware`、`semiconductors`、`media`、`telecom`、`consumer-goods`、`materials`、`industrials`、`autos`、`energy`、`utilities`、`reits`、`real-estate`；每個含護城河、必看 KPI、財報科目、附註必讀、紅旗、評價方法、市場別注意；書籍觀點只作參考並融入各段，可持續補充其他書 |
 | `rg` | ripgrep 執行檔選用規範（PATH／內建 Grep → `D:\Prog_install\ripgrep\rg.exe` → 其他搜尋方式） |
 
