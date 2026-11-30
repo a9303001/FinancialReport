@@ -207,7 +207,7 @@ last_updated:    2026-11-30
 | `JpReitScreenerResult/` | 日股 REIT 殖利率篩選結果（由 `Analysis/Reit_Jp.md` 產出） |
 | `<cc>_state/`（如 `jp_state/`、`hk_state/`） | 國家層級房地產 × REIT 情報：`AnalysisResult.md`（深度分析，由 `stateAnalysis` Skill 產出，有就先讀）、月度輿情新聞、已轉 Markdown 的新聞／報告；單篇資料只收、只留最近 1 個月發布的（由 `collectState` Skill 收集） |
 | `Log/` | 排程執行紀錄與彙總報告 |
-| `Prompt/` | 可重複使用的提示詞與參考文件 |
+| `Prompt/` | 維護規則（`prompt.md`：兩張輪替表必須同步）與參考文件 |
 | `Analysis/` | 總經／REIT／新聞分析 routine、prompt 與結果檔（原 `gemini/`） |
 | `.claude/skills/`、`.agents/skills/` | Skill 定義（兩份內容相同，供不同 agent 載入） |
 
@@ -268,9 +268,9 @@ Step 8  明確回報：找到哪些年報/季報、缺哪些、缺的可能原�
 | :-: | :--- | :--- |
 | 1 | **風險與利多並陳** | 只講故事不講風險 = 不合格 |
 | 2 | **金額每股化** | 每個絕對金額都要換算「每股金額」＝ 金額 ÷ 最新流通在外股數，並標註股數口徑 |
-| 3 | **必備數據** | 最新 EPS、本益比 PE、預估 EPS、近五年營業利益率中位數、負債比率、OPM、近五年 ROE 中位數、近五年殖利率中位數、5 年與 10 年淨利 CAGR |
+| 3 | **必備數據** | 最新 EPS、本益比 PE、預估 EPS、負債比率、OPM、近五年 ROE 中位數、近五年殖利率中位數、5 年與 10 年淨利 CAGR（`AGENTS.md` §3；`StockAnalysis` 另加近五年營業利益率中位數與 5 年 FCF 序列） |
 | 4 | **REIT 加項** | 股價淨值比、殖利率、租金報酬率、空租率、負債比率 |
-| 5 | **資料狀態回報** | 明講找到／沒找到哪些報告、資料到哪一期、缺漏原因 |
+| 5 | **資料狀態回報** | 明講找到／沒找到哪些報告、資料到哪一期、缺漏原因（`AGENTS.md` §4.4） |
 | 6 | **時間戳** | 分析檔第一行標明更新日期時間 |
 
 **公式（Formulas）**
@@ -296,7 +296,7 @@ A: **`master`**。用 `main` 組任何 URL 都會 404。
 A: `<FOLDER>/AnalysisResult.md` —— 最新深度分析結論，第一行是更新時間戳，比整包年報省約 90% token。
 
 **Q: 有 PDF 嗎？要不要 PDF parser？**
-A: 沒有，不需要。所有 PDF 已由 `Convert2md` Skill 轉成 UTF-8 Markdown。
+A: 不需要。財報 PDF 已由 `Convert2md` Skill 轉成 UTF-8 Markdown 並刪除原檔；只有 `Prompt/` 的參考文件（已附同名 `.md`）與轉檔失敗待換來源的少數檔保留 PDF。
 
 **Q: 中文資料夾名怎麼組 URL？**
 A: UTF-8 逐位元組 percent-encoding。不想算就直接用 [§9](#s9) 的現成 URL。
@@ -398,7 +398,7 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | 檔案 | 內容 |
 | :--- | :--- |
 | [`README.md`](README.md) | 完整使用說明與各 AI 模型讀取指引 |
-| [`AGENTS.md`](AGENTS.md) | **規則主檔**：個股分析規則（必備數據、每股化、年報季報分析、輿情）、REIT 分析規則、回應語言與翻譯規則 |
+| [`AGENTS.md`](AGENTS.md) | **規則主檔**：個股分析規則（必備數據、每股化、年報季報分析與取得順序、搜尋狀態回報、輿情）、REIT 分析規則、回應語言與翻譯規則 |
 | [`llms.txt`](llms.txt) | LLM / AI 爬蟲的極簡入口（llms.txt 慣例） |
 | [`robots.txt`](robots.txt) | 爬蟲政策：AI 爬蟲全面開放 |
 | `CLAUDE.md` | Claude Code 進入點（內容即 `@AGENTS.md`） |
@@ -415,7 +415,8 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | `.claude/skills/stateAnalysis/references/` | stateAnalysis 的輸出樣板 `output_template.md` 與國家模組 `jp.md`、`hk.md`（門檻、標的池、錨點、行事曆） |
 | `.claude/skills/stateAnalysis/scripts/state_analysis_tools.py` | stateAnalysis 輔助腳本：`skeleton`、`series`、`budget`、`check`、`selftest` |
 | `.claude/skills/rg/SKILL.md` | ripgrep 執行檔選用規範 |
-| `Routines_*.md` | 排程任務定義（每日輪替收集、每日深度分析、根目錄 ↔ History 歸檔同步） |
+| `Routines_*.md` | 排程任務定義（每日輪替收集、每日深度分析、根目錄 ↔ History 歸檔同步、日港國家層級 REIT 情報） |
+| `hourAnalysis.md` | 臨時指定的個股分析任務清單 |
 | `Analysis/Reit_Hk.md`、`Analysis/Reit_Jp.md` | 港股／日股 REIT 殖利率篩選 routine |
 
 ---

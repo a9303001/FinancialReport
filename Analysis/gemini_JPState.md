@@ -269,7 +269,7 @@
 
 > **日本官方／法定機構**（國土交通省 MLIT／日本銀行 BOJ／總務省統計局／金融廳 FSA／內閣府／國稅廳 NTA）＞ 
 > **權威不動產研究機構**（不動產經濟研究所／東日本 REINS／近畿 REINS／東京 Kantei／三鬼商事／日本不動產研究所 JREI）＞ 
-> **J-REIT 專業資料庫與日股平台（依 `AGENTS.md` §4.2 規範）**：
+> **J-REIT 專業資料庫與日股平台（依 `AGENTS.md` §4.3 取得順序）**：
 > 1. JAPAN-REIT.COM（`https://japan-reit.com/`）
 > 2. IR Bank（`https://irbank.net/<公司代號>/ir`）
 > 3. Ullet（`https://www.ullet.com/<公司代號>.html#edinet/ranking/report`）
