@@ -104,7 +104,7 @@
   - **⑦ 反方觀點／不確定性**：荷莫茲海峽通行量仍僅 2%（見 N3），且歐洲天然氣 TTF 高達 26.7 USD/MMBtu（為美國 Henry Hub 2.93 USD 的 9 倍），歐洲尿素廠損益兩平高達 605 美元/噸，支撐 CF 處於全球成本曲線最低端。
   - **⑧ 接下來看什麼**：CF Q3 財報預計 11/04 盤後（日期待 CF IR 確認，11/05 法說會）；印度下一輪尿素標案報價；心連心江西二期與新化工材料項目放量對 Q4 的貢獻。
   - **⑨ 與本地分析**：一致（已完全同步 `CF/AnalysisResult.md` 2026-10-18 最新版之 1.5134 億股口徑與三大新事，及 `01866中國心連心化肥/AnalysisResult.md` 2026-09-29 版之 12.7255 億股口徑）。
-  - **⑩ 來源**：[百川盈孚：印度 IPL 招標結果](https://www.bainfo.com/)、[`CF/AnalysisResult.md`](file:///d:/FinancialReport/CF/AnalysisResult.md)、[心連心公告（港交所披露易）](https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1026/2026102600985.pdf)、[AASTOCKS 業績報導](https://hk.finance.yahoo.com/news/%E6%A5%AD%E7%B8%BE-%E5%BF%83%E9%80%A3%E5%BF%83%E5%8C%96%E8%82%A5-01866-hk-%E9%A6%96%E4%B8%89%E5%AD%A3%E6%B7%A8%E5%88%A9%E6%BD%A411-005118593.html)
+  - **⑩ 來源**：[百川盈孚：印度 IPL 招標結果](https://www.bainfo.com/)、[`CF/AnalysisResult.md`](../CF/AnalysisResult.md)、[心連心公告（港交所披露易）](https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1026/2026102600985.pdf)、[AASTOCKS 業績報導](https://hk.finance.yahoo.com/news/%E6%A5%AD%E7%B8%BE-%E5%BF%83%E9%80%A3%E5%BF%83%E5%8C%96%E8%82%A5-01866-hk-%E9%A6%96%E4%B8%89%E5%AD%A3%E6%B7%A8%E5%88%A9%E6%BD%A411-005118593.html)
 
 - 🟢 **N3｜[10-30] 中國海油 10/30 公布前三季歸母淨利 1,191.18 億 RMB（年增 16.8%），但第三季僅 333 億 RMB（+2.7%）；實現油價 86.32 美元／桶低於本地模型假設，荷莫茲海峽通行量仍僅約 2%**｜〔宏觀〕｜重要性：HIGH｜分數：8（幅3 廣2 急2 險0 注1）｜可信度：⭐｜🆕
   - **① 發生什麼**：中東地緣衝突急劇升溫帶動國際原油暴漲，並逢中海油（00883）派息入帳、綠色航運合作與季報日程揭曉：
@@ -136,7 +136,7 @@
     - 假消息已澄清：10/23 雪球流傳『前三季 976.45 億（−10.23%）、Q3 338.84 億（−8.13%）』的數字，同串網友指出是 2023 年資料，與公司實際公布不符（見第六區）
   - **⑧ 接下來看什麼**：11/04 美股盤後 CF 公布 Q3 財報（日期待確認）；中海油 Q4 實現油價與年度股息政策（季報未宣布）；荷莫茲海峽每日通行量是否由 2 艘回升；港股 11/02 對中海油 Q3 業績的首個交易日反應。
   - **⑨ 與本地分析**：🔄 本地 `00883中國海洋石油/AnalysisResult.md`（2026-09-29 版）以布蘭特 101.25 美元為基準、2026E EPS 4.42 HKD；前三季實現油價僅 86.32 美元／桶、每股淨利 2.95 HKD，以 Q3 速率外推全年約 3.78 HKD，本地模型可能偏高，已列第五區 P0；CF 部分一致（`CF/AnalysisResult.md` 2026-10-18 版）。
-  - **⑩ 來源**：[EnergyNow／Reuters：Oil settles near $110](https://energynow.com/)、[港交所披露易：00883 董事會召開日期與派息公告](https://www.hkexnews.hk/)、[`CF/AnalysisResult.md`](file:///d:/FinancialReport/CF/AnalysisResult.md)、[CNBC：油價 10/29 收盤](https://www.cnbc.com/2026/10/29/oil-price-today-wti-brent.html)、[QNA：10/26 油價結算](https://qna.org.qa/en/News-Area/News/2026-10/27/oil-prices-fall-at-settlement)、[新浪財經：中國海油前三季度](https://finance.sina.com.cn/stock/companyt/2026-10-30/doc-iniwzazt8147666.shtml)、[每經網](https://www.nbd.com.cn/articles/2026-10-30/4632020.html)、[財聯社](https://m.cls.cn/detail/2520685)、[東方財富股吧 600938](https://gubapost.eastmoney.com/list,600938.html)、[路透（MarketScreener）：中海油第三季淨利 +2.7%](https://uk.marketscreener.com/news/cnooc-s-third-quarter-net-income-rises-2-7-on-higher-oil-prices-ce785fdbdc8aff22)、[Quartr：CNOOC 2026 Q3 摘要](https://quartr.com/events/cnooc-883-q3-2026_FGIImiEE)
+  - **⑩ 來源**：[EnergyNow／Reuters：Oil settles near $110](https://energynow.com/)、[港交所披露易：00883 董事會召開日期與派息公告](https://www.hkexnews.hk/)、[`CF/AnalysisResult.md`](../CF/AnalysisResult.md)、[CNBC：油價 10/29 收盤](https://www.cnbc.com/2026/10/29/oil-price-today-wti-brent.html)、[QNA：10/26 油價結算](https://qna.org.qa/en/News-Area/News/2026-10/27/oil-prices-fall-at-settlement)、[新浪財經：中國海油前三季度](https://finance.sina.com.cn/stock/companyt/2026-10-30/doc-iniwzazt8147666.shtml)、[每經網](https://www.nbd.com.cn/articles/2026-10-30/4632020.html)、[財聯社](https://m.cls.cn/detail/2520685)、[東方財富股吧 600938](https://gubapost.eastmoney.com/list,600938.html)、[路透（MarketScreener）：中海油第三季淨利 +2.7%](https://uk.marketscreener.com/news/cnooc-s-third-quarter-net-income-rises-2-7-on-higher-oil-prices-ce785fdbdc8aff22)、[Quartr：CNOOC 2026 Q3 摘要](https://quartr.com/events/cnooc-883-q3-2026_FGIImiEE)
 
 - 🔴 **N4｜[10-30] 日銀 10/30 維持利率 1.25%（8 比 1，1 人主張升到 1.5%）並宣告物價已達 2% 目標 → 12 月升息機率約 75%，借浮動利率的 2971 壓力未解除**｜〔宏觀〕｜重要性：HIGH｜分數：8（幅2 廣2 急2 險1 注1）｜可信度：⭐｜🆕
   - **① 發生什麼**：日本央行（BOJ）10/30 結束兩天會議，政策利率維持 1.25%，投票 8 比 1，高田委員提案升到 1.5% 被否決。同時首度表示基調物價「大致符合」2% 目標，並把 ETF（上市基金）年賣出量從 3,300 億 JPY 提高到 8,600 億 JPY（簿價，2027 年 1 月起；J-REIT 維持每年 50 億 JPY）。
@@ -207,7 +207,7 @@
     - 社群（X）：@illyquid（10/18）稱 TLK 在 MSCI 警告後再跌約 13%；@Hidupsebagai62（10/20）列 Telkom 為 MSCI Indonesia 第 4 大權重（市值約 102.7 兆 IDR，權重 10.70%）；@idx_channel（10/24）稱外資當週賣超 BBCA、BBRI 最多，但 IHSG 該週反彈 4.90%。
   - **⑧ 接下來看什麼**：12/14 Telkomsel 補稅案上訴截止日；4Q 年度減損測試（光纖分拆資產）；MSCI 諮詢進展；10/30 股數回購後續進度。
   - **⑨ 與本地分析**：一致（TLK印尼電信/AnalysisResult.md，2026-10-31 版）。
-  - **⑩ 來源**：[SEC EDGAR：TLK 9M2026 6-K 財報（2026-10-30）](https://www.sec.gov/edgar/browse/?CIK=0001001807)、[TLK印尼電信/AnalysisResult.md](file:///d:/FinancialReport/TLK印尼電信/AnalysisResult.md)、[BRI Danareksa 研報](https://www.bridanareksa.co.id/)、[MSCI 印尼諮詢文件](https://d1e00ek4ebabms.cloudfront.net/production/uploaded-files/Indonesia_Consultation_Oct_26-b03c0366-cc78-4d96-83bb-c9fb8fadaf79.pdf)、[SEC EDGAR：TLK 6-K（2026-10-22 股份買回報告）](https://www.sec.gov/Archives/edgar/data/1001807/000100180726000074/0001001807-26-000074-index.htm)
+  - **⑩ 來源**：[SEC EDGAR：TLK 9M2026 6-K 財報（2026-10-30）](https://www.sec.gov/edgar/browse/?CIK=0001001807)、[TLK印尼電信/AnalysisResult.md](../History/TLK印尼電信/AnalysisResult.md)、[BRI Danareksa 研報](https://www.bridanareksa.co.id/)、[MSCI 印尼諮詢文件](https://d1e00ek4ebabms.cloudfront.net/production/uploaded-files/Indonesia_Consultation_Oct_26-b03c0366-cc78-4d96-83bb-c9fb8fadaf79.pdf)、[SEC EDGAR：TLK 6-K（2026-10-22 股份買回報告）](https://www.sec.gov/Archives/edgar/data/1001807/000100180726000074/0001001807-26-000074-index.htm)
 - 🔴 **N7｜[10-15] 美國 9 月 CPI 年增 3.7%、PPI 年增狂飆 6.3% 雙超預期，推翻非農降溫預期、10 月底再升息機率重燃**｜〔宏觀〕｜重要性：HIGH｜分數：8（幅2 廣2 急2 險1 注1）｜可信度：⭐
   - **① 發生什麼**：美國通膨與就業數據於近兩週出現重大反轉：
     - 10-02：9 月非農就業僅增 2.9 萬人（預期 14.5 萬人）、失業率升至 4.3%，一度壓低升息預期
@@ -328,8 +328,8 @@
   - **⑥ 市場反應**：中國平安 10/16 收 50.05 HKD，恒生指數站穩 24,186.83 點（10/30 收 24,186 點附近）。
   - **⑦ 反方觀點／不確定性**：10 月 PMI 再跌破 50 榮枯線（49.3%），顯示外需與房市調整仍在干擾製造業；一線商辦續租調整率仍處 −12.5%～−18.5%（第 5 盞租金燈仍為紅燈），增量刺激政策力道為後續關鍵。
   - **⑧ 接下來看什麼**：11 月初全國人大常委會增量財政政策審議與規模；11 月 LPR（貸款市場報價利率）；房市二手房網簽量能否維持 5 萬套。
-  - **⑨ 與本地分析**：一致（已同步 [Analysis/HkStateResult.md](file:///d:/FinancialReport/Analysis/HkStateResult.md) 2026-10-15 第 203 輪之 2 綠 3 紅燈號與 52,222 套網簽數據）。
-  - **⑩ 來源**：[中國國家統計局：2026年10月中國採購經理指數運行情況（2026-10-31）](http://www.stats.gov.cn/)、[港交所公告](https://www1.hkexnews.hk/)、[Analysis/HkStateResult.md](file:///d:/FinancialReport/Analysis/HkStateResult.md)
+  - **⑨ 與本地分析**：一致（已同步 [Analysis/HkStateResult.md](../Analysis/HkStateResult.md) 2026-10-15 第 203 輪之 2 綠 3 紅燈號與 52,222 套網簽數據）。
+  - **⑩ 來源**：[中國國家統計局：2026年10月中國採購經理指數運行情況（2026-10-31）](http://www.stats.gov.cn/)、[港交所公告](https://www1.hkexnews.hk/)、[Analysis/HkStateResult.md](../Analysis/HkStateResult.md)
 - 🟢 **N13｜[10-14] 5306 桂盟引進日本禧瑪諾（SHIMANO）全數認購 450 萬股私募躍居第四大股東，9 月營收 4.59 億元（每股 3.64 元）年增 24.6% 創今年高**｜〔個股〕｜重要性：HIGH｜分數：6（幅3 廣0 急2 險0 注1）｜可信度：⭐
   - **① 發生什麼**：全球自行車鏈條龍頭桂盟（5306）於 10 月 14 日揭曉私募認購方與 9 月營收：
     - 10-14：確認私募普通股 450 萬股（佔股本 1.2600 億股之 3.57%）由全球自行車變速器霸主日本禧瑪諾（SHIMANO，7309.T）全資孫公司「台灣禧瑪諾」全數認購，持股將由 1.35% 躍升至約 4.75%～4.9% 成為第四大股東，定 11/05 召開股東臨時會審議
@@ -400,7 +400,7 @@
     - 季報註記（公司原文）：前三季匯兌損失 4.81 億 RMB（÷ 26.097 億股 = 每股 −0.217 HKD〔原始 −0.184 RMB，1 RMB = 1.1779 HKD〕），去年同期為匯兌收益 5.86 億 RMB（每股 +0.265 HKD），一正一負擺盪 10.67 億 RMB（每股 −0.482 HKD）；扣除匯兌因素後前三季利潤總額仍增 1.18%。前三季營業成本率約 61.4%（毛利率約 38.6%，依季報損益表計算）
   - **⑧ 接下來看什麼**：全年汽車玻璃高附加價值產品營收佔比能否突破 60%；美國福耀工廠二期獲利擴張進度。
   - **⑨ 與本地分析**：一致（`03606福耀玻璃/AnalysisResult.md`，2026-10-18 版）。
-  - **⑩ 來源**：[港交所披露易 Q3 報告](https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1020/)、[`03606福耀玻璃/03606_Quarter_2026Q3.md`](file:///d:/FinancialReport/03606福耀玻璃/03606_Quarter_2026Q3.md)、[福耀玻璃 2026 年第三季度報告（公司官網 PDF，已開啟原文）](https://www.fuyaogroup.com/upfiles/investor/202610/1792488108164.pdf)
+  - **⑩ 來源**：[港交所披露易 Q3 報告](https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1020/)、[`03606福耀玻璃/03606_Quarter_2026Q3.md`](../03606福耀玻璃/03606_Quarter_2026Q3.md)、[福耀玻璃 2026 年第三季度報告（公司官網 PDF，已開啟原文）](https://www.fuyaogroup.com/upfiles/investor/202610/1792488108164.pdf)
 
 - 🔴 **N17｜[10-18] 大億確認已被小糸列為「實質支配」連結子公司併表、Q3 營收年減更正為 8.2%，Marelli 10/16 送出修正版重整計畫迎 10/20 聽證**｜〔個股〕｜重要性：HIGH｜分數：5（幅2 廣1 急1 險1 注0）｜可信度：⭐
   - **① 發生什麼**：車燈廠大億（1521）於 10 月 18 日完成最新本地分析對帳與母公司年報交叉查核：
@@ -419,8 +419,8 @@
   - **⑥ 市場反應**：10/16 收 25.65 TWD → 10/30 收 25.00 TWD（−2.5%；yfinance）。
   - **⑦ 反方觀點／不確定性**：若 Marelli 重整導致北美 Stellantis 轉單大億 +10%，可增厚大億每股 EPS +0.10～+0.16 元；國瑞新車年化 4 萬輛可貢獻每股 +0.22～+0.41 元。
   - **⑧ 接下來看什麼**：11/10 前公布大億 10 月營收（能否達 3.79 億元，每股 4.97 元，年增 10%）；Marelli 重整案後續（10/20 聽證結果本版未查到）；小糸 10/28 決算已公布（見 N21），對大億損益無直接影響。
-  - **⑨ 與本地分析**：一致（完全同步 [`1521大億/AnalysisResult.md`](file:///d:/FinancialReport/1521大億/AnalysisResult.md) 2026-10-19 09:27 最新版及 [`1521大億/2026_PublicOpinion.md`](file:///d:/FinancialReport/1521大億/2026_PublicOpinion.md)）。
-  - **⑩ 來源**：[`1521大億/AnalysisResult.md`](file:///d:/FinancialReport/1521大億/AnalysisResult.md)、[`7276小糸製作所/7276_AnnualReport_2025.md`](file:///d:/FinancialReport/7276小糸製作所/7276_AnnualReport_2025.md)
+  - **⑨ 與本地分析**：一致（完全同步 [`1521大億/AnalysisResult.md`](../1521大億/AnalysisResult.md) 2026-10-19 09:27 最新版及 [`1521大億/2026_PublicOpinion.md`](../1521大億/2026_PublicOpinion.md)）。
+  - **⑩ 來源**：[`1521大億/AnalysisResult.md`](../1521大億/AnalysisResult.md)、[`7276小糸製作所/7276_AnnualReport_2025.md`](../History/7276小糸製作所/7276_AnnualReport_2025.md)
 
 - 🟢 **N18｜[10-16] 富邦金前三季大賺 1,272.2 億元（每股 EPS 8.80 元）穩居金控獲利王、保留盈餘貢獻每股 17.56 元，10/16 股價強漲衝上 161.50 元再創歷史新高**｜〔個股〕｜重要性：HIGH｜分數：5（幅3 廣0 急1 險0 注1）｜可信度：⭐
   - **① 發生什麼**：台灣金控獲利龍頭富邦金（2881）公布前 9 月亮眼自結獲利後股價創高：
@@ -457,7 +457,7 @@
   - **⑦ 反方觀點／不確定性**：OAT Agrio 上半年應收帳款高達每股 1,157 JPY 仍待 Q3 財報驗證收現。
   - **⑧ 接下來看什麼**：Leopalace21 公開收購（每股 1,000 JPY）收購期間至 10/30 截止，結果本版未查到，以 TDnet 為準；11/11 OAT Agrio 公布 Q3 財報、同日光通信公布 Q2（中間）決算。
   - **⑨ 與本地分析**：🔄 新進展（已同步 `9435光通訊/AnalysisResult.md` 2026-10-04 版之 4,382.25 萬株口徑與 Leopalace TOB 核實；`4979OAT/AnalysisResult.md` 尚未納入光通信突破 10.01% 報告）。
-  - **⑩ 來源**：[Kabutan／EDINET：OATアグリオ大量保有報告書](https://kabutan.jp/)、[東證適時開示](https://www.release.tdnet.info/)、[`9435光通訊/AnalysisResult.md`](file:///d:/FinancialReport/9435光通訊/AnalysisResult.md)、[日本經濟新聞：Leopalace21 TOB](https://www.nikkei.com/article/DGXZQOUC1496P0U6A910C2000000/)
+  - **⑩ 來源**：[Kabutan／EDINET：OATアグリオ大量保有報告書](https://kabutan.jp/)、[東證適時開示](https://www.release.tdnet.info/)、[`9435光通訊/AnalysisResult.md`](../9435光通訊/AnalysisResult.md)、[日本經濟新聞：Leopalace21 TOB](https://www.nikkei.com/article/DGXZQOUC1496P0U6A910C2000000/)
 
 ### 2.2 MEDIUM
 本層重點：台股大跌、小糸與鹽野義財報上修、中國平安前三季業績、福耀玻璃與中國移動季報，以及各公司 9 月營收與 11 月初的觀察點。
@@ -471,7 +471,7 @@
   - **⑤ 對持股**：
     - 00546 阜豐集團（港交所）：🔴 下半年帳面匯損擴大至每股 −0.086～−0.127 HKD（原始 −0.073～−0.108 RMB，1 RMB = 1.1738 HKD）、動物營養每股毛利減約 −0.03 HKD，約當 FY2026E EPS 0.47 HKD 的 −25%～−33%（推估）；🟢 回購增厚每股淨值 +0.0002 HKD（一次性）
   - **⑧ 接下來看什麼**：10 月回購進度（港交所翌日披露報表）；Q4 味精與蘇氨酸冬儲報價。
-  - **⑩ 來源**：[`00546阜豐/2026_PublicOpinion.md`](file:///d:/FinancialReport/00546阜豐/2026_PublicOpinion.md)、[港交所披露易：00546 翌日披露報表](https://www.hkexnews.hk/)
+  - **⑩ 來源**：[`00546阜豐/2026_PublicOpinion.md`](../History/00546阜豐/2026_PublicOpinion.md)、[港交所披露易：00546 翌日披露報表](https://www.hkexnews.hk/)
 
 - 🟢 **N21｜[10-28] 小糸製作所（7276）10/28 上半年純益年增 89%、全年純益預估由 395 億上修到 430 億円（每股 167.83 円），但股價 10/29 反跌 6.0%（論壇稱決算略低於市場共識）**｜〔個股〕｜重要性：MEDIUM｜分數：5（幅3 廣1 急0 險0 注1）｜可信度：⭐｜🆕
   - **① 發生什麼**：小糸製作所（東證 7276）10/28 公布 FY2027/3 上半年（2026/4–9）決算短信（日本基準，未經會計師核閱）：營收 4,781.71 億 JPY（年增 7.0%）、營業利益 307.31 億 JPY（+54.8%）、經常利益 337.80 億 JPY（+48.2%）、純益 223.82 億 JPY（+89.0%）。同日上修全年預估：營收 9,550 億 JPY、營業利益 610 億 JPY（+18.6%）、經常利益 675 億 JPY（+14.8%）、純益 430 億 JPY（+160.0%，因前期有特別損失）；中期配息 32 JPY（較前預想 +4）、全年預想 64 JPY（較前 +6）。
@@ -493,7 +493,7 @@
   - **⑦ 反方觀點／不確定性**：Yahoo!ファイナンス掲示板（10/30 彙整）多數貼文說決算「略低於市場共識」（コンセンサス未達）所以被賣，也有人稱「增收增配卻被賣過頭」；近一週情緒投票「強く買いたい／買いたい／様子見」各 33.33%；有人提到信用買い残（融資餘額）高於成交量。決算短信本身提醒：包括利益 139.07 億 JPY（年減 51.7%，匯率換算差額減少）、淨資產較年初少 167 億 JPY、中國事業已計提事業整理損失準備（湖北小糸解散），下半年電子零件價格上漲影響較大；預估前提匯率 155 JPY／USD。
   - **⑧ 接下來看什麼**：11 月初公布的 10 月庫藏股買回結果（TDnet 適時開示，日期以公告為準）；決算短信全文與下半期財測假設（匯率、原料）；11/05 豐田決算（客戶端訊號）。
   - **⑨ 與本地分析**：🔄 本地 `7276小糸製作所` 資料夾（2026-10-17 新建）尚未納入上半年決算與上修，已列第五區 P1。
-  - **⑩ 來源**：[小糸製作所決算短信 PDF（已開啟原文）](https://www.koito.co.jp/news/docs/b4e6480109bb6a46a7360868c4405616a6414433.pdf)、[Yahoo!ファイナンス掲示板：7276](https://finance.yahoo.co.jp/quote/7276.T/forum)、[`7276小糸製作所/7276_Quarter_2026Q1.md`](file:///d:/FinancialReport/7276小糸製作所/7276_Quarter_2026Q1.md)
+  - **⑩ 來源**：[小糸製作所決算短信 PDF（已開啟原文）](https://www.koito.co.jp/news/docs/b4e6480109bb6a46a7360868c4405616a6414433.pdf)、[Yahoo!ファイナンス掲示板：7276](https://finance.yahoo.co.jp/quote/7276.T/forum)、[`7276小糸製作所/7276_Quarter_2026Q1.md`](../History/7276小糸製作所/7276_Quarter_2026Q1.md)
 
 - 🔴 **N22｜[10-15] 輿情與分析對帳：長實上海真如三次流拍解除注資尾部風險，本地分析更正匯賢為淨負債每單位 −0.367 HKD（原始 −0.313 RMB）**｜〔輿情〕｜重要性：MEDIUM｜分數：5（幅2 廣0 急1 險1 注1）｜可信度：⭐
   - **① 發生什麼**：匯賢 REIT（87001）9 月月報確認單位數維持 65.232 億單位零攤薄；雪球拆解長實真如項目 40% 股權三次司法流拍且關連收購須二、三股東把關，解除強塞瑕疵資產風險；10/15 本地分析更正匯賢實為淨負債每單位 −0.367 HKD（原始 −0.313 RMB），並量化 2049 年清算折現值僅每單位 0.14～0.39 HKD。
@@ -503,7 +503,7 @@
   - **⑤ 對持股**：
     - 87001 匯賢 REIT（港交所）：🔴 🔄 本地分析更正為淨負債每單位 −0.367 HKD（原始 −0.313 RMB，1 RMB = 1.1738 HKD）及清算上限 0.39 HKD；🟢 真如流拍消解治理折讓約每單位 +0.025 HKD（原始 +0.021 RMB；推估；常態性）
   - **⑧ 接下來看什麼**：10/20 上海鐵路運輸法院真如案開庭結果本版未查到，待港交所或法院公告；匯賢 10 月月報表（11 月初）單位數是否仍為 65.232 億。
-  - **⑩ 來源**：[`87001匯賢Reit/AnalysisResult.md`](file:///d:/FinancialReport/87001匯賢Reit/AnalysisResult.md)、[`87001匯賢Reit/2026_PublicOpinion.md`](file:///d:/FinancialReport/87001匯賢Reit/2026_PublicOpinion.md)
+  - **⑩ 來源**：[`87001匯賢Reit/AnalysisResult.md`](../87001匯賢Reit/AnalysisResult.md)、[`87001匯賢Reit/2026_PublicOpinion.md`](../87001匯賢Reit/2026_PublicOpinion.md)
 
 - 🔴 **N23｜[10-30] 台股 10/30 加權指數大跌 2.49% 收 45,211.83 點，兩天合計跌約 3.9%；外資 10/29 單日賣超約 6,882 億元**｜〔宏觀〕｜重要性：MEDIUM｜分數：5（幅1 廣2 急1 險1 注0）｜可信度：◐｜🆕
   - **① 發生什麼**：台灣加權指數 10/29 跌 667.25 點（−1.42%）收 46,368.33 點，10/30 再跌 1,156.50 點（−2.49%）收 45,211.83 點（盤中低點 44,726 點）。媒體歸因於美國科技股財報與 AI 資本支出疑慮、美國數據強勁，以及油價。
@@ -548,7 +548,7 @@
   - **⑥ 市場反應**：10/16 收 80.95 HKD → 10/30 收 80.00 HKD（−1.2%；yfinance）。
   - **⑧ 接下來看什麼**：2026 全年營收是否守穩兆元大關；算力網絡與政企市場 DICT 營收增速。
   - **⑨ 與本地分析**：✅ 已改用公司公布的基本 EPS（4.90 RMB，反推股數約 216.7 億股，與本地 216.63 億股一致；舊版曾誤用 214.88 億股）
-  - **⑩ 來源**：[港交所首 3 季業績公告](https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1020/2026102000964_c.pdf)、[`00941中國移動/00941_Quarter_2026Q3.md`](file:///d:/FinancialReport/00941中國移動/00941_Quarter_2026Q3.md)、[中國移動 2026 年第三季度報告全文（新浪財經轉載公告）](https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=12650804&stockid=600941)
+  - **⑩ 來源**：[港交所首 3 季業績公告](https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1020/2026102000964_c.pdf)、[`00941中國移動/00941_Quarter_2026Q3.md`](../00941中國移動/00941_Quarter_2026Q3.md)、[中國移動 2026 年第三季度報告全文（新浪財經轉載公告）](https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=12650804&stockid=600941)
 
 - 🟢 **N25｜[10-08] 德麥 9 月營收 6.45 億元創新高（每股 17.41 元，年增 3.0%），淡化 Westland 奶油代理終止衝擊並推進東協與新廠布局**｜〔個股〕｜重要性：MEDIUM｜分數：4（幅2 廣0 急1 險0 注1）｜可信度：⭐
   - **① 發生什麼**：烘焙原料龍頭德麥（1264）於 9/30 終止紐西蘭 Westland 奶油代理並引進德、阿、美乳品替代；10/08 公告 9 月營收達 6.45 億元新台幣（÷ 0.3705 億股 ＝ 每股 17.41 元，年增 2.98%、月增 12.23%）創同期新高，前 9 月累計 52.78 億元（每股 142.45 元，年增 6.62%），並推進台灣 16 億元（每股 43.18 元）新廠建設。
@@ -582,7 +582,7 @@
   - **⑤ 對持股**：
     - 2832 台產（台灣證交所）：🟢 前三季累計每股 EPS 4.63 元新台幣（實績），全年預估每股 5.97 元較 2025 年同股本 4.90 元成長 +21.8%（實績與推估；常態性）
   - **⑧ 接下來看什麼**：11 月中旬 2026 Q3 正式財報。
-  - **⑩ 來源**：[公開資訊觀測站：台產自結獲利](https://mops.twse.com.tw/)、[`2832台產/AnalysisResult.md`](file:///d:/FinancialReport/2832台產/AnalysisResult.md)
+  - **⑩ 來源**：[公開資訊觀測站：台產自結獲利](https://mops.twse.com.tw/)、[`2832台產/AnalysisResult.md`](../2832台產/AnalysisResult.md)
 
 - 🔴 **N28｜[10-09] RS 科技決議解散中國惠州子公司 RSPDH 並中止車載相機事業，認列特別損失止血停損**｜〔個股〕｜重要性：LOW｜分數：4（幅3 廣0 急0 險1 注0）｜可信度：⭐｜（降溫）
   - **① 發生什麼**：晶圓再生大廠 RS 科技（3445）於 10/09 決議解散中國廣東惠州子公司「艾索精密部件（惠州）（RSPDH）」並中止車載相機模組事業，預計 2026 年 12 月底結束營運、2027 年 5 月完成清算，將計提固定資產除卻等特別損失。
@@ -598,7 +598,7 @@
   - **① 發生什麼**：恒安國際創辦人兼長期主要股東施文博（享年 74 歲）於 10/06 因病逝世，公司於 10/09 完成派發 2026 年中期股息每股 0.8233 HKD（原始 0.70 RMB，匯率 1 RMB = 1.1761 HKD），接班與股權繼承引發市場關注。
   - **⑤ 對持股**：
     - 01044 恒安國際（港交所）：🔴 創辦人辭世引發二代治理考驗，中期息每股 0.8233 HKD 入帳；推估若二代接班順暢每股影響可忽略（< 每股 0.01 HKD），關鍵在後續營運方針與紙漿成本控制
-  - **⑩ 來源**：[港交所公告](https://www1.hkexnews.hk/)、[`01044恒安國際/AnalysisResult.md`](file:///d:/FinancialReport/01044恒安國際/AnalysisResult.md)
+  - **⑩ 來源**：[港交所公告](https://www1.hkexnews.hk/)、[`01044恒安國際/AnalysisResult.md`](../01044恒安國際/AnalysisResult.md)
 
 - 🟢 **N30｜[10-08] 金洲 9 月營收 3.41 億元（每股 4.07 元），Q3 營收 11.04 億元年增 26.6% 推估每股賺 1.71～1.97 元**｜〔個股〕｜重要性：LOW｜分數：4（幅3 廣0 急0 險0 注1）｜可信度：⭐｜（降溫）
   - **① 發生什麼**：漁網龍頭金洲（4417）公告 9 月營收 3.41 億元新台幣（÷ 0.8397 億股 ＝ 每股 4.07 元，年增 2.67%），Q3 單季營收 11.04 億元（每股 13.15 元，年增 26.6%），推估 Q3 單季 EPS 達 1.71～1.97 元；惟法說會示警歐洲佔比降至 16% 及聖嬰現象風險。
@@ -620,7 +620,7 @@
     - 2971 ES-CON 日本 REIT（東證）：🔴 同受 J-REIT 板塊破底拖累 → 見 N1：每口 DPU −210 JPY／年
   - **⑥ 市場反應**：10/29 收 90,900 JPY（yfinance），低於 10/08 割當價 91,939 JPY（−1.1%）與公募價 95,160 JPY（−4.5%）；依年化 DPU 6,610 JPY 推算殖利率約 7.27%。
   - **⑧ 接下來看什麼**：第 20 期決算與 DPU 預估（日期以 TDnet 為準）；日銀 12 月會議升息與否（見 N4）。
-  - **⑩ 來源**：[Yahoo!ファイナンス 掲示板：3455](https://finance.yahoo.co.jp/quote/3455.T/forum)、[`3455醫療保健投資法人/2026_PublicOpinion.md`](file:///d:/FinancialReport/3455醫療保健投資法人/2026_PublicOpinion.md)
+  - **⑩ 來源**：[Yahoo!ファイナンス 掲示板：3455](https://finance.yahoo.co.jp/quote/3455.T/forum)、[`3455醫療保健投資法人/2026_PublicOpinion.md`](../3455醫療保健投資法人/2026_PublicOpinion.md)
 
 - 🔴 **N32｜[10-02] 雅各臣投資的 YNBY（00030）10/2 復成交即跌 6%，雅各臣每股淨值再少 0.0021 HKD**｜〔個股〕｜重要性：LOW｜分數：4（幅2 廣0 急0 險1 注1）｜可信度：⭐｜（降溫）
   - **① 發生什麼**：雅各臣科研製藥（02633）持有的 YNBY（00030）於 10/02 復牌重挫 6.0%，持股市值縮水約 425 萬 HKD（÷ 20.0022 億股 ＝ 每股淨值少 −0.0021 HKD），使其他綜合損益（OCI）減損擴大；另 10/05 派發末期息每股 0.0475 HKD（總額 9,501 萬 HKD）入帳。
@@ -951,7 +951,7 @@
 
 ## 六、傳聞追蹤（⚠️ 未證實，依「若屬實的每股影響幅度」由大到小）
 - ⚠️ **[東方財富股吧 / 維高週報] [10-11] 網傳阜豐集團（00546）哈薩克斯坦基地第一期已經滿產、第二期車間已在建設，年底開車一年可貢獻 5 億人民幣（每股 +0.234 HKD）利潤**
-  - **來源與時間**：東方財富股吧（`hk00546`）貼文（2026-10-09、2026-10-11）及富途轉載維高週報標題（2026-09-28），見 [`00546阜豐/2026_PublicOpinion.md`](file:///d:/FinancialReport/00546阜豐/2026_PublicOpinion.md)
+  - **來源與時間**：東方財富股吧（`hk00546`）貼文（2026-10-09、2026-10-11）及富途轉載維高週報標題（2026-09-28），見 [`00546阜豐/2026_PublicOpinion.md`](../History/00546阜豐/2026_PublicOpinion.md)
   - **白話翻譯**：網友宣稱阜豐哈薩克海外基地一期已滿產、二期在建，年底投產後每年可多賺 5 億元人民幣（每股約 +0.234 HKD）
   - **若屬實的影響**：若年增 5 億 RMB 淨利，除以 25.063 億股，折合每股淨利增厚 +0.234 HKD（原始 +0.199 RMB，1 RMB = 1.1738 HKD），約當 2026E EPS 0.47 HKD 的 +49.8%（推估；常態性）
   - **查核結果**：直接核對 2026-09-22《2026 中期報告》（`00546_Quarter_2026H1.md`）原文，確認 2026 年剩餘時間仍專注於第一期建設、第二期尚待適當時候規劃，港交所亦無投產公告，證實屬散戶誇大傳聞。
@@ -961,7 +961,7 @@
   - **若屬實的影響**：Popular 佔 EVTC 營收約 24%，若涉違約賠償 2,000～5,000 萬美元，以 0.6145 億股稀釋加權股數計，稅後折合每股約 −0.29～−0.72 USD（稅前每股 −0.33～−0.81 USD），約當 FY2026E GAAP EPS 1.67 USD 的 −17.1%～−42.9%（推估；一次性）
   - **查核結果**：比對 SEC 申報，實為 2026 年 5～6 月外部支援平台歷史外洩資料重炒，Popular 與 Evertec 已於 6/9 申報 8-K 確認核心主機未受入侵且無重大財務影響。
 - ⚠️ **[Yahoo!ファイナンス掲示板 / 5ch] [10-13] 網傳小糸製作所（7276）與日本宇宙航空研究開發機構（JAXA）簽署秘密合約，且 5ch 匿名控訴勞基署認定職場霸凌與無薪加班**
-  - **來源與時間**：Yahoo JP 掲示板 No.14489 及 5ch industry 板「【静岡】小糸製作所 総合【佐賀】」No.342～372（持續更新至 2026-10-13），詳見 [`7276小糸製作所/2026_PublicOpinion.md`](file:///d:/FinancialReport/7276小糸製作所/2026_PublicOpinion.md)
+  - **來源與時間**：Yahoo JP 掲示板 No.14489 及 5ch industry 板「【静岡】小糸製作所 総合【佐賀】」No.342～372（持續更新至 2026-10-13），詳見 [`7276小糸製作所/2026_PublicOpinion.md`](../History/7276小糸製作所/2026_PublicOpinion.md)
   - **白話翻譯**：掲示板網友稱在 JAXA 網站看到與小糸的合約紀錄；5ch 自稱員工匿名控訴「サービス残業（無薪加班）」「労基に駆け込まれてパワハラ認定（向勞基署申訴並認定職場霸凌）」及 10/16 起變更在宅勤務規定
   - **若屬實的影響**：JAXA 航太合約規模極小（推估每股影響 < 1 JPY）；若發生重大勞資糾紛或官方裁罰則影響企業聲譽（無法量化：無具體金額）
   - **查核結果**：核對小糸官方 IR 與有價證券報告書，均無 JAXA 重大合約公告；5ch 同串另有網友反駁「就業規則に1分単位で入力（按 1 分鐘為單位申報加班）」，且東洋經濟 2026 年 CSR 企業排名仍將小糸列入前 500 大，判定屬匿名未證實言論。

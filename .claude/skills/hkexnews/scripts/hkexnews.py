@@ -1277,7 +1277,7 @@ def _cmd_search(a) -> int:
     d_from = _parse_day(a.date_from, d_to - timedelta(days=30))
     rows, cut = search(stock["stockId"], t1, t2g, t2, d_from, d_to, a.lang.upper(), rows=500)
     if cut:
-        print(f"[hkexnews] ⚠ 超過 500 筆被截斷 → 縮短 --from／--to 區間", file=sys.stderr)
+        print("[hkexnews] ⚠ 超過 500 筆被截斷 → 縮短 --from／--to 區間", file=sys.stderr)
     if a.keyword:
         rx = re.compile(a.keyword, re.I)
         rows = [r for r in rows if rx.search(r["TITLE"]) or rx.search(r["LONG_TEXT"])]

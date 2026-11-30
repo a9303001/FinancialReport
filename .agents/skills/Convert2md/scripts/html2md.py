@@ -36,7 +36,7 @@ BLOCK = {"p", "div", "section", "article", "center", "blockquote", "li", "ul", "
 HEAD = {"h1": "#", "h2": "##", "h3": "###", "h4": "####", "h5": "####", "h6": "####"}
 HIDDEN_RE = re.compile(r"display\s*:\s*none", re.I)
 BOLD_RE = re.compile(r"font-weight\s*:\s*(bold|[6-9]00)", re.I)
-ZW_RE = re.compile(r"[​‌‍﻿­]")
+ZW_RE = re.compile(r"[\u200b\u200c\u200d\ufeff\u00ad]")
 JOIN_PREV = re.compile(r"^(\)|%|\)%|%\)|\)\s*%|pts?\.?|bps)$", re.I)
 JOIN_NEXT = re.compile(r"^(\$|US\$|€|£|¥|NT\$|HK\$|Rp|RMB|\(|\$\s*\()$")
 
@@ -312,7 +312,7 @@ def main(argv: list[str]) -> int:
         print(f"[html2md] {argv[0]} → {argv[1]}（{a / 1024:.0f} KB → {b / 1024:.0f} KB）")
         return 0
     print(__doc__)
-    return 1
+    return 0 if argv[:1] in (["-h"], ["--help"]) else 2
 
 
 if __name__ == "__main__":

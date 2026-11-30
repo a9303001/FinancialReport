@@ -27,7 +27,7 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 | 6 | **MCP 取 PDF**：照 script 印出的 ①②③ 逐份做（§4.2），最後 `M ingest …` 落地 | 某路徑失敗 → `M learn --route … --fail --note "…"` → 換下一條（§4.3） |
 | 7 | 有新 PDF（印出 `CONVERT2MD_SCOPE=`）→ 執行 **`Convert2md` skill**，`<SCOPE>` 填該資料夾 | 用 `apify_markdown_mcp` 直接拿到 `.md` 的不必轉 |
 | 8 | `M verify --code {代號}` | ❌ CID 亂碼 → `M plan --code {代號} --lang en` 重來；公司名對不上 → 刪檔重抓 |
-| 9 | 回報：讀 `Log/mops_Summary_{YYYYMMDD}.md`，寫明找到哪些期別、原始檔名、上傳日、略過／下載／缺口與原因（AGENTS.md §4.3） | — |
+| 9 | 回報：讀 `Log/mops_Summary_{YYYYMMDD}.md`，寫明找到哪些期別、原始檔名、上傳日、略過／下載／缺口與推測原因（未上傳、興櫃無 Q1/Q3…） | — |
 | 10 | **§7 寫回經驗**（每次都要做）→ **§9 自我修正檢查** | — |
 | 11 | `git add` 公司資料夾新 `.md`、`Log/mops_*`、`.claude/skills/mops/` 與 `.agents/skills/mops/` → commit → push（被 collectStk 呼叫時由 collectStk 統一 push） | — |
 

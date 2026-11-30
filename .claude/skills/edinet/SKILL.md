@@ -12,12 +12,12 @@ description: 用金融廳 EDINET API v2 下載日股（含 J-REIT 投資法人�
 | 步驟 | 指令／動作 | 失敗時 |
 | :--- | :--- | :--- |
 | 0 | `python .claude/skills/edinet/scripts/edinet.py selftest --offline`（1 秒） | 有 FAIL → 先做 §9 修好再繼續 |
-| 1 | `python .claude/skills/edinet/scripts/edinet.py checkkey` | 結束碼 2 = key 錯誤 → 已自動寫 `Log/edinet_error.md`（§4）→ 告訴使用者修法，**改走 AGENTS.md §4.2 D/F**（IR Bank、Ullet、Futu），不要卡住 |
+| 1 | `python .claude/skills/edinet/scripts/edinet.py checkkey` | 結束碼 2 = key 錯誤 → 已自動寫 `Log/edinet_error.md`（§4）→ 告訴使用者修法，**改走替代來源**（IR Bank `irbank.net/{代碼}/ir`、Ullet、Futu `{代碼}-JP/announcement`），不要卡住 |
 | 2 | `python .claude/skills/edinet/scripts/edinet.py list --code {代碼}` | 確認公司、期別、預定檔名都對；對到多家 → 改用 4 碼代碼或 EDINET コード |
 | 3 | `python .claude/skills/edinet/scripts/edinet.py download --code {代碼}` | 已涵蓋的期別自動略過（§5.2）；找不到公司資料夾會自動建 `{代碼}{社名}` |
 | 4 | 若步驟 3 印出 `CONVERT2MD_SCOPE=...` → 執行 **`Convert2md` skill**，`<SCOPE>` 填該資料夾絕對路徑 | 沒印 = 沒有新 PDF，跳過 4、5 |
 | 5 | `python .claude/skills/edinet/scripts/edinet.py verify --code {代碼}` | ❌ 的檔案：CID 亂碼 → 改抓英文版（`--format english`）或 IR Bank；公司名對不上 → 刪掉重抓 |
-| 6 | 回報使用者：讀 `Log/edinet_Summary_{YYYYMMDD}.md`，寫明找到哪些期別、docID、提出日、略過／下載／缺口與原因（AGENTS.md §4.3） | — |
+| 6 | 回報使用者：讀 `Log/edinet_Summary_{YYYYMMDD}.md`，寫明找到哪些期別、docID、提出日、略過／下載／缺口與推測原因（未提出、延期、新上市…） | — |
 | 7 | **§9 自我修正檢查**（每次都要做） | — |
 | 8 | `git add` 公司資料夾新 `.md`、`Log/edinet_*`、（若有修正）skill 檔案 → commit → push | — |
 

@@ -13,7 +13,7 @@ content_type: "plain Markdown (UTF-8), no PDF parsing required"
 active_companies: 32
 archived_companies: 29
 ai_crawlers_allowed: true
-last_updated: "2026-11-18"
+last_updated: "2026-11-30"
 schema_version: "3.0"
 ---
 
@@ -31,7 +31,7 @@ schema_version: "3.0"
   "encodingFormat": "text/markdown",
   "isAccessibleForFree": true,
   "keywords": "annual report, quarterly report, 10-K, 10-Q, fundamental analysis, REIT, Taiwan stocks, US stocks, Japan stocks, Hong Kong stocks, LLM context, AI readable",
-  "dateModified": "2026-11-18",
+  "dateModified": "2026-11-30",
   "dataset": {
     "@type": "Dataset",
     "name": "Per-company filing and analysis folders",
@@ -81,7 +81,7 @@ archived_folders: 29               # History/
 markets:         [TW, US, JP, HK]
 best_first_read: <FOLDER>/AnalysisResult.md   # 最新結論，比整包年報省約 90% token
 url_template:    {raw_base}/{FOLDER_percent_encoded}/{FILE}.md
-last_updated:    2026-11-18
+last_updated:    2026-11-30
 ```
 
 ---
@@ -142,7 +142,7 @@ last_updated:    2026-11-18
 | `*_AI1.md`、`*F04.md`、`*FE4.md`、`*FE6.md` | 台股公開資訊觀測站財報原檔轉換 | ★ |
 | `orange.md` / `Orange.md` | 補充筆記 | ☆ |
 
-**若該公司沒有 `AnalysisResult.md`**（目前現役僅 `AES-KY` 尚未產出，已排入 `Routines_StockAnalysis.md` 執行日期 14）：直接從年報與季報讀起，並在回覆中註明「本資料庫尚無該公司分析檔」。
+**若該公司沒有 `AnalysisResult.md`**（2026-11-30 現役 32 家都已有；封存公司有 7 家沒有，見 §9.2 標 *無分析檔* 者）：直接從年報與季報讀起，並在回覆中註明「本資料庫尚無該公司分析檔」。
 
 **年份判讀**：檔名中的 4 位數字即會計年度或報告年度（例：`02318_annual_2025.md` = 2025 年報；`7203_Quarter_2027Q1.md` = FY2027 第一季，日股會計年度跨年，**不是未來資料**）。
 
@@ -171,7 +171,7 @@ last_updated:    2026-11-18
 | 12 | `2249湧盛` | 2249 | 台股 TW |  |
 | 13 | `2245詠勝昌` | 2245 | 台股 TW |  |
 | 14 | `6121新普` | 6121 | 台股 TW |  |
-| 14 | `AES-KY` | 6781 | 台股 TW | 尚無 `AnalysisResult.md` |
+| 14 | `AES-KY` | 6781 | 台股 TW | 台股 KY（Cayman 註冊） |
 | 15 | `87001匯賢Reit` | 87001 | 港股 HK | **REIT**（匯賢產業信託，人民幣計價） |
 | 16 | `3451東誠REIT` | 3451 | 日股 JP | **REIT**（J-REIT） |
 | 17 | `1521大億` | 1521 | 台股 TW |  |
@@ -352,7 +352,7 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 - `8433弘帆` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/8433%E5%BC%98%E5%B8%86/AnalysisResult.md
 - `87001匯賢Reit` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/87001%E5%8C%AF%E8%B3%A2Reit/AnalysisResult.md
 - `9435光通訊` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/9435%E5%85%89%E9%80%9A%E8%A8%8A/AnalysisResult.md
-- `AES-KY` → *(尚無 AnalysisResult.md，改列資料夾)* https://api.github.com/repos/a9303001/FinancialReport/contents/AES-KY?ref=master
+- `AES-KY` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/AES-KY/AnalysisResult.md
 - `CF` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/CF/AnalysisResult.md
 - `EVTC` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/EVTC/AnalysisResult.md
 - `UHS` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/UHS/AnalysisResult.md
@@ -398,7 +398,7 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | 檔案 | 內容 |
 | :--- | :--- |
 | [`README.md`](README.md) | 完整使用說明與各 AI 模型讀取指引 |
-| [`AGENTS.md`](AGENTS.md) | **規則主檔**：個股分析規則、REIT 分析規則、資料來源優先序、回應語言規則 |
+| [`AGENTS.md`](AGENTS.md) | **規則主檔**：個股分析規則（必備數據、每股化、年報季報分析、輿情）、REIT 分析規則、回應語言與翻譯規則 |
 | [`llms.txt`](llms.txt) | LLM / AI 爬蟲的極簡入口（llms.txt 慣例） |
 | [`robots.txt`](robots.txt) | 爬蟲政策：AI 爬蟲全面開放 |
 | `CLAUDE.md` | Claude Code 進入點（內容即 `@AGENTS.md`） |
@@ -407,9 +407,10 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | `.claude/skills/mops/SKILL.md` | 台股年報／季報下載 Skill（TWSE 電子書／MOPS；經驗庫 `learned.json`） |
 | `.claude/skills/ArrangePublicOpinionMd/SKILL.md` | 輿情月檔合併為年檔 Skill |
 | `.claude/skills/edinet/SKILL.md` | 日股 EDINET 年報／半期報下載 Skill |
+| `.claude/skills/hkexnews/SKILL.md` | 港股 HKEXnews 年報／中期報告／業績公告下載 Skill（英文版優先；另有公告 `search`／`fetch`） |
 | `.claude/skills/edgar/SKILL.md` | 美股 SEC EDGAR 10-K／10-Q／20-F／6-K 下載 Skill（經驗庫 `references/lessons.md`） |
-| `.claude/skills/Convert2md/SKILL.md` | PDF／SEC HTML → Markdown 轉換 Skill |
-| `.claude/skills/collectState/SKILL.md` | 國家層級 REIT 情報收集與分析 Skill（`jp /collectState`、`hk /collectState`） |
+| `.claude/skills/Convert2md/SKILL.md` | PDF／SEC HTML → Markdown 轉換 Skill（腳本 `scripts/scan_pending.py`、`verify_and_report.py`、`html2md.py`） |
+| `.claude/skills/collectState/SKILL.md` | 國家層級 REIT 情報收集 Skill，只收集不分析（`jp /collectState`、`hk /collectState`） |
 | `.claude/skills/stateAnalysis/SKILL.md` | 國家層級房地產景氣 × REIT 深度分析 Skill（`jp /stateAnalysis`、`hk /stateAnalysis`，輸出 `<cc>_state/AnalysisResult.md`） |
 | `.claude/skills/stateAnalysis/references/` | stateAnalysis 的輸出樣板 `output_template.md` 與國家模組 `jp.md`、`hk.md`（門檻、標的池、錨點、行事曆） |
 | `.claude/skills/stateAnalysis/scripts/state_analysis_tools.py` | stateAnalysis 輔助腳本：`skeleton`、`series`、`budget`、`check`、`selftest` |
@@ -419,6 +420,6 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 
 ---
 
-© Financial Report Analysis · Last updated 2026-11-18
+© Financial Report Analysis · Last updated 2026-11-30
 **免責聲明**：本資料庫內容為公開資訊整理與研究筆記，非投資建議。資料可能延遲或有誤，投資有風險，請自行查證。
 **Disclaimer**: Research notes compiled from public filings. Not investment advice. Data may be delayed or inaccurate — verify independently.
