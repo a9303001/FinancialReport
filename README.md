@@ -61,7 +61,7 @@ FinancialReport/
 ├── llms.txt                       # LLM / AI 爬蟲極簡入口（llms.txt 慣例）
 ├── robots.txt                     # 爬蟲政策：AI 爬蟲全面開放
 ├── README.md                      # 本檔：使用說明與各模型讀取指引
-├── AGENTS.md                      # ★ 規則主檔（分析規則、資料來源優先序、語言規則）
+├── AGENTS.md                      # ★ 規則主檔（個股／REIT 分析規則、語言與翻譯規則）
 ├── CLAUDE.md                      # Claude Code 進入點（內容 = @AGENTS.md）
 │
 ├── <代號><公司名>/                # 現役公司資料夾，如 02318中國平安、2881富邦金、UHS
@@ -87,6 +87,7 @@ FinancialReport/
 ├── Routines_collectStk.md         # ★ 每日輪替表（Single Source of Truth）
 ├── Routines_StockAnalysis.md      # 每日深度分析排程
 ├── Routines_Move2History.md       # 根目錄 ↔ History 雙向歸檔同步
+├── Routines_jp_state.md / Routines_hk_state.md  # 國家層級 REIT：collectState → stateAnalysis
 ├── hourAnalysis.md                # 臨時指定的個股分析任務
 │
 └── .claude/skills/ , .agents/skills/   # Skill 定義（兩份內容相同，供不同 agent 載入）
@@ -218,7 +219,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 
 **Q: 一間公司先讀哪個檔？** — `<資料夾>/AnalysisResult.md`，最新深度分析結論，第一行是時間戳。
 
-**Q: 有 PDF 嗎？** — 沒有。所有 PDF 已由 `Convert2md` Skill 轉為 UTF-8 Markdown，不需要 PDF parser。
+**Q: 有 PDF 嗎？** — 基本上沒有。財報 PDF 由 `Convert2md` Skill 轉為 UTF-8 Markdown 後刪除原檔；只有轉檔失敗（CID 亂碼）待換來源的少數檔與 `Prompt/` 參考文件保留 PDF。
 
 **Q: 中文資料夾名 URL 怎麼處理？** — UTF-8 逐位元組 percent-encoding；或直接抄 [`index.md` §9](index.md#s9) 的現成 URL。
 
@@ -239,12 +240,13 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | Skill | 功能 |
 | :--- | :--- |
 | `StockAnalysis` | 個股深度分析：讀回既有資料 → deep research → 每股化 → 整份重寫 `AnalysisResult.md` |
-| `collectStk` | 收集個股最新財務報告與輿情討論 / 新聞 |
+| `collectStk` | 收集個股最新財務報告（2 年報＋1 季報，依市場呼叫 `edinet`／`hkexnews`／`edgar`／`mops`）與近三個月輿情討論 / 新聞 |
 | `mops` | 台股年報（股東會年報）／季報（財務報告書）專用下載：TWSE 電子書（MOPS）清單 → 選 2 年報 + 1 季報 → 既有檔略過 → 本機直連或依指示走 MCP（雲端 IP 被 TWSE 封鎖）→ `Convert2md` → 驗證；每次爬蟲經驗寫回 `learned.json`，下次自動調整路徑順序 |
 | `ArrangePublicOpinionMd` | 把零散月度輿情 `.md` 依年份合併成 `<YYYY>_PublicOpinion.md`，驗證後刪除原檔（年報 / 季報不動） |
+| `hkexnews` | 用港交所披露易（HKEXnews）官方 API 下載港股年報／中期報告／最新業績公告（英文版優先），再交給 `Convert2md` 轉檔並驗證；另提供 `search`／`fetch` 給 `collectState` 抓公告 |
 | `edinet` | 用金融廳 EDINET API 下載日股（含 J-REIT）有価証券報告書／半期報告書完整版，再交給 `Convert2md` 轉檔並驗證 |
 | `edgar` | 用 SEC EDGAR 下載美股（含 ADR）10-K／10-Q／20-F／6-K 完整版，再交給 `Convert2md --html` 轉檔並驗證；每次爬完把經驗寫回 `references/lessons.md`、`company_hints.json` |
-| `Convert2md` | 用 MCP `convert_pdf_to_markdown` 把 PDF 轉 Markdown（加 `--html` 時用 `scripts/html2md.py` 轉 SEC HTML／iXBRL），檢查 CID 亂碼並刪除失敗檔（可帶掃描範圍參數只轉指定資料夾，如 `collectState` 只轉 `<cc>_state/`） |
+| `Convert2md` | 用 MCP `convert_pdf_to_markdown` 把 PDF 轉 Markdown（加 `--html` 時用 `scripts/html2md.py` 轉 SEC HTML／iXBRL），檢查 CID 亂碼並刪除失敗檔；掃描與驗收腳本在 `scripts/`（可帶掃描範圍參數只轉指定資料夾，如 `collectState` 只轉 `<cc>_state/`） |
 | `collectState` | `jp /collectState`、`hk /collectState`：只抓最近 1 個月：先刪 `<cc>_state/` 發布日超過 1 個月的資料，再只收集該國最近 1 個月發布的房地產／REIT 新聞、報告與輿情（已收過的不重抓）（hk 加中國房地產），全部轉 Markdown 並重建 `0.Index.md`；只收集不分析（分析由 `stateAnalysis` 負責） |
 | `stateAnalysis` | `jp /stateAnalysis`、`hk /stateAnalysis`：讀 `<cc>_state/` 與本機 REIT 資料夾＋deep research，依景氣溫度計、五盞燈、房價 40 個月／租金 60 個月規則、政策與土地制度情境，判斷 REIT 進場時點與逐檔燈號，整份重寫 `<cc>_state/AnalysisResult.md`（越重要越上面：前五章白話首頁、之後佐證；零表格、≤ 1000 行） |
 | `rg` | ripgrep 執行檔選用規範（PATH／內建 Grep → `D:\Prog_install\ripgrep\rg.exe` → 其他搜尋方式） |
@@ -256,10 +258,11 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `Routines_collectStk.md` | 每日 | 依「今天幾號」對照輪替表，收集當日公司的財報與輿情 |
 | `Routines_StockAnalysis.md` | 每日 | 依同一組執行日期 × 公司資料夾（本檔另列 `MARKET`／`EXTRA_ANALYSIS`）執行深度分析，輸出 `AnalysisResult.md` |
 | `Routines_Move2History.md` | 不定期 | 讓根目錄公司資料夾集合等於輪替表；不在表上的移入 `History/`（雙向搬移、不刪資料） |
+| `Routines_jp_state.md` / `Routines_hk_state.md` | 排程 | 依序跑 `collectState` → `stateAnalysis`（hk 含中國房地產），更新 `<cc>_state/AnalysisResult.md` |
 | `Analysis/Reit_Hk.md` / `Analysis/Reit_Jp.md` | 不定期 | 港股 REIT 殖利率 Top10 / 日股 REIT 殖利率 Top20（Top10 詳細檔）篩選與分析 |
 
 > **輪替表是唯一真實依據**：要新增或停止追蹤公司，改 `Routines_collectStk.md`，同步更新 `Routines_StockAnalysis.md` 的對應條目，再跑 `Routines_Move2History.md` 同步資料夾。
-> **推送分支**：所有 Skill／Routine 依 [`AGENTS.md`](AGENTS.md)「Git 推送規則」（雲端／feature 分支 → PR + auto-merge；本機直跑 → `master`）。
+> **推送分支（全 repo 統一）**：Claude Code 雲端／指定 feature 分支 → push 該分支並開 PR（[`.github/workflows/auto-merge.yml`](.github/workflows/auto-merge.yml) 自動合併進 `master`）；本機直跑 → push `master`。
 
 ---
 

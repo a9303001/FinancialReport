@@ -35,7 +35,7 @@ import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 
 VERSION = "1.0.0"

@@ -693,7 +693,7 @@ FIX_AUTH = [
     "header `Ocp-Apim-Subscription-Key` 那筆；或請 Claude 呼叫 `request_credential` 重新存 key。",
     "key 失效或遺失：EDINET 首頁 →「API」→ API キー発行，重新登入取得（重新發行後舊 key 立即失效）。",
     "修好後執行 `python .claude/skills/edinet/scripts/edinet.py checkkey` 確認。",
-    "在修好之前：改走 AGENTS.md §4.2 D/F 替代來源（IR Bank `irbank.net/{代碼}/ir`、Ullet、Futu `{代碼}-JP/announcement`）。",
+    "在修好之前：改走替代來源（IR Bank `irbank.net/{代碼}/ir`、Ullet、Futu `{代碼}-JP/announcement`）。",
 ]
 
 

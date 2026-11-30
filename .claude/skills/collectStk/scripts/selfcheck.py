@@ -8,7 +8,7 @@
 檢查項目（ERROR 會讓結束碼 = 1）：
   E1 SKILL.md / references 提到的 references/*.md、scripts/*.py、其他 skill 腳本路徑都存在
   E2 collectStk 內文的 §編號引用都對得到章節；其他 skill 引用「collectStk §X」也對得到
-  E3 collectStk、edinet、hkexnews、edgar、mops、Convert2md 的 Python 腳本都能編譯
+  E3 .claude/skills/*/scripts/*.py 全部能編譯（所有 skill）
   E4 .claude/skills 與 .agents/skills 每個 skill 資料夾內容相同（--fix：以 .claude 為準複製過去）
   E5 git 追蹤了 .env（API key 外洩風險）
   E6 edinet.py selftest --offline 失敗（edinet 自己的命名／去重／參數／鏡像檢查）
@@ -108,12 +108,11 @@ def check_refs() -> None:
 
 # ---------------------------------------------------------------- E3 compile
 def check_compile() -> None:
-    for d in (SKILL, SKILLS / "edinet", SKILLS / "hkexnews", SKILLS / "edgar", SKILLS / "mops", SKILLS / "Convert2md"):
-        for py in sorted(d.glob("scripts/*.py")):
-            try:  # 只編譯不寫 .pyc
-                compile(py.read_text(encoding="utf-8"), str(py), "exec")
-            except SyntaxError as e:
-                errors.append(f"E3 {py.relative_to(REPO)}:{e.lineno} 語法錯誤：{e.msg}")
+    for py in sorted(MASTER.glob("*/scripts/*.py")):  # 所有 skill 的腳本
+        try:  # 只編譯不寫 .pyc
+            compile(py.read_text(encoding="utf-8"), str(py), "exec")
+        except SyntaxError as e:
+            errors.append(f"E3 {py.relative_to(REPO)}:{e.lineno} 語法錯誤：{e.msg}")
 
 
 # ---------------------------------------------------------------- E4 mirror sync

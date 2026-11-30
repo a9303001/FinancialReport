@@ -506,9 +506,9 @@ $$\text{FCF Margin} = \frac{\text{自由現金流量 (FCF)}}{\text{總營收 (To
 
 1. **GitHub 本地財報資料庫**：repo 根目錄的公司資料夾（年報／季報 md），直接讀現金流量表。
 2. **官方財報**：年報／10-K／20-F（SEC EDGAR）、有価証券報告書（ゆうかしょうけんほうこくしょ，EDINET）、港交所年報（HKEXnews）、台股年報（MOPS）。
-3. **財報資料庫**：StatementDog 財報狗（台、美）、IR Bank（日股，現金流頁直接有營業 CF 與 FCF）、Ullet（日股）。
+3. **財報資料庫**：StatementDog 財報狗（台、美）、IR Bank（日股）、Ullet（日股）。⚠️ 這些站的 FCF（如 IR Bank `フリーCF`）常是「營業 CF ＋ 投資 CF」，與 §4.4.2 口徑不同 → **只抄營業 CF、資本支出、營收，FCF 自己算**。
 4. **yfinance**：`cashflow`（`Operating Cash Flow`、`Capital Expenditure`、`Free Cash Flow`）＋ `income_stmt`（`Total Revenue`）；通常只有 4 年，第 5 年必須從年報補。
-5. **其他**：stockanalysis.com、macrotrends、Futu（富途牛牛）。
+5. **其他**：stockanalysis.com、Futu（富途牛牛）（不用 macrotrends.net：collectStk 已禁用）。
 
 > 不同來源的數字差 > 1% 時，以官方財報為準，並在 ⑥-1 備註。
 

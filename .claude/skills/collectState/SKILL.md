@@ -31,7 +31,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - **單篇資料**：`{yyyyMMdd}_{類型}_{來源}_{短標題}.md`，`yyyyMMdd`＝原文發布日。類型：`Data`（官方統計）、`Policy`（政策／央行）、`Report`（研究報告）、`News`、`REIT`（個別 REIT 公告）、`Sentiment`（長文輿情）。短標題 ≤ 30 字，不含空白與 `\/:*?"<>|`，不建子資料夾。
 - **月度彙整**：`{yyyyMM}_{CC}_輿情新聞.md`（§3.3）。
 - **`0.Index.md`**：`finalize` 自動產生，勿手改。
-- **`AnalysisResult.md`**：`stateAnalysis` 的輸出，受保護，本 Skill 不讀寫。
+- **`AnalysisResult.md`**：`stateAnalysis` 的輸出，受保護：本 Skill 只讀（§2 第 3 步盤點用），不改、不刪。
 - 同一內容只下載一種格式（PDF ＞ HTML ＞ 其他）；MCP 直接回 Markdown 正文可直接存 `.md`。
 
 ### manifest
@@ -48,7 +48,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 3. **盤點**（決定這次補什麼）：已收 URL 清單；`AnalysisResult.md` 第十四章「資料缺口、待辦與行事曆」（優先補）；當月（或上月）月檔中每個來源最後收到的日期；標的池見 §4。
 4. **收集**（§3、§4、§5）：可分 2～3 個子代理人平行（A 官方＋報告、B 新聞＋REIT、C 輿情），各寫自己的單篇檔、manifest 與 `<SCRATCH>/digest_{A|B|C}.md`；月檔只由主代理人寫。
 5. **轉 Markdown**：
-   - PDF → 呼叫 `Convert2md` Skill，掃描**必須帶第 3 個參數 `<FOLDER>`**：`python <SCRATCH>/scan_pending.py <REPO> <SCRATCH> <FOLDER>`（不帶會轉掉 repo 其他 PDF）。CID 亂碼 → 換英文版／HTML 版或換來源，都沒有就保留 PDF。
+   - PDF → 呼叫 `Convert2md` Skill，掃描**必須帶第 3 個參數 `<FOLDER>`**：`python <REPO>/.claude/skills/Convert2md/scripts/scan_pending.py <REPO> <SCRATCH> <FOLDER>`（不帶會轉掉 repo 其他 PDF）。CID 亂碼 → 換英文版／HTML 版或換來源，都沒有就保留 PDF。
    - 其他格式 → `python <TOOLS> convert --folder <FOLDER> --scratch <SCRATCH>`（markitdown → pandoc → BeautifulSoup；封鎖頁／過短／CID 判失敗並保留原檔；圖片要把數字寫進 `.md` 後手動刪）。缺套件：`pip install "markitdown[all]" beautifulsoup4 markdownify`。
    - `python <TOOLS> finalize --folder <FOLDER> --manifest "<SCRATCH>/state_manifest*.json*"` → 補來源標頭、重建 `0.Index.md`。⚠️ 要處理完：沒 manifest 紀錄 → 補記重跑；發布日在窗口外 → 刪檔；前綴 ≠ 發布日 → 改檔名。
 6. **自檢**：`python <TOOLS> check --folder <FOLDER>` 必須通過（只剩 .md、日期在窗口內、有來源標頭、非空檔、無封鎖頁／CID、當月月檔存在）。
@@ -167,5 +167,5 @@ commit `{cc}_state/`（含刪除）、`Log/collectState_*`、`Log/conversion_sum
 2. `.claude/skills/collectState/` 與 `.agents/skills/collectState/` 必須完全相同（`diff -r` 確認）。
 3. `AnalysisResult.md` 列在 `state_tools.py` 的 `PROTECTED`；`stateAnalysis` 改輸出檔名時同步改。
 4. `stateAnalysis` 讀當月與上月月檔，窗口不可短於 1 個月。
-5. 依賴 `Convert2md` 的 `scan_pending.py` 第 3 個參數（掃描範圍）。
+5. 依賴 `Convert2md` 的 `scripts/scan_pending.py` 第 3 個參數（掃描範圍）。
 6. `*_state` 是非公司資料夾，會掃描根目錄的 Skill／Routine 要排除它。

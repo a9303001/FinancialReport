@@ -18,7 +18,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 | 2 | `hkexnews.py download --code {5碼代號}` | 已有英文（或雙語）版的期別自動略過；只有中文版 → 補抓英文版（§5.4）；找不到公司資料夾自動建 `{代號}{中文名}`；網路錯誤見 §4 |
 | 3 | 若步驟 2 印出 `CONVERT2MD_SCOPE=...` → 執行 **`Convert2md` skill**，`<SCOPE>` 填該資料夾絕對路徑 | 沒印 = 沒有新 PDF，跳過 3、4 |
 | 4 | `hkexnews.py verify --code {5碼代號} --prune-zh` | ❌ 的檔：CID 亂碼 → 刪 PDF，加 `--lang zh` 重抓；「應是英文卻是中文」→ 查 FILE_LINK；公司名對不上 → 刪掉重查 `list`。`--prune-zh` 只刪「英文版已驗證通過」那一期的中文檔 |
-| 5 | 回報使用者：讀 `Log/hkexnews_Summary_{YYYYMMDD}.md`，寫明期別、語言、文件編號、刊發日、略過／下載／補抓英文版／刪除的中文檔、缺口與原因（AGENTS.md §4.3） | — |
+| 5 | 回報使用者：讀 `Log/hkexnews_Summary_{YYYYMMDD}.md`，寫明期別、語言、文件編號、刊發日、略過／下載／補抓英文版／刪除的中文檔、缺口與推測原因（未刊發、新上市…） | — |
 | 6 | **§9 經驗回寫與自我修正**（每次都要做，不可省略） | — |
 | 7 | `git add -A` 公司資料夾（含被刪的中文檔）、`Log/hkexnews_*`、（若有修正或 learn）skill 檔案與 `.agents` 鏡像 → commit → push | — |
 

@@ -52,10 +52,7 @@ description: 收集個股「最新財務報告（2 年報 + 1 季報）」與「
 | `scripts/inventory.py` | 盤點資料夾已有期別、輿情涵蓋到哪天 | Phase 1 |
 | `scripts/check_md.py` | 財報 md 驗證（大小、CID、公司名）＋清圖片連結＋補來源 | Phase 4 |
 | `scripts/selfcheck.py` | Skill 自我檢查（路徑、§引用、腳本編譯、鏡像同步、過期標記） | Phase 5 |
-| `.claude/skills/edinet/scripts/edinet.py` | 日股 EDINET 下載、驗證、自檢（edinet skill） | Phase 2、4、5 日股 |
-| `.claude/skills/hkexnews/scripts/hkexnews.py` | 港股 HKEXnews 年報／中報／業績下載、公告搜尋、驗證、自檢、經驗回寫（hkexnews skill） | Phase 2、3、4、5 港股 |
-| `.claude/skills/edgar/scripts/edgar.py` | 美股 SEC EDGAR 下載、驗證、自檢、經驗學習（edgar skill） | Phase 2、4、5 美股 |
-| `.claude/skills/mops/scripts/mops.py` | 台股 TWSE 電子書（MOPS）年報／季報下載、驗證、經驗庫、自檢（mops skill） | Phase 2、4、5 台股 |
+| 財報下載 skill 腳本：日股 `.claude/skills/edinet/scripts/edinet.py`、港股 `.claude/skills/hkexnews/scripts/hkexnews.py`（另有公告搜尋）、美股 `.claude/skills/edgar/scripts/edgar.py`、台股 `.claude/skills/mops/scripts/mops.py` | 下載、驗證、自檢、經驗回寫（細節見各 skill） | Phase 2、4、5（hkexnews 也用於 Phase 3） |
 
 MCP 分兩類，故障原因與修法不同：
 
@@ -169,7 +166,6 @@ Playwright 的 snapshot、console log 會寫進 repo 根目錄 `.playwright-mcp/
 
 只有 §3.1 可用工具都失敗、或 §4 註明「只能取索引」時，才可用搜尋摘要，且該筆必須加註：「⚠️ 為搜尋索引摘要，非原始頁面逐字引述」。索引標示的日期不等於發布日（新聞農場會把舊聞標成當天，見 §4.3），要用原文或官方資料核對。
 
-
 ## 4. 站點知識庫（依市場拆在 `references/`）
 
 > 每個站點一列：站點 / 網址 | 狀況 | 做法，`[yyyy-mm]` 是最後驗證月份。**只讀本次公司所屬市場的檔**（加上英文圈通用檔），不必整包讀。
@@ -191,19 +187,16 @@ Playwright 的 snapshot、console log 會寫進 repo 根目錄 `.playwright-mcp/
 | §5.1 | 鉅亨網關鍵字 API（台股新聞 + MOPS 重訊全文） | `references/sites_tw.md` |
 | §5.2 | 股市爆料同學會（CMoney）官方 API | `references/sites_tw.md` |
 | §5.3 | Reddit（Apify Actor） | `references/sites_us_global.md` |
-| §5.4 | HKEXnews 官方 JSON API（港股財報/公告）→ **已移到 `hkexnews` skill**（流程見本檔 §7.5） | `hkexnews` skill |
 | §5.5 | 東方財富股吧 | `references/sites_hk_cn.md` |
 | §5.6 | 雪球 | `references/sites_hk_cn.md` |
-| §7.4 | EDINET（日股年報／半期報） | 本檔 §7.4 + `edinet` skill |
-| §7.6 | SEC EDGAR（美股 10-K／10-Q、ADR 20-F／6-K） | 本檔 §7.6 + `edgar` skill |
-| §7.7 | TWSE 電子書／MOPS（台股年報／季報） | 本檔 §7.7 + `mops` skill |
+
+> 財報官方 API（EDINET、HKEXnews、SEC EDGAR、TWSE 電子書）已移到各下載 skill，流程見 §7.4～§7.7。
 
 ---
 
 ## 6. Phase 1 — 建立資料夾
 
-- 台/日/港股：`<REPO>/{代碼}{名稱}/`（例：`2881富邦金/`）；美股：`<REPO>/{代碼}/`（例：`UHS/`）。
-- `Routines_collectStk.md` 輪替表有寫資料夾名稱時，以表上為準。不存在就建立。
+- 台/日/港股：`<REPO>/{代碼}{名稱}/`（例：`2881富邦金/`）；美股：`<REPO>/{代碼}/`（例：`UHS/`）。`Routines_collectStk.md` 輪替表有寫資料夾名稱時以表上為準；不存在就建立。
 
 ---
 
@@ -352,7 +345,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 
 ## 9. Phase 4 — 轉 Markdown 並驗證
 
-1. **有新檔才做**（`edinet.py`／`hkexnews.py`／`edgar.py`／`mops.py download`（或 `mops.py ingest`）印出 `CONVERT2MD_SCOPE=`；`edgar.py` 另印 `CONVERT2MD_HTML=1` 時 `scan_pending.py` 加 `--html`、或 `inventory.py` 列出「尚未轉 Markdown 的 PDF」）；沒有就略過並在報告註明。
+1. **有新檔才做**：下載腳本（`edinet.py`／`hkexnews.py`／`edgar.py download`、`mops.py download`／`ingest`）印出 `CONVERT2MD_SCOPE=`，或 `inventory.py` 列出「尚未轉 Markdown 的 PDF」；`edgar.py` 另印 `CONVERT2MD_HTML=1` 時 `scan_pending.py` 加 `--html`。沒有就略過並在報告註明。
 2. 呼叫 **`Convert2md` Skill**，**一定要給 `<SCOPE>` = `<資料夾>`**（只掃這家公司，避免轉到 `History/`、`Prompt/` 等不相干資料夾並刪掉 PDF）。
    - `save_path` 要填**完整 `.md` 檔案路徑**（如 `<資料夾>/{TICKER}_Quarter_2026Q3.md`）；只填資料夾會回 `[Errno 21] Is a directory` [2026-11]。
    - 150 頁以上常回「timed out after 60s」→ 照 `Convert2md` 錯誤處理表等 `.md` 大小不再變動，不要重送。
@@ -361,8 +354,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
    python <SK>/scripts/check_md.py --names "{公司名},{英文名},{TICKER}" --source "{原始網址或 EDINET docID}" "<資料夾>/{檔名}.md"
    ```
    `FAIL` → 依 §7.2 處置（刪 md 與 PDF、換英文版或換來源），寫進報告 §4。CID 亂碼的 md 已被 `Convert2md` 刪掉、PDF 保留 → 換來源後刪該 PDF。
-4. 台股 mops 落地的檔改跑 `mops.py verify`（§7.7）；其他不經 Convert2md 的 Markdown 同樣要跑第 3 步。
-5. SEC 的 HTML／iXBRL 由 `edgar` skill 下載、`Convert2md --html`（`.claude/skills/Convert2md/scripts/html2md.py`）轉檔，再跑 `edgar.py verify`，不要自己手轉。
+4. 例外：台股 mops 落地的檔改跑 `mops.py verify`（§7.7）；SEC 的 HTML／iXBRL 一律 `Convert2md --html`（`.claude/skills/Convert2md/scripts/html2md.py`）轉、再跑 `edgar.py verify`，不要自己手轉；其他不經 Convert2md 的 Markdown 同樣要跑第 3 步。
 
 ---
 
@@ -375,7 +367,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 Phase 0 開 `<SCRATCH>/collectStk_issues.md`，每遇到下列狀況立刻記一行 `- [Phase N] {檔案} §{章節}：寫的是…；實際是…（證據：錯誤訊息／HTTP 狀態／檔案大小）`：
 
 - 指令、網址、API 參數照寫卻失敗，或站點行為與 `references/` 描述不同（新封鎖、新捷徑、改版）
-- 腳本（`scripts/*.py`、`edinet.py`、`hkexnews.py`、`edgar.py`、`mops.py`、`Convert2md` 內嵌腳本與 `html2md.py`）報錯、結果不合理（抓錯公司、日期錯、漏件）
+- 腳本（`scripts/*.py`、`edinet.py`、`hkexnews.py`、`edgar.py`、`mops.py`、`Convert2md/scripts/*.py`）報錯、結果不合理（抓錯公司、日期錯、漏件）
 - 命名規則、FY 推算、流程順序與實際檔案或財報制度不符
 - 章節引用對不上、指示互相矛盾、輕量模型會看不懂而走錯的段落
 
@@ -393,8 +385,8 @@ Phase 0 開 `<SCRATCH>/collectStk_issues.md`，每遇到下列狀況立刻記一
 | 可以改 | 不可以改（只能寫進報告請使用者處理） |
 | :--- | :--- |
 | `collectStk/` 全部檔案（`SKILL.md`、`references/`、`scripts/`） | `.claude/settings*.json`、`.mcp.json`、`.claude/mcp_config.json`（權限與 MCP 設定） |
-| `edinet/`、`hkexnews/`、`edgar/`、`mops/` 的 SKILL.md 與腳本（mops `learned.json` 只用 `mops.py learn` 寫）、`Convert2md/scripts/html2md.py` | claude.ai 連接器權限、帳號、額度、環境網路密鑰 |
-| `Convert2md/SKILL.md`（含內嵌腳本） | 其他 skill 的內容（`collectState`、`stateAnalysis` 只可改「引用 collectStk §X」的那幾個字） |
+| `edinet/`、`hkexnews/`、`edgar/`、`mops/`、`Convert2md/` 的 SKILL.md 與腳本（mops `learned.json` 只用 `mops.py learn` 寫） | claude.ai 連接器權限、帳號、額度、環境網路密鑰 |
+| — | 其他 skill 的內容（`collectState`、`stateAnalysis` 只可改「引用 collectStk §X」的那幾個字） |
 | `.gitignore`（只增不減） | `Routines_*.md` 輪替表、公司資料夾內既有分析檔 |
 
 ### 10.4 寫法規則
@@ -454,6 +446,4 @@ Phase 0 開 `<SCRATCH>/collectStk_issues.md`，每遇到下列狀況立刻記一
 
 > [!IMPORTANT]
 > **報告寫完後，必須把所有新增與變更的檔案（含 §10 修正的 Skill 檔與 `.agents/` 鏡像）commit 並 push，任務才算完成。** push 前確認 `selfcheck.py` 為 `0 error`、`.playwright-mcp/` 已刪（§3.4）。
-> - 雲端 session／被指定 feature 分支 → push 該分支並開 PR（auto-merge workflow 會合併進 `master`）。
-> - 本機直跑 → push `master`。
-> - 不可因分支限制停下來詢問使用者。
+> 雲端 session／被指定 feature 分支 → push 該分支並開 PR（auto-merge workflow 會合併進 `master`）；本機直跑 → push `master`。不可因分支限制停下來詢問使用者。

@@ -29,7 +29,6 @@ import importlib.util
 import json
 import os
 import re
-import shutil
 import sys
 import tempfile
 import threading
@@ -438,7 +437,7 @@ def _head_text(p: Path, n: int = 15000) -> str:
     if p.suffix.lower() in (".htm", ".html"):
         s = re.sub(r"(?is)<ix:header.*?</ix:header>", " ", s)
         s = html.unescape(re.sub(r"<[^>]+>", " ", s))
-    s = re.sub(r"[|#*_>]", " ", s.replace("​", "").replace("\xa0", " "))
+    s = re.sub(r"[|#*_>]", " ", s.replace("\u200b", "").replace("\xa0", " "))
     return re.sub(r"\s+", " ", s)
 
 

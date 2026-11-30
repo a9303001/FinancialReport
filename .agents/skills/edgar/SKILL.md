@@ -17,10 +17,10 @@ description: 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人�
 | 1 | `G selftest --offline`（1 秒） | 有 FAIL → 先做 §9 修好再繼續 |
 | 2 | `G checkua` | 結束碼 2 = 被 SEC 擋（`BLOCKED`，已寫 `Log/edgar_error.md`）→ 告訴使用者修法（§3），本次改走 collectStk §7.3 美股的其他來源 |
 | 3 | `G list --code {TICKER}` | 確認公司、期別、預定檔名、`[本機已有 …]`；對到多家 → 改用 CIK；查無 → `G lookup 公司名` |
-| 4 | `G download --code {TICKER}` | 已有的期別自動略過（§5.2）；找不到資料夾自動建 `{TICKER}/` |
+| 4 | `G download --code {TICKER}` | 已有的期別自動略過（§5.3）；找不到資料夾自動建 `{TICKER}/` |
 | 5 | 若印出 `CONVERT2MD_SCOPE=...` → 執行 **`Convert2md` skill**，`<SCOPE>` 填該資料夾、`scan_pending.py` 加 **`--html`**（有印 `CONVERT2MD_HTML=1` 時必加） | 沒印 = 沒有新檔，跳過 5、6 |
 | 6 | `G verify --code {TICKER}` | ❌ 照訊息處理：殘留標籤 → 修 html2md（§9）；表單／期末日不符 → 刪掉 `--force` 重抓 |
-| 7 | 回報使用者：讀 `Log/edgar_Summary_{YYYYMMDD}.md`，寫明期別、accession、提交日、略過／下載／缺口與原因（AGENTS.md §4.3）、最新流通股數 | — |
+| 7 | 回報使用者：讀 `Log/edgar_Summary_{YYYYMMDD}.md`，寫明期別、accession、提交日、略過／下載／缺口與推測原因（未申報、未在 SEC 註冊…）、最新流通股數 | — |
 | 8 | **§9 經驗學習與自我修正**（每次都要做，看報告的「本次觀察」與印出的 `LEARN:` 行） | — |
 | 9 | `git add` 公司資料夾新 `.md`、`Log/edgar_*`、skill 變更（含 `.agents` 鏡像）→ commit → push | — |
 
