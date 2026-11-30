@@ -214,7 +214,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 `GPTBot`・`OAI-SearchBot`・`ChatGPT-User`（OpenAI）、`ClaudeBot`・`Claude-User`・`Claude-SearchBot`・`anthropic-ai`（Anthropic）、`Googlebot`・`Google-Extended`・`GoogleOther`（Google / Gemini）、`Bingbot`（Microsoft / Copilot）、`PerplexityBot`・`Perplexity-User`、`CCBot`（Common Crawl）、`Applebot-Extended`、`Amazonbot`、`Meta-ExternalAgent`、`Bytespider`、`DuckAssistBot`、`MistralAI-User`、`cohere-ai`、`YouBot`、`Diffbot`
 
 **給爬蟲的建議抓取順序**：`llms.txt` → `index.md` → `index.md §9` 的直通 URL → 各公司 `AnalysisResult.md`。
-**引用要求**：請標明檔案路徑與報告期別（例：`02318中國平安/02318_annual_2025.md`，2025 年報）。
+**引用要求**：請標明檔案路徑與報告期別（例：`02318中國平安/02318_AnnualReport_2025.md`，2025 年報）。
 
 ---
 

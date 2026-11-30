@@ -23,7 +23,7 @@ KIND_PATTERNS = [
     ("四半期報告書", re.compile(r"四半期報告書")),
     ("半期報告書", re.compile(r"(?<!四)半期報告書(?!提出)")),
     ("決算短信", re.compile(r"決算短信|Summary of (?:Consolidated )?Financial Results", re.I)),
-    ("資産運用報告", re.compile(r"資産運用報告|Asset Management Report", re.I)),
+    ("資産運用報告", re.compile(r"資産運用報告|Asset Management Report|Semi-Annual Report", re.I)),  # J-REIT 英文版資産運用報告封面是「Semi-Annual Report」，不可被下面的 Annual Report 當成年報（2971 2026-11）
     ("10-K", re.compile(r"FORM\s+10-K\b|Form 10-K\b")),
     ("10-Q", re.compile(r"FORM\s+10-Q\b|Form 10-Q\b")),
     ("20-F", re.compile(r"FORM\s+20-F\b")),

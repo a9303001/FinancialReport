@@ -124,7 +124,8 @@ PDF 嵌入式字型（CIDFont）解不開，產出 `(cid:123)` 亂碼。判定�
 | 待轉換清單空 | 跳過步驟 2、3，直接步驟 4 |
 | 公司資料夾出現 `.png/.jpg` | `image_path` 填錯了，刪圖片，改填 `<SCRATCH>/pdf_images` |
 | `.md` 內有 pdf_images 圖片連結 | `verify_and_report.py` 會自動移除（成功的檔才處理） |
-| 150 頁以上回「timed out after 60s」 | 伺服器仍在背景寫檔：不要重送，等 `.md` 出現且大小不再變動再做步驟 4 |
+| 150 頁以上回「timed out after 60s」 | 伺服器仍在背景寫檔：不要重送，等 `.md` 出現且大小不再變動再做步驟 4。**不要重跑 `scan_pending.py`**（背景寫完的 `.md` 會讓 PDF 被判為已轉換、pending 變空，步驟 4 就不刪 PDF）；沿用原本的 `convert_tasks.json` [2026-12] |
+| 多個子代理人平行轉檔 | 每家用自己的 `<SCRATCH>/c2m_{TICKER}/`，不可共用同一份 `convert_tasks.json`（會處理到別家任務）[2026-12] |
 | html2md 印 `FAIL` | 記錄錯誤訊息 → 繼續；若是腳本 bug，修 `scripts/html2md.py`，`edgar.py selftest --offline` 有 html2md 測試案例 |
 | HTML 轉出的 `.md` 還有大量 `<div`／`ix:` 標籤 | html2md 沒處理到的新 HTML 寫法 → 修 `scripts/html2md.py` 並在 `edgar.py selftest` 補案例 |
 | 任一腳本有 bug | 修 `scripts/` 下對應檔；`.claude/skills/Convert2md/` 是唯一編輯來源，改完跑 `python .claude/skills/collectStk/scripts/selfcheck.py --fix` 同步 `.agents` 並編譯檢查 |

@@ -38,7 +38,7 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 VERSION = "2.0.0"
@@ -870,8 +870,9 @@ def log_error(e: HkexError | None, argv: list[str], *, kind: str | None = None, 
 
 def write_summary(lines: list[str]) -> Path:
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    p = LOG_DIR / f"hkexnews_Summary_{date.today():%Y%m%d}.md"
-    head = "" if p.is_file() else f"# HKEXnews 執行報告 {date.today():%Y-%m-%d}\n\n"
+    tpe = datetime.now(timezone(timedelta(hours=8))).date()  # 檔名日期與 collectStk 報告一致用台北時間（雲端容器為 UTC）
+    p = LOG_DIR / f"hkexnews_Summary_{tpe:%Y%m%d}.md"
+    head = "" if p.is_file() else f"# HKEXnews 執行報告 {tpe:%Y-%m-%d}\n\n"
     with p.open("a", encoding="utf-8") as f:
         f.write(head + "\n".join(lines) + "\n\n")
     return p
