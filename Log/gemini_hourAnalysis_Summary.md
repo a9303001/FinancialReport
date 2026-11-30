@@ -2,8 +2,8 @@
 
 | 欄位 | 值 |
 |:-----|:---|
-| **last_executed_date** | 5 |
-| **last_executed_companies** | 3445 RS科技 |
-| **last_executed_time** | 2026-11-30 11:37 |
-| **next_date** | 6 |
+| **last_executed_date** | 6 |
+| **last_executed_companies** | 7203 Toyota（美股 ADR: TM） |
+| **last_executed_time** | 2026-11-30 14:38 |
+| **next_date** | 7 |
 | **stock_analysis_status** | ✅ |
