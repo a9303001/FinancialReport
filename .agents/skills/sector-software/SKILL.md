@@ -5,7 +5,7 @@ description: 軟體與網路平台產業分析 Skill — 企業軟體、SaaS、�
 
 # sector-software — 軟體與網路平台
 
-> **用法**：由 `sector-router` 判定產業後載入（StockAnalysis 與對話中的個股分析都要），先過 router §3 共通框架，再讀本檔；輸出規格見 router §4。
+> **用法**：由 `sector-router` 判定產業後載入（StockAnalysis 與對話中的個股分析都要；判定結果記在公司資料夾 `sector.md`），先過 router §5 共通框架，再讀本檔；輸出規格見 router §6。
 
 ---
 

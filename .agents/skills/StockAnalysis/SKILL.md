@@ -1,6 +1,6 @@
 ---
 name: StockAnalysis
-description: 個股深度分析 Skill — 讀回既有資料 → 載入產業 Skill（sector-router）→ deep research → 基本面七大支柱 → 近 5 年 FCF Margin 與每股 FCF 逐年序列 → 金額每股化 → REIT 配息品質 → 汰除過時資訊 → 整份重寫，全檔零表格（一律 key-value 條列）、全檔 ≤1000 行（超過就刪沒有投資價值的行），產出寫給初級分析師看的 <COMPANY_FOLDER>/AnalysisResult.md
+description: 個股深度分析 Skill — 讀回既有資料 → 判定產業並載入產業 Skill（sector-router，結果寫入 sector.md）→ deep research → 基本面七大支柱 → 近 5 年 FCF Margin 與每股 FCF 逐年序列 → 金額每股化 → REIT 配息品質 → 汰除過時資訊 → 整份重寫，全檔零表格（一律 key-value 條列）、全檔 ≤1000 行（超過就刪沒有投資價值的行），產出寫給初級分析師看的 <COMPANY_FOLDER>/AnalysisResult.md
 ---
 
 # StockAnalysis Skill — 執行指南
@@ -41,8 +41,8 @@ description: 個股深度分析 Skill — 讀回既有資料 → 載入產業 Sk
 
 1. **讀回本地資料**：先讀 `<COMPANY_FOLDER>/<OUTPUT_FILENAME>`（上一版，不存在 → 視為首輪），
    再讀同資料夾的年報、季報、輿情與其他分析 md。本機資料可能過舊時先 `git pull`。
-   接著**載入產業 Skill（必做）**：讀 `sector-router`，由你依最新財報的營收／營業利益結構**自行判定**本公司產業，
-   再讀對應的 `sector-*` Skill（主＋副最多 3 個）；後續 Step 2–6 都要套用（§3.5）。
+   接著**判定產業並載入產業 Skill（必做）**：讀 `<COMPANY_FOLDER>/sector.md`（有就當線索）與 `sector-router`，
+   依最新財報的營收／營業利益結構**重新判定**產業（可多個），再讀對應的 `sector-*` Skill；後續 Step 2–6 都要套用（§3.5）。
 2. **Deep research**：網路搜尋最新股價、財報、公告、新聞與輿情，與本地資料**交叉驗證**（§2）。
 3. **補缺口**：優先補齊上一版附錄列出的缺口（如 5 年 ROE 完整年序、近 5 年 OCF／CapEx 年序、最新一季實績）。
 4. **分析**：依 §3 七大支柱、§3.3 FCF Margin 與每股 FCF（REIT 加 §3.4 配息品質）、§3.5 產業檢核＋ `EXTRA_ANALYSIS` 逐題作答；
@@ -292,17 +292,20 @@ description: 個股深度分析 Skill — 讀回既有資料 → 載入產業 Sk
 
 > **為什麼**：七大支柱是通用框架，但「好公司」在每個產業長得不一樣——銀行看逾放與資本、軟體看遞延收入、
 > 景氣循環股要用 mid-cycle 盈餘、公用事業的 FCF 天生為負。用錯產業眼鏡，判讀就會錯。
-> **產業不查表**：公司資料夾會增減、公司也會轉型，所以每次執行都由 AI 依最新財報自行判定產業（`sector-router` §1），不沿用固定對照。
+> **產業記在公司資料夾**：判定結果寫在 `<COMPANY_FOLDER>/sector.md`（`sector-router` §3），跟著資料夾走；
+> 每輪都用最新財報重新判定，`sector.md` 只是上次的線索。
 
-- **載入順序（必做，不可跳過）**：Step 1 讀完本地資料後 → 讀 `sector-router`（判定方法＋共通框架）→ 自行判定產業 →
-  讀對應的 `sector-*` Skill（最多 3 個）。沒載入產業 Skill 就產出 = 任務未完成。
+- **流程（必做，不可跳過）**：Step 1 讀完本地資料後 → 讀 `sector.md`（有就讀）＋ `sector-router` → 重新判定主／副產業
+  （可多個，最多 3 個 Skill，規則見 router §2）→ 讀對應的 `sector-*` Skill → 分析 →
+  Step 9 交付前建立或更新 `sector.md` 並跑 `sector_md.py check`（§10）。沒載入產業 Skill 或沒寫 `sector.md` = 任務未完成。
+- **多產業公司**：每個載入的 Skill 對應的部門分開套用其 KPI 與紅旗（標明部門）；評價優先用 SOTP。
 - **分析時怎麼用**
   - 七大支柱的每一柱，優先採用產業 Skill「必看 KPI」與「對接 StockAnalysis」段落指定的指標與判讀門檻。
   - 產業 Skill 的「附註必讀」逐項到年報／季報附註查證；查不到寫原因。
   - 產業 Skill 的「紅旗」逐項掃描；命中者依 §5.1.3 每股影響定重要性，進第 3、5 段。
   - 產業 Skill 指定的 FCF 口徑調整（如扣租賃本金、扣 SBC、金融業不適用、公用事業跟同業比）照做，寫在第 4 段 FCF 序列旁。
   - 評價（支柱 7）至少用 1 個產業 Skill 建議的方法（例：銀行 P/B 對 ROE、REIT P/NAV、景氣循環股 mid-cycle PE）。
-- **呈現位置**：第 6 段新增小節「**產業檢核（Sector Lens）**」，≤ 40 行，欄位與順序依 `sector-router` §4.1：
+- **呈現位置**：第 6 段新增小節「**產業檢核（Sector Lens）**」，≤ 40 行，欄位與順序依 `sector-router` §6.1：
   `載入 Skill`（含判定依據）、`產業 KPI`、`附註檢查結果`、`紅旗掃描`、`10 分鐘快篩`（x/9）、`產業評價`、`所以呢`。
 - **與其他段落的關係**：產業特有的利多與利空要回寫第 3、5 段；第 6 段只放產業 KPI 與檢核結果，不重抄。
 - **零表格**照舊：產業 KPI 用序列式或比較式。
@@ -637,7 +640,8 @@ description: 個股深度分析 Skill — 讀回既有資料 → 載入產業 Sk
 ## 7. 其他 md 的正確性檢查（Validation）
 
 - **基準檔**：`<COMPANY_FOLDER>/<OUTPUT_FILENAME>`。
-- **受檢檔**：同資料夾其他 `.md`（含輿情 md）。**排除年報與季報 md**：只作驗證依據，不得改寫。
+- **受檢檔**：同資料夾其他 `.md`（含輿情 md 與 `sector.md`）。**排除年報與季報 md**：只作驗證依據，不得改寫。
+  `sector.md` 另查：產業與比重必須和第 6 段「產業檢核」一致，格式以 `sector_md.py check` 為準。
 - **檢查項目**（只查正確性，不套用 §6 可讀性、不要求零表格）
   1. 數字一致：同一指標各檔之間不矛盾（含 FCF 年序與 FCF Margin）。
   2. 每股化正確：金額 ÷ 股數計算無誤，股數與基準檔口徑一致。
@@ -799,7 +803,7 @@ description: 個股深度分析 Skill — 讀回既有資料 → 載入產業 Sk
 
 **D. 內容**
 - [ ] 七大支柱全覆蓋；@AGENTS.md 必備數據齊全；沒有技術面、籌碼面、喊盤？
-- [ ] 已載入 `sector-router` 與對應 `sector-*` Skill；第 6 段有「產業檢核」小節（判定依據、KPI、附註、紅旗、10 分鐘快篩、產業評價）；
+- [ ] 已載入 `sector-router` 與對應 `sector-*` Skill；`<COMPANY_FOLDER>/sector.md` 已建立或更新且 `sector_md.py check` 通過；第 6 段有「產業檢核」小節（判定依據、KPI、附註、紅旗、10 分鐘快篩、產業評價）；
   命中的產業紅旗已回寫第 3、5 段？
 - [ ] **FCF 年序**：近 5 個已公布年度逐年列出 FCF、每股 FCF、營收、FCF Margin；FCF 用 OCF − CapEx 自算（非第三方
   「營業 CF＋投資 CF」）；口徑一致（§3.3.1）；
@@ -821,5 +825,9 @@ description: 個股深度分析 Skill — 讀回既有資料 → 載入產業 Sk
 ## 10. 收尾（Finalize）
 
 - **commit 前再實測一次行數**（§8.3）；超過 1000 行不可 commit。
+- **寫 `sector.md`**：依 `sector-router` §3 建立或更新 `<COMPANY_FOLDER>/sector.md`，再跑
+  `python3 .claude/skills/sector-router/scripts/sector_md.py check <COMPANY_FOLDER>`；不通過不可 commit。
+  `sector.md` 與 `AnalysisResult.md` 同一個 commit。
 - 每完成一間公司就 **commit ＋ push**（不必等整個 session 結束）；推送分支（雲端／指定 feature 分支 → push 該分支並開 PR，由 auto-merge 合併進 `master`；本機直跑 → push `master`）。
-- 對話回覆寫出：公司、輸出檔路徑、**實測行數**、FCF 年序是否齊全（缺哪幾年）、資料缺口摘要。
+- 對話回覆寫出：公司、輸出檔路徑、**實測行數**、產業判定（主／副 Skill，`sector.md` 新建／更新／產業有無變更）、
+  FCF 年序是否齊全（缺哪幾年）、資料缺口摘要。

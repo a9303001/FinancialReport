@@ -91,8 +91,9 @@ Step 5  交付：commit & push（依當前環境的分支規範）
 
 從輪替表取出參數，搭配全域參數，**載入並執行 `StockAnalysis` Skill**（`SKILL_PATH`）。
 
-> **產業 Skill（必做）**：每間公司都要依 SKILL.md §3.5 載入 `sector-router`，由 AI 依最新財報**自行判定產業**，
-> 再載入對應 `sector-*` Skill；不使用固定的個股 → 產業對照（輪替表公司會增減）。
+> **產業 Skill（必做）**：每間公司都要依 SKILL.md §3.5 讀 `<COMPANY_FOLDER>/sector.md`（有就當線索）與 `sector-router`，
+> 依最新財報**重新判定產業**（可多個）並載入對應 `sector-*` Skill；交付前更新 `sector.md` 並通過 `sector_md.py check`，
+> 與 `AnalysisResult.md` 一起 commit。
 
 #### Step 3 參數對照 (Parameter Mapping)
 
