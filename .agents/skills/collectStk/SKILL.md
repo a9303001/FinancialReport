@@ -6,12 +6,13 @@ description: 收集個股「最新財務報告（2 年報 + 1 季報）」與「
 # collectStk — 執行指南
 
 > **任務**：對指定公司 ⓪ 預檢 MCP → ① 建資料夾並盤點 → ② 補齊最新財報（2 份年報 + 1 份季報）→ ③ 收集近三個月輿情/新聞 → ④ 轉 Markdown 並驗證 → ⑤ 自我檢查並修正 Skill → ⑥ 寫執行報告並 push。
-> 適用所有 AI（Claude / Gemini，含輕量模型）。照章節順序一步一步做，不要跳步。
+> **輸入**：`COMPANY_TICKER`、`COMPANY_NAME`（§1）。**產出**：公司資料夾內的財報 PDF／`.md`、`{yyyyMM}_輿情新聞.md`，以及 `Log/collectStk_Summary_{yyyyMMdd}.md`（§11）。
+> 適用所有 AI（Claude / Gemini，含輕量模型）。照章節順序一步一步做，每個 Phase 完成再進下一個。
 
-## 0. 六條底線（違反任一 = 任務失敗）
+## 0. 不可違反規則（違反任一條 = 任務失敗）
 
-1. **防幻覺**：只記錄真實抓到的內容，附真實 URL 與真實發布時間。抓不到就照 §8.5 誠實記錄，**嚴禁**用訓練資料補內容、捏造連結或推測日期。
-2. **不從本 repo 的線上倉庫收集**：嚴禁從 GitHub `a9303001/FinancialReport` 下載財報或新聞；嚴禁訪問 `macrotrends.net`。（本機資料夾已有的檔案可盤點與回查，見 §7.1、§8.3）
+1. **防幻覺**：只記錄真實抓到的內容，附真實 URL 與真實發布時間。抓不到就照 §8.5 如實記錄；不用訓練資料補內容、捏造連結或推測日期。
+2. **只從原始來源收集**：財報與新聞一律向官方或原始網站取得，不從 GitHub `a9303001/FinancialReport`（本 repo 的線上倉庫）下載，也不訪問 `macrotrends.net`。本機資料夾已有的檔案可以盤點與回查（§7.1、§8.3）。
 3. **即時存檔**：每下載完一份財報、每抓完一個來源，立刻寫檔。
 4. **不卡死**：抓取照 §3 的固定順序與次數上限，不無限重試、不空等背景任務；預檢判定停用的 MCP 整輪不再呼叫。
 5. **不碰帳號設定**：連接器權限、登入、額度只有使用者能改。AI 只負責偵測、改走替代路徑、在報告寫明修法（§3.0.3）。
@@ -187,18 +188,15 @@ Playwright 的 snapshot、console log 會寫進 repo 根目錄 `.playwright-mcp/
 | §5.1 | 鉅亨網關鍵字 API（台股新聞 + MOPS 重訊全文） | `references/sites_tw.md` |
 | §5.2 | 股市爆料同學會（CMoney）官方 API | `references/sites_tw.md` |
 | §5.3 | Reddit（Apify Actor） | `references/sites_us_global.md` |
+| §5.4 | HKEXnews 官方 JSON API（已移到 `hkexnews` skill，該節只留指引） | `references/sites_hk_cn.md` |
 | §5.5 | 東方財富股吧 | `references/sites_hk_cn.md` |
 | §5.6 | 雪球 | `references/sites_hk_cn.md` |
 
-> 財報官方 API（EDINET、HKEXnews、SEC EDGAR、TWSE 電子書）已移到各下載 skill，流程見 §7.4～§7.7。
-
----
+財報官方 API（EDINET、HKEXnews、SEC EDGAR、TWSE 電子書）在各下載 skill，流程見 §7.4～§7.7。
 
 ## 6. Phase 1 — 建立資料夾
 
 - 台/日/港股：`<REPO>/{代碼}{名稱}/`（例：`2881富邦金/`）；美股：`<REPO>/{代碼}/`（例：`UHS/`）。`Routines_collectStk.md` 輪替表有寫資料夾名稱時以表上為準；不存在就建立。
-
----
 
 ## 7. Phase 2 — 最新財報
 
@@ -233,7 +231,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 | PDF 開頭不是 `%PDF`（封鎖頁 HTML） | 刪除，照 §3 換工具或來源 |
 | 網路錯誤 | 照 §3.3 |
 
-- PDF 階段：`pdfinfo` 看頁數與 Producer；轉 md 後統一用 `check_md.py`（§9）做名稱與 CID 檢查。日文 PDF 用 `pdftotext` 常因缺 Adobe-Japan1 字型失敗，**不要**用 `pdftotext` 判斷日文 PDF 好壞。
+- PDF 階段：`pdfinfo` 看頁數與 Producer；轉 md 後統一用 `check_md.py`（§9）做名稱與 CID 檢查。日文 PDF 的好壞以 `pdfinfo` 與轉 md 後的 `check_md.py` 判斷，因為 `pdftotext` 常因缺 Adobe-Japan1 字型而失敗。
 - **英文版優先**（港股）：港股 `_c.pdf` 常有 `(cid:` 亂碼，英文版通常乾淨。台股由 mops skill 決定（中文優先、英文備援；TWSE 中文 PDF 2026-11 實測 0 個 `(cid:`）。**日股例外**：EDINET 的日文 PDF（Producer = EDINET）實測 0 個 `(cid:`，直接用。保留原始副檔名（`.pdf` / `.html`），不要手動改成 `.md`。
 
 ### 7.3 搜尋來源（依序，找到即停）
@@ -394,7 +392,7 @@ Phase 0 開 `<SCRATCH>/collectStk_issues.md`，每遇到下列狀況立刻記一
 1. **放對位置**：網站行為放 `references/` 對應市場的 §4.x 表格（一站一列）；多步驟 API 用法放 §5.x；官網 IR 下載路徑放該檔的 §7.3-XX；MCP 帳號級錯誤、預檢與連接器修法放 §3.0；日股 EDINET 流程放 §7.4（腳本細節放 `edinet` skill）；港股 HKEXnews 流程放 §7.5（API、命名、站點經驗放 `hkexnews` skill）；美股 SEC 流程放 §7.6（細節與公司特例放 `edgar` skill）；台股 TWSE／MOPS 流程放 §7.7（站點與官網 IR 放 `mops` skill）。不另開段落、不在別處重寫抓取規則。
 2. **合併不追加**：同一站點已有一列時直接改寫那一列並更新 `[yyyy-mm]`，不新增「補充」列。
 3. **刪除無用資料**：失效做法、被取代的舊寫法、改版前網址、與 §3 重複的敘述、一次性除錯流水帳（某天抓到幾筆、檔案多大）、指向不存在檔案的連結 → 刪除，只留結論。環境設定細節（如 Playwright 啟動器原理）看 `.claude/scripts/playwright-mcp.mjs` 開頭註解，不寫在這裡。
-4. **章節編號固定**：§3、§4.x、§5.x、§8.3、§8.5 被 `collectState`、`stateAnalysis` 引用，不可改號；新增站點放進既有表格。
+4. **章節編號固定**：§3（含 §3.0）、§4.x、§5.x、§7.1～§7.7、§8.3、§8.5、§10、§10.4 被 `collectState`、`stateAnalysis`、四個下載 skill 與腳本引用，不可改號；新增站點放進既有表格。
 5. **鏡像**：`.claude/skills/` 是唯一編輯來源，`selfcheck.py --fix` 會整份同步到 `.agents/skills/`。Gemini 若直接改了 `.agents/skills/…`，先把同檔複製回 `.claude/skills/…` 再跑 `--fix`，否則會被蓋掉。
 6. 在 §11 報告「Skill 自我檢查與修正」寫明本次新增、修改、刪除了什麼、怎麼驗證。
 
@@ -444,6 +442,6 @@ Phase 0 開 `<SCRATCH>/collectStk_issues.md`，每遇到下列狀況立刻記一
 （沒有就寫「無」）
 ````
 
-> [!IMPORTANT]
-> **報告寫完後，必須把所有新增與變更的檔案（含 §10 修正的 Skill 檔與 `.agents/` 鏡像）commit 並 push，任務才算完成。** push 前確認 `selfcheck.py` 為 `0 error`、`.playwright-mcp/` 已刪（§3.4）。
-> 雲端 session／被指定 feature 分支 → push 該分支並開 PR（auto-merge workflow 會合併進 `master`）；本機直跑 → push `master`。不可因分支限制停下來詢問使用者。
+**完成條件**：報告寫完後，把所有新增與變更的檔案（含 §10 修正的 Skill 檔與 `.agents/` 鏡像）commit 並 push，任務才算完成。
+1. push 前確認 `selfcheck.py` 為 `0 error`、`.playwright-mcp/` 已刪（§3.4）。
+2. 雲端 session 或被指定 feature 分支 → push 該分支並開 PR（auto-merge workflow 會合併進 `master`）；本機直接執行 → push `master`。分支受限時照這條處理，不停下來詢問使用者。
