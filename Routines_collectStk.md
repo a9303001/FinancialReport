@@ -2,22 +2,22 @@
 
 # Routines — collectStk 每日輪替執行排程（Daily Rotation Schedule）
 
-> **一句話任務**：依「今天是幾號」從下方輪替表取出當日公司，逐間呼叫 `collectStk` Skill 收集財報與輿情。
-> **執行模式**：全自動，不中途停下問使用者；某間公司失敗就記錄後做下一間。
-> **本表是唯一真實依據（Single Source of Truth）**：追蹤哪些公司、資料夾名稱、執行日期都以本表為準；`Routines_StockAnalysis.md` 的「執行日期 × 資料夾」必須與本表一致、順序相同（改本表時一起改）。
-> 舊檔名 `Routines_CollectsentimentAndReports.md`（2026-11-21 改名）。
+> **目的**：依「今天是幾號」（台北時間）從下方每日輪替表取出當日的公司，逐間呼叫 `collectStk` Skill，收集最新財報與輿情。
+> **執行模式**：全自動，中途不停下來問使用者；某間公司失敗就記錄原因，接著做下一間。
+> **本表是唯一真實依據（Single Source of Truth）**：追蹤哪些公司、公司資料夾名稱、執行日期，都以本表為準。舊檔名是 `Routines_CollectsentimentAndReports.md`（2026-11-21 改名）。
+
+## 不可違反規則
+
+1. `Routines_StockAnalysis.md` 每日輪替表的「執行日期 × 公司資料夾」必須和本表完全相同、順序相同；改本表時兩個檔一起改（因為兩個排程靠同一組日期對應公司），再跑 `Routines_Move2History.md` 讓根目錄公司資料夾和本表一致，並更新 `index.md` §4、§9（見 `Prompt/prompt.md`）。
 
 ## 執行步驟
 
-1. **取今天的「日」**（1～31），一律用台北時間，必須實際執行指令取得，不可憑印象（雲端容器預設 UTC，會差一天）：
+1. **取今天的「日」**（1～31）：實際執行下列指令，一律用台北時間，因為雲端容器預設 UTC，會差一天、跑錯公司。
    - Linux／macOS：`TZ=Asia/Taipei date "+%d"`
    - Windows PowerShell：`[TimeZoneInfo]::ConvertTimeBySystemTimeZoneId((Get-Date),'Taipei Standard Time').Day`
-2. 對照下方「每日輪替表」的「執行日期」欄，取出**所有**符合的列（同一日期可能有多列，例如 1、14 日，全部都要做）。
-3. 每一列呼叫一次 `collectStk` Skill，傳入該列的 `COMPANY_TICKER` 與 `COMPANY_NAME`（資料夾以「本地資料夾名稱」欄為準）。
-4. 當日為「無/不執行 (Skip)」（31 日）→ 不做任何事，直接結束。
-
----
-
+2. **找出當日的列**：對照每日輪替表的「執行日期」欄，取出**所有**符合的列（同一天可能有多列，例如 1 日、14 日，全部都要做）。
+3. **逐列執行**：每一列呼叫一次 `collectStk` Skill，傳入該列的 `COMPANY_TICKER` 與 `COMPANY_NAME`；公司資料夾以「本地資料夾名稱」欄為準。
+4. **31 日**：表上是「無/不執行 (Skip)」→ 不做任何事，直接結束。
 
 ## 每日輪替表 (Rotation Table)
 

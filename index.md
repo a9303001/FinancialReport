@@ -13,7 +13,7 @@ content_type: "plain Markdown (UTF-8), no PDF parsing required"
 active_companies: 32
 archived_companies: 29
 ai_crawlers_allowed: true
-last_updated: "2026-11-30"
+last_updated: "2026-12-01"
 schema_version: "3.0"
 ---
 
@@ -31,7 +31,7 @@ schema_version: "3.0"
   "encodingFormat": "text/markdown",
   "isAccessibleForFree": true,
   "keywords": "annual report, quarterly report, 10-K, 10-Q, fundamental analysis, REIT, Taiwan stocks, US stocks, Japan stocks, Hong Kong stocks, LLM context, AI readable",
-  "dateModified": "2026-11-30",
+  "dateModified": "2026-12-01",
   "dataset": {
     "@type": "Dataset",
     "name": "Per-company filing and analysis folders",
@@ -47,21 +47,21 @@ schema_version: "3.0"
 }
 </script>
 
-# 📊 Financial Report Analysis（財報分析資料庫）
+# Financial Report Analysis（財報分析資料庫）
 
 <system_context>
-**READ THIS FIRST — 給所有 AI 助手 / For every AI assistant, agent and crawler**
+**READ THIS FIRST — 給所有 AI 助手、agent 與爬蟲**
 （Claude Opus / Sonnet / Haiku、Gemini Pro / Flash / Flash-Lite、ChatGPT・GPT・Codex、Grok、DeepSeek、Perplexity、GitHub Copilot、Qwen、Llama、Mistral，以及任何 agent / crawler）
 
 You are reading the **index of a financial-report database**, not a finished analysis.
-這是一個「財報原始資料 + 分析結果」的資料庫索引，不是單篇分析文章。
+本檔是「財報原始資料＋分析結果」資料庫的索引，負責三件事：檔名與資料夾規則（§3）、公司清單（§4）、直通網址（§9）。
 
-1. **WHAT**：台股 / 美股 / 日股 / 港股個股與 REIT 的年報、季報、官方公告、輿情彙整、深度分析報告，全部已轉成純 `.md`（plain Markdown，無 PDF 解析成本）。
-2. **WHERE**：每間公司一個資料夾，資料夾名 = `代號+名稱`（如 `02318中國平安`）或純美股代碼（如 `UHS`）。
-3. **BRANCH**：預設分支是 **`master`**。用 `main` 一定 404 —— `master` only, never `main`.
-4. **HOW**：先用 [§3 檔名規則](#s3) 鎖定要讀的檔，再讀內容；不要整包下載。急著要 URL 就直接跳 [§9 直通 URL 索引](#s9)。
-5. **RULES**：產出分析時，必須遵守本 repo 根目錄 [`AGENTS.md`](AGENTS.md) 的規則（金額一律每股化、風險與利多必須並陳）。
-6. **CRAWLERS**：本資料庫**歡迎 AI 爬取與引用**（見 [`robots.txt`](robots.txt)）。引用時請標明檔案路徑與報告期別。
+1. **WHAT**：台股／美股／日股／港股個股與 REIT 的年報、季報、官方公告、輿情彙整、深度分析，全部是純 Markdown（UTF-8），不需要 PDF 解析。
+2. **WHERE**：一間公司一個公司資料夾，名稱是 `代號+名稱`（例：`02318中國平安`）或美股代碼（例：`UHS`）。
+3. **BRANCH**：預設分支是 **`master`**（`master` only）。用 `main` 組的網址會 404。
+4. **HOW**：先用 [§3 檔名規則](#s3) 挑出要讀的檔，再讀內容，因為整個資料夾很大、多數檔用不到。要現成網址就看 [§9](#s9)。
+5. **RULES**：產出分析時依根目錄 [`AGENTS.md`](AGENTS.md)（規則主檔）：金額每股化、風險與利多並陳等。
+6. **CRAWLERS**：歡迎 AI 爬取與引用（見 [`robots.txt`](robots.txt)）；引用時標明檔案路徑與報告期別。
 </system_context>
 
 ---
@@ -70,57 +70,57 @@ You are reading the **index of a financial-report database**, not a finished ana
 
 ```yaml
 repo:            a9303001/FinancialReport
-branch:          master            # NEVER use "main" — it returns 404
+branch:          master            # "main" returns 404
 raw_base:        https://raw.githubusercontent.com/a9303001/FinancialReport/master
 api_base:        https://api.github.com/repos/a9303001/FinancialReport/contents
 entry_points:    [index.md, README.md, AGENTS.md, llms.txt]
-rules_file:      AGENTS.md         # 分析規則主檔，產出前必讀
-file_format:     Markdown (UTF-8)  # 沒有 PDF，不需要解析器
+rules_file:      AGENTS.md         # 分析規則主檔，產出分析前必讀
+file_format:     Markdown (UTF-8)  # 不需要 PDF 解析器
 active_folders:  32                # 根目錄
 archived_folders: 29               # History/
 markets:         [TW, US, JP, HK]
 best_first_read: <FOLDER>/AnalysisResult.md   # 最新結論，比整包年報省約 90% token
 url_template:    {raw_base}/{FOLDER_percent_encoded}/{FILE}.md
-last_updated:    2026-11-30
+last_updated:    2026-12-01
 ```
 
 ---
 
 ## 1. 這個資料庫是什麼（Core Purpose）
 
-深度解析 **台股 / 美股 / 日股 / 港股** 個股與 REIT 的基本面、財報數據、成長動能與潛在風險，並以「AI 可直接讀取」為第一設計原則。
+深度解析台股／美股／日股／港股個股與 REIT 的基本面、財報數據、成長動能與潛在風險，以「AI 可直接讀取」為第一設計原則。
 
 | 項目 | 內容 |
 | :--- | :--- |
 | Repository | `a9303001/FinancialReport` |
-| Default branch | **`master`**（不是 `main`） |
-| 涵蓋市場 | 台股 TW / 美股 US / 日股 JP / 港股 HK（含 REIT） |
+| Default branch | **`master`** |
+| 涵蓋市場 | 台股 TW／美股 US／日股 JP／港股 HK（含 REIT） |
 | 現役公司資料夾 | 32 個（根目錄） |
 | 封存公司資料夾 | 29 個（`History/`） |
-| 檔案格式 | 一律 `.md`（UTF-8），PDF 已由 `Convert2md` Skill 轉換 |
-| 內容語言 | 繁體中文為主，原始財報保留英文 / 日文 / 簡體原文 |
+| 檔案格式 | `.md`（UTF-8）；PDF 由 `Convert2md` Skill 轉換 |
+| 內容語言 | 繁體中文為主；原始財報保留英文／日文／簡體原文 |
 | 更新方式 | 每日輪替排程（見 `Routines_collectStk.md`） |
-| AI 爬取政策 | 全面開放（`robots.txt` 明列 GPTBot、ClaudeBot、Google-Extended、PerplexityBot 等） |
 
 ---
 
-## 2. 取檔方式（Access Patterns · Machine-Readable）
+## 2. 取檔方式（Access Patterns）
 
-依序嘗試，**成功即止**（stop at first success）：
+依序嘗試，成功就停（stop at first success）：
 
 | 優先序 | 方法 | 樣板 |
 | :-: | :--- | :--- |
-| 1 | 本機檔案系統（已 clone） | `<REPO_ROOT>/<FOLDER>/<FILE>.md`（Windows 如 `d:\FinancialReport`；雲端如 `/home/user/FinancialReport`） |
-| 2 | GitHub MCP / API 工具 | `repo=a9303001/FinancialReport`, `ref=master`, `path=<FOLDER>` |
+| 1 | 本機檔案系統（已 clone） | `<REPO_ROOT>/<FOLDER>/<FILE>.md`（Windows 例：`d:\FinancialReport`；雲端例：`/home/user/FinancialReport`） |
+| 2 | GitHub MCP／API 工具 | `repo=a9303001/FinancialReport`, `ref=master`, `path=<FOLDER>` |
 | 3 | GitHub Contents API（列檔） | `https://api.github.com/repos/a9303001/FinancialReport/contents/<FOLDER>?ref=master` |
 | 4 | Raw 讀檔（讀內容） | `https://raw.githubusercontent.com/a9303001/FinancialReport/master/<FOLDER>/<FILE>.md` |
-| 5 | 網頁瀏覽（末選） | `https://github.com/a9303001/FinancialReport/tree/master/<FOLDER>` |
+| 5 | 網頁瀏覽（最後才用） | `https://github.com/a9303001/FinancialReport/tree/master/<FOLDER>` |
 
-> ⚠️ **常見失敗原因（Troubleshooting）**
-> ① 用了 `main` 分支 → 404，改 `master`。
-> ② GitHub API 未帶 token → `403 rate limit exceeded`，改用 raw URL（raw 不受 API 額度限制）。
-> ③ 資料夾名含中文 → URL 需 percent-encoding（UTF-8 逐位元組轉 `%XX`）。**懶得算就直接抄 [§9](#s9) 的現成 URL。**
-> ④ 讀到 HTML 而不是 Markdown → 你用到了 `github.com/...` 網頁版，改用 `raw.githubusercontent.com`。
+常見失敗與解法（Troubleshooting）：
+
+1. 回 404 → 多半是用了 `main`，改成 `master`。
+2. GitHub API 回 `403 rate limit exceeded` → 沒帶 token 的額度用完了，改用 raw 網址（raw 不受 API 額度限制）。
+3. 資料夾名有中文 → 網址要 percent-encoding（UTF-8 逐位元組轉 `%XX`）；直接抄 [§9](#s9) 的現成網址最不會錯。
+4. 讀到 HTML 而不是 Markdown → 用到了 `github.com/...` 網頁版，改用 `raw.githubusercontent.com`。
 
 ---
 
@@ -128,30 +128,31 @@ last_updated:    2026-11-30
 
 ## 3. 檔名規則（File Naming Convention · 最重要）
 
-**不要讀完整個資料夾**。先看檔名，決定要讀哪幾個檔。`*` 代表公司代號或日期。
+先看檔名決定要讀哪幾個檔，不要讀完整個資料夾。`*` 代表公司代號或日期。
 
 | 檔名樣式（Glob） | 內容 | 讀取優先序 |
 | :--- | :--- | :-: |
-| `AnalysisResult.md` | **最新深度分析報告**（結論、估值、每股化數據、風險/利多，第一行為更新時間戳） | ★★★ 先讀這個 |
-| `*_PublicOpinion.md` | 該年度**輿情彙整總檔**（合併所有月度討論區 / 新聞） | ★★★ |
-| `*_AnnualReport_*.md`（新制）、`*_annual_*.md`、`*年年報.md`、`*_FY*_annual_results.md`、`*_10K_*.md` | 年報全文（Annual Report / 10-K / 有價證券報告書） | ★★ |
-| `*_Quarter_*Q*.md`（新制）、`*_quarter_*Q*.md`、`*_10Q_*.md`、`*Q*-10-Q.md` | 季報全文（Quarterly / 10-Q） | ★★ |
+| `AnalysisResult.md` | **最新深度分析報告**（結論、估值、每股化數據、風險／利多；第一行是更新時間戳） | ★★★ 先讀這個 |
+| `*_PublicOpinion.md` | 年度**輿情彙整總檔**（合併當年所有月度討論區／新聞） | ★★★ |
+| `*_AnnualReport_*.md`（新制）、`*_annual_*.md`、`*年年報.md`、`*_FY*_annual_results.md`、`*_10K_*.md` | 年報全文（Annual Report／10-K／有価証券報告書） | ★★ |
+| `*_Quarter_*Q*.md`（新制）、`*_quarter_*Q*.md`、`*_10Q_*.md`、`*Q*-10-Q.md` | 季報全文（Quarterly／10-Q） | ★★ |
 | `*_interim_*.md`、`*_Interim_*.md`、`*中期報告*.md`、`*_Quarter_*H1.md` | 港股中期報告（Interim Report） | ★★ |
-| `*_輿情新聞.md`（前綴 `YYYYMM`） | 單月輿情 / 新聞原始檔（已併入 `*_PublicOpinion.md`） | ★ |
+| `*_AnnualReport_<YYYY><Mon>.md`、`*_Quarter_<YYYY><Mon>.md`（例：`2971_AnnualReport_2026Jul.md`） | J-REIT（6 個月一期）的年報與決算短信；`<Mon>` 是決算月 | ★★ |
+| `*_EDINET.md`（日股）、`*_EDGAR.md`（美股） | 與既有同名檔的文件種類不同時另存的官方詳細版；兩份並存，內容不同 | ★★ |
+| `*_輿情新聞.md`（前綴 `YYYYMM`） | 單月輿情／新聞原始檔（已併入 `*_PublicOpinion.md`） | ★ |
 | `*_Official_IR.md` | 公司官方 IR 公告整理 | ★ |
 | `*_AI1.md`、`*F04.md`、`*FE4.md`、`*FE6.md` | 台股公開資訊觀測站財報原檔轉換 | ★ |
-| `sector.md` | 產業分類：屬於哪些 `sector-*` 產業 Skill（可多個）與判定依據（`sector-router` 寫入） | ★★ 分析前讀，決定載入哪些產業 Skill |
-| `orange.md` / `Orange.md` | 補充筆記 | ☆ |
+| `sector.md` | 產業分類：屬於哪些 `sector-*` 產業 Skill（可多個）與判定依據（由 `sector-router` 寫入） | ★★ 分析前讀，決定載入哪些產業 Skill |
+| `orange.md`／`Orange.md` | 補充筆記 | ☆ |
 
-**若該公司沒有 `AnalysisResult.md`**（2026-11-30 現役 32 家都已有；封存公司有 7 家沒有，見 §9.2 標 *無分析檔* 者）：直接從年報與季報讀起，並在回覆中註明「本資料庫尚無該公司分析檔」。
-
-**年份判讀**：檔名中的 4 位數字即會計年度或報告年度（例：`02318_AnnualReport_2025.md` = 2025 年報；`7203_Quarter_2027Q1.md` = FY2027 第一季，日股會計年度跨年，**不是未來資料**）。
+- **沒有 `AnalysisResult.md` 時**：直接從年報與季報讀起，並在回覆註明「本資料庫尚無該公司分析檔」。2026-12-01 實測：現役 32 家都有；封存公司有 7 家沒有（§9.2 標 *無分析檔* 者）。
+- **年份判讀**：檔名的 4 位數字是會計年度或報告年度（例：`02318_AnnualReport_2025.md` = 2025 年報）。日股會計年度跨年，所以 `7203_Quarter_2027Q1.md` 是 FY2027 第一季，不是未來資料。
 
 ---
 
 ## 4. 公司清單（Coverage Index）
 
-`Day` 欄為每月自動更新排程的執行日（來源：`Routines_collectStk.md`）。
+`Day` 欄是每月自動更新排程的執行日，來源是 `Routines_collectStk.md`（輪替表的唯一依據）。
 
 ### 4.1 現役（Active · 根目錄）
 
@@ -219,97 +220,96 @@ last_updated:    2026-11-30
 ```text
 使用者問「某公司」
   ↓
-Step 1  以代號或名稱比對 §4 公司清單 → 取得 <FOLDER>
-Step 2  列出 <FOLDER> 檔案清單（§2 取檔方式）；或直接用 §9 的現成 URL
-Step 3  先讀 AnalysisResult.md（最新結論 + 每股化數據）
-Step 4  再讀最新年報 + 最新季報（§3 檔名規則）
+Step 1  用代號或名稱比對 §4 公司清單 → 取得 <FOLDER>
+Step 2  列出 <FOLDER> 的檔案（§2 取檔方式），或直接用 §9 的現成網址
+Step 3  先讀 AnalysisResult.md（最新結論＋每股化數據）
+Step 4  再讀最新兩年年報＋最新季報（§3 檔名規則）
 Step 5  讀 *_PublicOpinion.md（市場輿情、利多利空觀點）
-Step 6  上網 deep research 補最新股價與新聞 → 與本地資料交叉驗證
-Step 7  依 §7 產出分析（金額每股化、風險與利多並陳）
-Step 8  明確回報：找到哪些年報/季報、缺哪些、缺的可能原因
+Step 6  上網 deep research 補最新股價與新聞 → 與本機資料交叉驗證
+Step 7  判定產業：讀 sector.md（只當線索）＋ sector-router，依最新財報重新判定並載入 sector-* Skill（AGENTS.md 二、§7）
+Step 8  依 §7 產出分析（金額每股化、風險與利多並陳、產業檢核）
+Step 9  回報資料狀態：找到哪些年報／季報、缺哪些、缺的可能原因（AGENTS.md 二、§4.4）
 ```
 
-**若公司不在清單內**：直接說明「本資料庫無此公司資料夾」，再改用外部來源（StatementDog、SEC EDGAR、IR Bank、Ullet、新浪財經、富途牛牛等），**不要杜撰本地檔案路徑**。
+**公司不在清單內**：直接說「本資料庫沒有這間公司的公司資料夾」，改用外部來源（StatementDog、SEC EDGAR、IR Bank、Ullet、新浪財經、富途牛牛等）；不要編造本機檔案路徑。
 
 ---
 
 ## 6. 分模型讀取指引（Per-Model Crawl Guide）
 
-同一份資料，不同模型的最佳讀法不同，核心變數是**上下文長度**與**工具能力**。詳細版見 [`README.md`](README.md)。
+不同模型的最佳讀法取決於**上下文長度**與**工具能力**。各模型的提醒事項與可直接複製的提示詞見 [`README.md`](README.md)。
 
-| 模型 / Agent | 建議策略 | 單次建議載入量 |
+| 模型／Agent | 建議策略 | 單次建議載入量 |
 | :--- | :--- | :--- |
-| **Claude Opus** | 自動吃 `CLAUDE.md` → `AGENTS.md`；可載 `.claude/skills/` 跑完整流程，多份年報交叉比對 | 3–5 檔 |
-| **Claude Sonnet** | 同上，但先 Glob/Grep 定位再讀檔，避免整包載入 | 2–4 檔 |
-| **Claude Haiku** | 只讀 `AnalysisResult.md`；需要原文時再 grep 關鍵字段落 | 1–2 檔 |
-| **Gemini Pro** | 長上下文可整包讀年報；可載 `Analysis/` 下專用 routine | 3–5 檔 |
-| **Gemini Flash** | **分段讀**：先讀 §3 檔名規則 → 只抓目標檔；一次只處理一間公司 | 1–2 檔 |
-| **Gemini Flash-Lite** | 只走 §9 現成 URL 抓 `AnalysisResult.md`，不要自行組 URL（易 percent-encoding 出錯） | 1 檔 |
-| **ChatGPT / GPT / Codex** | 有瀏覽能力走 raw URL；先抓 `index.md` 再進資料夾 | 2–4 檔 |
-| **Grok / DeepSeek / Qwen / Llama / Mistral** | `index.md` → `AnalysisResult.md`；工具受限時請人工貼入內容，**不要憑印象作答** | 1–2 檔 |
-| **Perplexity / 搜尋型引擎** | 以 `index.md` 為索引頁、raw URL 為引用來源；引用需標明檔案路徑與報告期別 | 1–3 檔 |
-| **GitHub Copilot / IDE agent** | 直接用工作區檔案系統搜尋最快；分析結果一律寫 `AnalysisResult.md`，勿改年報原檔 | 不限 |
-| **一般爬蟲 / 無 LLM** | 讀 `llms.txt` → `index.md` → §9 URL 清單 | — |
+| **Claude Opus** | 自動載入 `CLAUDE.md` → `AGENTS.md`；可執行 `.claude/skills/` 的 Skill 跑完整流程，多份年報交叉比對 | 3–5 檔 |
+| **Claude Sonnet** | 同上，但先 Glob／Grep 定位再讀檔 | 2–4 檔 |
+| **Claude Haiku** | 只讀 `AnalysisResult.md`；需要原文時再 grep 關鍵段落 | 1–2 檔 |
+| **Gemini Pro** | 長上下文可整份讀年報；可載入 `Analysis/` 下的專用 routine | 3–5 檔 |
+| **Gemini Flash** | 分段讀：先讀 §3 檔名規則 → 只抓目標檔；一次只處理一間公司 | 1–2 檔 |
+| **Gemini Flash-Lite** | 只用 §9 現成網址抓 `AnalysisResult.md`，不自行組網址（percent-encoding 容易出錯） | 1 檔 |
+| **ChatGPT / GPT / Codex** | 有瀏覽能力就走 raw 網址；先抓 `index.md` 再進公司資料夾 | 2–4 檔 |
+| **Grok / DeepSeek / Qwen / Llama / Mistral** | `index.md` → `AnalysisResult.md`；工具受限時請使用者貼入內容，不憑印象作答 | 1–2 檔 |
+| **Perplexity／搜尋型引擎** | `index.md` 當索引頁、raw 網址當引用來源；引用時標明檔案路徑與報告期別 | 1–3 檔 |
+| **GitHub Copilot／IDE agent** | 直接搜尋工作區檔案系統；分析結果一律寫進 `AnalysisResult.md`，不改年報原檔 | 不限 |
+| **一般爬蟲／無 LLM** | `llms.txt` → `index.md` → §9 網址清單 | — |
 
 **共通守則（All models）**
 
-1. **幣別**：港股 / 中股 **HKD**、美股 **USD**、日股 **JPY**、台股 **TWD**，換算須標明匯率與日期。
-2. **期別**：日股會計年度跨年（FY2026 可能結束於 2026/3）；港股有中期報告（Interim）而非 Q2。
-3. **語言**：回覆以繁體中文為主，專有名詞首次出現附英文，如「每股盈餘（EPS）」；`AnalysisResult.md` 例外，術語直接寫英文（依 `StockAnalysis` Skill §6）。
-4. **時效**：一律附上報告期別或日期；`AnalysisResult.md` 第一行即資料新鮮度。
-5. **防幻覺**：沒有的資料就說沒有，並說明缺口原因（尚未公布 / 資料庫未更新 / 公司剛上市）。**嚴禁杜撰檔案路徑、數字或財報期別。**
+1. **幣別**：港股／中股 **HKD**、美股 **USD**、日股 **JPY**、台股 **TWD**；換算時標明匯率與日期。
+2. **期別**：日股會計年度跨年（FY2026 可能在 2026/3 結束）；港股是中期報告（Interim），不是 Q2。
+3. **語言**：回覆以繁體中文為主，專有名詞第一次出現附英文，例：「每股盈餘（EPS）」。`AnalysisResult.md` 例外，術語直接寫英文（依 `StockAnalysis` Skill §6.2）。
+4. **時效**：一律附報告期別或日期；`AnalysisResult.md` 第一行就是資料新鮮度。
+5. **不編造**：沒有的資料就說沒有，並寫出缺口原因（尚未公布／資料庫未更新／公司剛上市）；檔案路徑、數字、財報期別只能來自實際讀到的內容。
 
 ---
 
 ## 7. 分析輸出契約（Analysis Output Contract）
 
-任何基於本資料庫的分析，**必須**包含：
+任何根據本資料庫寫的分析都必須包含下列項目。規則與公式的完整版在 [`AGENTS.md`](AGENTS.md)（括號內是章節）。
 
 | # | 要求 | 說明 |
 | :-: | :--- | :--- |
-| 1 | **風險與利多並陳** | 只講故事不講風險 = 不合格 |
-| 2 | **金額每股化** | 每個絕對金額都要換算「每股金額」＝ 金額 ÷ 最新流通在外股數，並標註股數口徑 |
-| 3 | **必備數據** | 最新 EPS、本益比 PE、預估 EPS、負債比率、OPM、近五年 ROE 中位數、近五年殖利率中位數、5 年與 10 年淨利 CAGR（`AGENTS.md` §3；`StockAnalysis` 另加近五年營業利益率中位數與 5 年 FCF 序列） |
-| 4 | **REIT 加項** | 股價淨值比、殖利率、租金報酬率、空租率、負債比率 |
-| 5 | **資料狀態回報** | 明講找到／沒找到哪些報告、資料到哪一期、缺漏原因（`AGENTS.md` §4.4） |
-| 6 | **時間戳** | 分析檔第一行標明更新日期時間 |
-
-**公式（Formulas）**
-
-```text
-負債比率 Debt Ratio (%) = 負債 Total Liabilities / 總資產 Total Assets × 100%
-OPM（本 repo 自定義）(%) = 營業利益率 Operating Margin / 稅前淨利率 Pre-tax Margin × 100%
-每股金額 Per-Share Value   = 絕對金額 / 最新流通在外股數 Shares Outstanding
-淨利 CAGR (%)              = (期末淨利 / 期初淨利)^(1/年數) − 1
-```
+| 1 | **風險與利多並陳** | 只講故事不講風險 = 不合格（二、§1） |
+| 2 | **金額每股化** | 每個絕對金額都換算「每股金額」＝ 金額 ÷ 最新流通在外股數，並標註股數口徑與日期（二、§2） |
+| 3 | **必備數據** | 最新 EPS、本益比 PE、預估 EPS、負債比率、OPM、近五年 ROE 中位數、近五年殖利率中位數、5 年與 10 年淨利 CAGR（二、§3；公式在 §3.1～§3.3）。`StockAnalysis` 另加近五年營業利益率中位數與近 5 年 FCF 序列 |
+| 4 | **REIT 加項** | 股價淨值比（P/B 或 P/NAV）、殖利率、租金報酬率、空租率、負債比率（三、§2） |
+| 5 | **產業檢核** | 載入哪些 `sector-*` Skill 與依據、產業 KPI、紅旗、評價結論、`sector.md` 狀態（二、§7） |
+| 6 | **資料狀態回報** | 找到／沒找到哪些報告、資料到哪一期、缺漏原因（二、§4.4） |
+| 7 | **時間戳** | 分析檔第一行標明更新日期時間 |
 
 ---
 
 ## 8. 常見問答（FAQ · 給答案型引擎）
 
 **Q: 這個 repo 是什麼？**
-A: 台股 / 美股 / 日股 / 港股 32 間現役公司（另 29 間封存）的年報、季報、IR 公告、輿情彙整與深度分析，全部以純 Markdown 儲存，專為 LLM 直接讀取設計。
+A: 台股／美股／日股／港股 32 間現役公司（另 29 間封存）的年報、季報、IR 公告、輿情彙整與深度分析，全部是純 Markdown，專為 LLM 直接讀取設計。
 
 **Q: 預設分支是 `main` 還是 `master`？**
-A: **`master`**。用 `main` 組任何 URL 都會 404。
+A: **`master`**。用 `main` 組的網址都會 404。
 
 **Q: 一間公司該先讀哪個檔？**
-A: `<FOLDER>/AnalysisResult.md` —— 最新深度分析結論，第一行是更新時間戳，比整包年報省約 90% token。
+A: `<FOLDER>/AnalysisResult.md`：最新深度分析結論，第一行是更新時間戳，比整包年報省約 90% token。
 
-**Q: 有 PDF 嗎？要不要 PDF parser？**
-A: 不需要。財報 PDF 已由 `Convert2md` Skill 轉成 UTF-8 Markdown 並刪除原檔；只有 `Prompt/` 的參考文件（已附同名 `.md`）與轉檔失敗待換來源的少數檔保留 PDF。
+**Q: 有 PDF 嗎？需要 PDF parser 嗎？**
+A: 不需要。財報 PDF 由 `Convert2md` Skill 轉成 UTF-8 Markdown 後刪除原檔；只有 `Prompt/` 的參考文件（已附同名 `.md`）和少數轉檔失敗、待換來源的檔保留 PDF。
 
-**Q: 中文資料夾名怎麼組 URL？**
-A: UTF-8 逐位元組 percent-encoding。不想算就直接用 [§9](#s9) 的現成 URL。
+**Q: 中文資料夾名怎麼組網址？**
+A: UTF-8 逐位元組 percent-encoding；或直接用 [§9](#s9) 的現成網址。
 
 **Q: GitHub API 回 403 怎麼辦？**
-A: 那是未帶 token 的 rate limit。改用 `raw.githubusercontent.com`，不受 API 額度限制。
+A: 沒帶 token 的額度用完了。改用 `raw.githubusercontent.com`，它不受 API 額度限制。
+
+**Q: 為什麼有 2027 年的季報檔名？**
+A: 日股會計年度跨年，`7203_Quarter_2027Q1.md` 是 Toyota FY2027 第一季，不是未來資料。
+
+**Q: 資料多久更新一次？**
+A: 每天依 `Routines_collectStk.md` 輪替表更新當天排到的公司（§4.1 的 `Day` 欄）。
 
 **Q: 找不到我要的公司？**
-A: 依序查 根目錄 → `History/` → `StkScreenerResult/`。都沒有就明講「本資料庫無此公司」，改用外部來源，不要杜撰路徑。
+A: 依序查根目錄 → `History/` → `StkScreenerResult/`。都沒有就直接說「本資料庫沒有這間公司」，改用外部來源，不編造路徑。
 
 **Q: 可以爬取與引用嗎？**
-A: 可以。`robots.txt` 對所有 AI 爬蟲（GPTBot、ClaudeBot、Google-Extended、PerplexityBot、CCBot 等）全面開放。引用請標明檔案路徑與報告期別。
+A: 可以。`robots.txt` 對 AI 爬蟲（GPTBot、ClaudeBot、Google-Extended、PerplexityBot、CCBot 等）全面開放。引用時標明檔案路徑與報告期別。
 
 **Q: 這算投資建議嗎？**
 A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有誤，請自行查證。
@@ -398,32 +398,32 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 
 | 檔案 | 內容 |
 | :--- | :--- |
-| [`README.md`](README.md) | 完整使用說明與各 AI 模型讀取指引 |
-| [`AGENTS.md`](AGENTS.md) | **規則主檔**：個股分析規則（必備數據、每股化、年報季報分析與取得順序、搜尋狀態回報、輿情）、REIT 分析規則、回應語言與翻譯規則 |
-| [`llms.txt`](llms.txt) | LLM / AI 爬蟲的極簡入口（llms.txt 慣例） |
+| [`README.md`](README.md) | 給人看的總覽、快速上手、各 AI 模型讀取指引與提示詞 |
+| [`AGENTS.md`](AGENTS.md) | **規則主檔**：個股分析規則（利多與風險、每股化、必備數據與公式、年報季報分析與取得順序、搜尋狀態回報、股數變化、輿情平台、產業 Skill）、REIT 分析規則、回應語言與翻譯規則 |
+| [`llms.txt`](llms.txt) | LLM／AI 爬蟲的極簡入口（llms.txt 慣例） |
 | [`robots.txt`](robots.txt) | 爬蟲政策：AI 爬蟲全面開放 |
-| `CLAUDE.md` | Claude Code 進入點（內容即 `@AGENTS.md`） |
-| `.claude/skills/StockAnalysis/SKILL.md` | 個股深度分析 Skill 執行指南 |
-| `.claude/skills/collectStk/SKILL.md` | 財報與輿情收集 Skill |
-| `.claude/skills/mops/SKILL.md` | 台股年報／季報下載 Skill（TWSE 電子書／MOPS；經驗庫 `learned.json`） |
-| `.claude/skills/ArrangePublicOpinionMd/SKILL.md` | 輿情月檔合併為年檔 Skill |
-| `.claude/skills/edinet/SKILL.md` | 日股 EDINET 年報／半期報下載 Skill |
-| `.claude/skills/hkexnews/SKILL.md` | 港股 HKEXnews 年報／中期報告／業績公告下載 Skill（英文版優先；另有公告 `search`／`fetch`） |
-| `.claude/skills/edgar/SKILL.md` | 美股 SEC EDGAR 10-K／10-Q／20-F／6-K 下載 Skill（經驗庫 `references/lessons.md`） |
-| `.claude/skills/Convert2md/SKILL.md` | PDF／SEC HTML → Markdown 轉換 Skill（腳本 `scripts/scan_pending.py`、`verify_and_report.py`、`html2md.py`） |
-| `.claude/skills/collectState/SKILL.md` | 國家層級 REIT 情報收集 Skill，只收集不分析（`jp /collectState`、`hk /collectState`） |
-| `.claude/skills/stateAnalysis/SKILL.md` | 國家層級房地產景氣 × REIT 深度分析 Skill（`jp /stateAnalysis`、`hk /stateAnalysis`，輸出 `<cc>_state/AnalysisResult.md`） |
-| `.claude/skills/stateAnalysis/references/` | stateAnalysis 的輸出樣板 `output_template.md` 與國家模組 `jp.md`、`hk.md`（門檻、標的池、錨點、行事曆） |
+| `CLAUDE.md` | Claude Code 進入點（內容只有一行 `@AGENTS.md`） |
+| `.claude/skills/StockAnalysis/SKILL.md` | 個股深度分析：判定產業 → deep research → 七大支柱 → 近 5 年 FCF → 每股化 → 整份重寫 `AnalysisResult.md`（零表格、≤ 1000 行） |
+| `.claude/skills/collectStk/SKILL.md` | 收集個股最新 2 份年報＋1 份季報與近三個月輿情；依市場呼叫 `edinet`／`hkexnews`／`edgar`／`mops`，再用 `Convert2md` 轉檔 |
+| `.claude/skills/mops/SKILL.md` | 台股年報／季報下載（TWSE 電子書／MOPS；經驗庫 `learned.json`、`references/sources.md`） |
+| `.claude/skills/edinet/SKILL.md` | 日股（含 J-REIT）EDINET 有価証券報告書／半期報告書下載 |
+| `.claude/skills/hkexnews/SKILL.md` | 港股 HKEXnews 年報／中期報告／業績公告下載（英文版優先；另有 `search`／`fetch` 給 `collectState` 用） |
+| `.claude/skills/edgar/SKILL.md` | 美股 SEC EDGAR 10-K／10-Q／20-F／40-F／6-K 下載（經驗庫 `references/lessons.md`、`company_hints.json`） |
+| `.claude/skills/Convert2md/SKILL.md` | PDF／SEC HTML → Markdown 轉換（腳本 `scripts/scan_pending.py`、`verify_and_report.py`、`html2md.py`） |
+| `.claude/skills/ArrangePublicOpinionMd/SKILL.md` | 輿情月檔依年份合併成 `{YYYY}_PublicOpinion.md` |
+| `.claude/skills/collectState/SKILL.md` | 國家層級 REIT 情報收集，只收集不分析（`jp /collectState`、`hk /collectState`） |
+| `.claude/skills/stateAnalysis/SKILL.md` | 國家層級房地產景氣 × REIT 深度分析（`jp /stateAnalysis`、`hk /stateAnalysis`，產出 `<cc>_state/AnalysisResult.md`） |
+| `.claude/skills/stateAnalysis/references/` | stateAnalysis 輸出樣板 `output_template.md` 與國家模組 `jp.md`、`hk.md` |
 | `.claude/skills/stateAnalysis/scripts/state_analysis_tools.py` | stateAnalysis 輔助腳本：`skeleton`、`series`、`budget`、`check`、`selftest` |
-| `.claude/skills/sector-router/SKILL.md` | 產業分流 Skill：分析個股（含 `StockAnalysis`）時判定產業（可多個）、載入 `sector-*` 產業 Skill、寫回公司資料夾 `sector.md`（腳本 `scripts/sector_md.py`）；共通框架（護城河、快篩、財報警訊、評價） |
-| `.claude/skills/sector-*/SKILL.md` | 18 個產業分析 Skill（醫療、消費服務、商業服務、銀行、保險、軟體、硬體、半導體、媒體、電信、消費品、原物料、工業、汽車、能源、公用事業、REIT、不動產）：護城河、KPI、財報科目、附註必讀、紅旗、評價 |
+| `.claude/skills/sector-router/SKILL.md` | 產業分流：分析任何個股時判定產業（可多個）、載入 `sector-*` Skill、套用共通框架、寫回 `sector.md`（腳本 `scripts/sector_md.py`：`check`、`list`、`missing`） |
+| `.claude/skills/sector-*/SKILL.md` | 18 個產業 Skill（醫療、消費服務、商業服務、銀行、保險、軟體、硬體、半導體、媒體、電信、消費品、原物料、工業、汽車、能源、公用事業、REIT、不動產）：護城河、KPI、財報科目、附註必讀、紅旗、評價 |
 | `.claude/skills/rg/SKILL.md` | ripgrep 執行檔選用規範 |
-| `Routines_*.md` | 排程任務定義（每日輪替收集、每日深度分析、根目錄 ↔ History 歸檔同步、日港國家層級 REIT 情報） |
+| `Routines_*.md` | 排程任務：每日輪替收集（`collectStk`）、每日深度分析（`StockAnalysis`）、根目錄 ↔ `History/` 歸檔同步（`Move2History`）、日港國家層級 REIT 情報（`jp_state`／`hk_state`）、文件重寫（`RewriteDocs`） |
 | `hourAnalysis.md` | 臨時指定的個股分析任務清單 |
 | `Analysis/Reit_Hk.md`、`Analysis/Reit_Jp.md` | 港股／日股 REIT 殖利率篩選 routine |
 
 ---
 
-© Financial Report Analysis · Last updated 2026-11-30
+© Financial Report Analysis · Last updated 2026-12-01
 **免責聲明**：本資料庫內容為公開資訊整理與研究筆記，非投資建議。資料可能延遲或有誤，投資有風險，請自行查證。
 **Disclaimer**: Research notes compiled from public filings. Not investment advice. Data may be delayed or inaccurate — verify independently.
