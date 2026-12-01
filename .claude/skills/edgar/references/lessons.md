@@ -1,7 +1,7 @@
 # edgar 經驗庫（每次執行前先讀；執行後依 SKILL.md §9 更新）
 
-> 一條一事實：`- [yyyy-mm] **key**：內容（證據）`。用 `edgar.py lesson --section {sec|company|naming|convert} --key … --text …` 寫入：同 key 會改寫舊條目，並自動同步 `.claude` / `.agents` 兩份。
-> 過時或被腳本處理掉、不再需要人注意的條目直接刪除。
+> 格式：一條一事實，`- [yyyy-mm] **key**：內容（證據）`。用 `edgar.py lesson --section {sec|company|naming|convert} --key … --text …` 寫入（分別對應 A～D 節）；同 key 會改寫舊條目，並自動同步 `.claude`／`.agents` 兩份。
+> 維護：過時、或已被腳本處理掉而不再需要人注意的條目直接刪除。A～D 四節標題由 `edgar.py` 讀取，不可改名。
 
 ## A. SEC／EDGAR 行為
 
