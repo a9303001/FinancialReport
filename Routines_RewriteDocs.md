@@ -1,6 +1,6 @@
 /goal
 
-# ArrangeSkill — 重寫並最佳化根目錄 md 與所有 Skill
+# Routines — RewriteDocs：重寫並最佳化根目錄 md 與所有 Skill
 
 > **任務**：重寫並最佳化本 repo **根目錄的 `.md` 檔**和 **`.claude/skills/` 底下所有 Skill 的 `.md` 檔**，讓 AI（以 Claude Opus 為主，Gemini、Codex 也要看得懂）讀一次就能正確照做。
 > **執行方式**：全自動。中途不停下來問使用者；遇到要使用者決定的事，先依 §4 的預設做法處理，寫進最後的報告，交給使用者確認。
@@ -15,7 +15,7 @@
 
 1. **根目錄的 `.md`**（只算 repo 根目錄這一層，用 `ls *.md` 列出）。目前有：
    `AGENTS.md`、`CLAUDE.md`、`README.md`、`index.md`、`hourAnalysis.md`、`Routines_StockAnalysis.md`、`Routines_collectStk.md`、`Routines_Move2History.md`、`Routines_hk_state.md`、`Routines_jp_state.md`。
-   以實際 `ls` 結果為準；如果有新檔就一起做。
+   以實際 `ls` 結果為準；如果有新檔就一起做。本檔 `Routines_RewriteDocs.md` 除外（見 §1.2）。
 2. **所有 Skill 的 `.md`**：`.claude/skills/**/*.md`，包括每個 `SKILL.md` 和 `references/*.md`。用 `find .claude/skills -name "*.md"` 列出。
 3. **`llms.txt`（只做同步）**：它不是 `.md`，但內容是 README／index 的摘要。改完 README、index 之後，把 `llms.txt` 裡過時的事實（檔案清單、Skill 清單、規則摘要）同步更新；文字風格不用重寫。
 
@@ -26,7 +26,7 @@
   - 唯一例外：如果你改了範圍內的檔案，導致這些資料夾裡的引用失效，只能做「修引用」的最小修改，並寫進報告。最好的做法是一開始就別讓引用失效（見 §3）。
 - **`.agents/skills/`**：不要手改。它是 `.claude/skills/` 的鏡像，最後用指令整個同步過去（§5 步驟 3）。
 - **Skill 裡的程式和資料檔**（`scripts/*.py`、`*.json`、`.env.example`）：不重構、不改風格。只有在文件和程式對不上時才動（見 §4.4）。
-- **`ArrangeSkill.md`（本檔）**：執行時不要重寫本檔。如果發現 §3 的「不可破壞清單」已經過時，只更新那份清單，並寫進報告。
+- **`Routines_RewriteDocs.md`（本檔）**：執行時不要重寫本檔。如果發現 §3 的「不可破壞清單」已經過時，只更新那份清單，並寫進報告。
 
 ---
 
@@ -134,7 +134,7 @@ grep -rnoE "\.claude/skills/[A-Za-z0-9_./-]+" --include=*.md *.md .claude/skills
 
 ### 步驟 2 — 先讀完全部，再動手
 
-1. 依這個順序**完整讀完**每個範圍內的檔案（不要只讀開頭）：`AGENTS.md` → `index.md` → `README.md` → 所有 `Routines_*.md` 與 `hourAnalysis.md` → `sector-router` → 18 個 `sector-*` → `collectStk` → 4 個下載 Skill → `Convert2md` → `ArrangePublicOpinionMd` → `StockAnalysis` → `collectState` → `stateAnalysis` → `rg`。
+1. 依這個順序**完整讀完**每個範圍內的檔案（不要只讀開頭）：`AGENTS.md` → `index.md` → `README.md` → 所有 `Routines_*.md`（本檔除外）與 `hourAnalysis.md` → `sector-router` → 18 個 `sector-*` → `collectStk` → 4 個下載 Skill → `Convert2md` → `ArrangePublicOpinionMd` → `StockAnalysis` → `collectState` → `stateAnalysis` → `rg`。
 2. 每讀一個檔，在 `$SCRATCH/rules/<檔名>.md` 寫下：
    - **規則清單**：這個檔的每一條規則、步驟、門檻、數字、路徑，一行一條，編號。這是你等一下檢查「規則有沒有少」的依據。
    - **問題清單**：矛盾、重複、過時、失效引用、模糊、和其他檔案衝突的地方。
@@ -152,7 +152,7 @@ grep -rnoE "\.claude/skills/[A-Za-z0-9_./-]+" --include=*.md *.md .claude/skills
 | D | `collectStk`（含 references）、`Convert2md`、`ArrangePublicOpinionMd`、`rg` | collectStk 守住 450／150 行上限 |
 | E | `StockAnalysis` | 篇幅最長，優先刪重複；章節號不變 |
 | F | `collectState`、`stateAnalysis`（含 references） | 守住 selftest 的預算與樣板骨架 |
-| G | `index.md`、`README.md`、`Routines_*.md`、`hourAnalysis.md`、`llms.txt` | 最後做，才能反映 A～F 改完的實況 |
+| G | `index.md`、`README.md`、`Routines_*.md`（本檔除外）、`hourAnalysis.md`、`llms.txt` | 最後做，才能反映 A～F 改完的實況 |
 
 每個檔案的做法：
 
@@ -191,7 +191,7 @@ diff -rq .claude/skills .agents/skills                            # 必須：沒
 
 ### 步驟 5 — Commit 與 Push
 
-- 每完成一組 commit 一次，message 格式：`docs(ArrangeSkill): <組別> <一句話摘要>`，例：`docs(ArrangeSkill): B sector skills 統一章節結構與用詞`。
+- 每完成一組 commit 一次，message 格式：`docs(RewriteDocs): <組別> <一句話摘要>`，例：`docs(RewriteDocs): B sector skills 統一章節結構與用詞`。
 - Commit 內容只包含範圍內的檔案、`.agents/skills/` 鏡像、§1.2 允許的最小引用修正，以及 §6 的報告。不要 commit 暫存檔。
 - 依執行環境的 git 規則 push（雲端 session 用指定的工作分支；本機直接在 `master` 執行時 push `master`）。push 失敗重試最多 4 次（間隔 2、4、8、16 秒）。不要 force push。
 
@@ -199,7 +199,7 @@ diff -rq .claude/skills .agents/skills                            # 必須：沒
 
 ## 6. 交付
 
-### 6.1 報告檔 `Log/ArrangeSkill_Summary_<YYYYMMDD>.md`
+### 6.1 報告檔 `Log/RewriteDocs_Summary_<YYYYMMDD>.md`
 
 日期用台北時間（`TZ=Asia/Taipei date +%Y%m%d`）。內容依序：
 
