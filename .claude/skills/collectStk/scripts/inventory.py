@@ -29,10 +29,10 @@ KIND_PATTERNS = [
     ("20-F", re.compile(r"FORM\s+20-F\b")),
     ("40-F", re.compile(r"FORM\s+40-F\b")),
     ("6-K", re.compile(r"FORM\s+6-K\b", re.I)),
-    ("港股業績公告", re.compile(r"contents of this announcement|本公告的?內容", re.I)),
+    ("港股業績公告", re.compile(r"contents of this announcement|本公告(?:的|之)?內容", re.I)),
     ("中期報告", re.compile(r"interim report|中期報告", re.I)),
     ("合併財務報告", re.compile(r"合併財務報告|Consolidated Financial Statements", re.I)),
-    ("年報", re.compile(r"年報|Annual Report", re.I)),
+    ("年報", re.compile(r"(?<!半)年報|(?<!Semi-)Annual Report", re.I)),  # 「半年報」不是年報（00941 2026-12）
 ]
 
 RULES = [  # (regex on file stem, category, period-group builder)
@@ -69,9 +69,12 @@ def content_kind(p: Path) -> str:
         return "(未轉檔)"
     try:
         with p.open(encoding="utf-8", errors="replace") as f:
-            head = f.read(6000)
+            head = f.read(12000)
     except OSError:
         return "?"
+    # MdClean 的 <!-- AI-META ... --> 檔頭是工具寫的猜測（如「interim_report (半年報)」），不是文件內容，判讀前先去掉（00941 2026-12）
+    head = re.sub(r"<!--\s*AI-META.*?\n-->", " ", head, flags=re.S)  # 區塊內含 "<!-- p.N -->" 範例，要比對到獨立一行的 -->
+    head = re.sub(r"<!--.*?-->", " ", head, flags=re.S)[:6000]
     best = None
     for kind, pat in KIND_PATTERNS:
         m = pat.search(head)

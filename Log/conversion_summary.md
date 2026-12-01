@@ -1,20 +1,20 @@
 # PDF 轉換總結報告
 
-產生時間：2026-11-30 20:14:24
+產生時間：2026-12-01 20:06:28
 
 轉換工具：PDF `pymupdf4llm-mcp` / `convert_pdf_to_markdown`；HTML `Convert2md/scripts/html2md.py`
 
-掃描範圍：`/home/user/FinancialReport/02318中國平安`
+掃描範圍：`/home/user/FinancialReport/00941中國移動`
 
 
 ## 統計
 
 | 指標 | 數量 |
 |------|------|
-| 總掃描檔（PDF） | 2 |
+| 總掃描檔（PDF） | 3 |
 | 跳過（已轉換） | 0 |
-| 本次嘗試轉換 | 2 |
-| 成功 | 2 |
+| 本次嘗試轉換 | 3 |
+| 成功 | 3 |
 | 失敗：0 KB 或未產生 | 0 |
 | 失敗：CID 亂碼（已刪除） | 0 |
 
@@ -37,5 +37,6 @@
 
 | 公司 | .md |
 |------|-----|
-| 02318中國平安 | 02318_AnnualReport_2024.md |
-| 02318中國平安 | 02318_AnnualReport_2025.md |
+| 00941中國移動 | 00941_AnnualReport_2024.md |
+| 00941中國移動 | 00941_Quarter_2026H1.md |
+| 00941中國移動 | 00941_Quarter_2026Q3_EN.md |
