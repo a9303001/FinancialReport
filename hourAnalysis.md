@@ -2,8 +2,8 @@
 
 # 臨時個股分析任務（hourAnalysis）
 
-> **怎麼做**：由上到下逐一執行下列每個「個股分析 N」任務（一個做完、commit + push 後再做下一個），規則與交付檢查同 `Routines_StockAnalysis.md` Step 3～5。
-> **執行模式**：全自動，不中途停下問使用者；某個任務失敗就記錄原因，繼續下一個。
+> **目的**：由上到下逐一執行下列每個「個股分析 N」任務，每個任務產出 `<COMPANY_FOLDER>/AnalysisResult.md` 並更新 `sector.md`；一個做完、commit + push 後再做下一個。執行規則、驗收與交付同 `Routines_StockAnalysis.md` Step 3～5。
+> **執行模式**：全自動，中途不停下來問使用者；某個任務失敗就記錄原因，接著做下一個。
 
 ---
 ## 個股分析 1
