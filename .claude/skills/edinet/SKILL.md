@@ -22,7 +22,7 @@ description: 用金融廳 EDINET API v2 下載日股（含 J-REIT 投資法人�
 6. **驗證**：`E verify --code {代碼}`。❌ 的檔：CID 亂碼 → 改抓英文版（`--format english`）或 IR Bank；公司名對不上 → 刪掉重抓。
 7. **回報**：讀執行報告，寫明找到哪些期別、docID、提出日、略過／下載／缺口與推測原因（未提出、延期、新上市等）。
 8. **§9 經驗回寫與自我修正**：每次都做。
-9. **提交**：`git add` 公司資料夾的新 `.md`、`Log/edinet_*`、（有修正時）skill 檔與 `.agents` 鏡像 → commit → push。
+9. **提交**：`git add` 公司資料夾的新 `.md`、`Log/edinet_*`、（有修正時）skill 檔與 `.agents` 鏡像 → commit → push（被 collectStk 呼叫時由 collectStk 統一 push）。
 
 ### 1.1 不可違反規則
 

@@ -21,7 +21,7 @@ description: 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人�
 7. **驗證**：`G verify --code {TICKER}`。❌ 照訊息處理：殘留標籤 → 修 html2md（§9）；表單／期末日不符 → 刪掉後加 `--force` 重抓。
 8. **回報**：讀執行報告，寫明期別、accession、提交日、略過／下載／缺口與推測原因（未申報、未在 SEC 註冊等）、最新流通股數。
 9. **§9 經驗回寫與自我修正**：每次都做，看報告的「本次觀察」與印出的 `LEARN:` 行。
-10. **提交**：`git add` 公司資料夾的新 `.md`、`Log/edgar_*`、skill 變更（含 `.agents` 鏡像）→ commit → push。
+10. **提交**：`git add` 公司資料夾的新 `.md`、`Log/edgar_*`、skill 變更（含 `.agents` 鏡像）→ commit → push（被 collectStk 呼叫時由 collectStk 統一 push）。
 
 ### 1.1 不可違反規則
 

@@ -88,6 +88,8 @@ REIT_FIELDS = {
     "股價淨值比": ["股價淨值比", "P/NAV"], "租金報酬率": ["租金報酬率"], "空租率": ["空租率"],
 }
 REIT_MAX = {"完整版": 15, "精簡版": 7}
+# 國家例外（覆蓋 REIT_MAX；改這裡要同步改 SKILL.md §5.5 與 references/{cc}.md）：hk 完整版多土地年期欄
+REIT_MAX_CC = {"hk": {"完整版": 20}}
 BANNED = ["持續觀察", "審慎樂觀", "有待觀察", "值得關注",
           "徹底崩跌", "末日毀滅", "泡沫幻滅", "徹底粉碎", "殘酷死鎖", "致命地雷", "殘酷出清"]
 DECOR_HEADING = ["本輪全新增量", "深度穿透", "穿透備忘", "⭐ 新增"]
@@ -279,7 +281,7 @@ def reit_blocks(lines: list[str], sec: dict):
     return res
 
 
-def check_reits(lines: list[str], sec: dict, fails: list[str], warns: list[str]) -> None:
+def check_reits(lines: list[str], sec: dict, fails: list[str], warns: list[str], cc: str = "") -> None:
     blocks = reit_blocks(lines, sec)
     for title, i, block in blocks:
         text = "\n".join(block)
@@ -287,8 +289,9 @@ def check_reits(lines: list[str], sec: dict, fails: list[str], warns: list[str])
         lost = [k for k, alts in REIT_FIELDS.items() if not any(a in text for a in alts)]
         if lost:
             fails.append(f"第 {i + 1} 行 {title[:24]}：缺必備欄位 " + "、".join(lost) + "（查不到寫 N/A（原因））")
-        if len(block) > REIT_MAX[kind]:
-            fails.append(f"第 {i + 1} 行 {title[:24]}：{kind} {len(block)} 行 > {REIT_MAX[kind]}")
+        limit = REIT_MAX_CC.get(cc, {}).get(kind, REIT_MAX[kind])
+        if len(block) > limit:
+            fails.append(f"第 {i + 1} 行 {title[:24]}：{kind} {len(block)} 行 > {limit}")
     if REIT_CH in sec:
         s, e = sec[REIT_CH]
         dist = next((lines[k] for k in range(s, e) if "燈號分布" in lines[k]), None)
@@ -720,7 +723,7 @@ def cmd_check(a) -> int:
                     fails.append(f"第 {i + 1} 行：五盞燈 {g} 綠＋{y} 黃＋{r} 紅 ≠ 5")
 
     # 9. 第五章逐檔
-    check_reits(lines, sec, fails, warns)
+    check_reits(lines, sec, fails, warns, cc)
 
     # 10. 長序列格式與長度
     blocks, errs = parse_series(lines)
