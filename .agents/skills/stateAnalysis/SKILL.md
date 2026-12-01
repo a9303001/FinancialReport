@@ -6,22 +6,22 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 /goal
 # stateAnalysis — 國家層級房地產景氣 × REIT 深度分析
 
-**任務**：回答一般人最想知道的四件事——「{國家}的房地產信託現在該買、該等還是避開？哪幾檔？為什麼？要等到什麼時候、看什麼訊號？」——整份重寫 `{cc}_state/AnalysisResult.md`。
-**讀者**：沒有財經背景、用手機看的台灣投資人。只看前 30 秒（〇章）就知道要不要動作；看完前五章（〇～四，約 3 分鐘）就知道買哪幾檔、為什麼、等什麼；第五章以後是給想查證的人看的佐證。
-**分工**：`collectState` 只收原始資料到 `{cc}_state/` → 本 Skill 是**唯一**做判斷與寫結論的地方 → 單一 REIT 的完整分析交給 `StockAnalysis`。
-**檔案**：`references/output_template.md`（版面唯一來源）｜`references/{cc}.md`（該國門檻、標的池、錨點、行事曆；只讀當次國家）｜`scripts/state_analysis_tools.py`（`skeleton`／`series`／`budget`／`check`／`selftest`）。
-**參數**：`$ARGUMENTS`（空白或不像國家代碼 → 從使用者訊息解析；仍沒有 → 詢問，不可猜）。
+- **做什麼**：回答一般人最想知道的四件事——「{國家}的房地產信託現在該買、該等還是避開？哪幾檔？為什麼？要等到什麼時候、看什麼訊號？」——整份重寫 `{cc}_state/AnalysisResult.md`。
+- **輸入**：`$ARGUMENTS`＝國家代碼（空白或不像國家代碼 → 從使用者訊息解析；仍沒有就詢問，不可猜）。**產出**：`{cc}_state/AnalysisResult.md`、`Log/stateAnalysis_{CC}_{yyyyMMdd}.md`。
+- **讀者**：沒有財經背景、用手機看的台灣投資人。只看〇章（30 秒）就知道要不要動作；看完〇～四章（約 3 分鐘）就知道買哪幾檔、為什麼、等什麼；第五章以後是給想查證的人看的佐證。
+- **分工**：`collectState` 只收原始資料到 `{cc}_state/` → 本 Skill 是唯一做判斷與寫結論的地方 → 單一 REIT 的完整分析交給 `StockAnalysis`。
+- **檔案**：`references/output_template.md`（版面的唯一來源）｜`references/{cc}.md`（該國門檻、標的池、錨點、行事曆；只讀當次國家）｜`scripts/state_analysis_tools.py`（子命令 `skeleton`／`series`／`budget`／`check`／`selftest`）。
 
-## 0. 硬規則（違反任一＝任務失敗）
+## 0. 不可違反規則
 
-1. **越重要越上面**：章節順序照 §4.1；每章第一行就是結論；章內條目依重要性（對配息影響大小）由高到低排。不得把結論藏在章尾。
+1. **越重要越上面**：章節順序照 §4.1；每章第一行就是結論；章內條目依重要性（對配息影響大小）由高到低排，因為讀者常只看開頭。
 2. **一般人看得懂**：〇～四章零術語（§5.8 與 `<REF>` 禁用詞改白話）；五～十四章術語第一次出現寫「白話（英文）」並收進名詞小辭典。每個數字後接 👍／➖／👎 與一句白話。
 3. **時間戳**：第一行 `> **更新時間（Last Updated）：yyyy/MM/dd HH:mm:ss (UTC+8)**`，全檔寫完才取真實系統時間（`TZ=Asia/Taipei date "+%Y/%m/%d %H:%M:%S"`）。
-4. **防幻覺**：每個數字附來源＋資料日期；查不到寫 `N/A（原因）`；自算附公式或標 `(估)`。不用訓練記憶補數字、連結或日期。
+4. **防幻覺**：每個數字附來源＋資料日期；查不到寫 `N/A（原因）`；自算的附公式或標 `(估)`。數字、連結、日期只能來自實際查到的來源，不用訓練記憶補。
 5. **依規則判定**：溫度計、五盞燈、階段、4／5 個月規則、逐檔燈號照 §5 與 `<REF>`；長序列用 `series` 算。
 6. **每單位化**：個別 REIT 金額都附每口／每單位金額，影響類再寫「配息約 ±X%」。
-7. **零表格**：不得有 Markdown 表格、`<table>`、Tab 對齊、code block。
-8. **整份重寫**：不接在舊內容後面；只留會改變決策的內容；長期記憶（§3.2）要完整帶過去。
+7. **零表格**：用條列與全形「｜」寫，不用 Markdown 表格、`<table>`、Tab 對齊、code block（手機上會跑版）。
+8. **整份重寫**：以上一版為素材重新寫一份，不接在舊內容後面；只留會改變決策的內容；長期記憶（§3.2）要完整帶過去。
 9. **長度**：全檔 ≤ 1000 行（目標 ≤ 800）、≤ 60,000 字元、單行 ≤ 200 字元（一般人區 ≤ 120）；各章守 §4.1；用腳本實測。
 10. **檔案隔離**：只寫 `{cc}_state/AnalysisResult.md`、`Log/stateAnalysis_{CC}_{yyyyMMdd}.md`、本 Skill（維護用）。`{cc}_state/` 其他檔是 collectState 的，只讀不改。
 
@@ -31,15 +31,15 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - `<REPO>` repo 根目錄｜`<SKILL>`＝`<REPO>/.claude/skills/stateAnalysis`（Gemini 用 `.agents/`）｜`<REF>`＝`<SKILL>/references/{cc}.md`｜`<TPL>`＝`<SKILL>/references/output_template.md`｜`<TOOLS>`＝`<SKILL>/scripts/state_analysis_tools.py`
 - `<FOLDER>`＝`<REPO>/{cc}_state`｜`<OUT>`＝`<FOLDER>/AnalysisResult.md`｜`<SCRATCH>` 暫存目錄（不在 repo 內）｜`TODAY`（UTC+8）
 
-## 2. 流程（單項失敗記錄後繼續）
+## 2. 流程（某一項失敗時，記錄後繼續下一項）
 
-1. **準備**：讀 `<REF>`、`<TPL>`；`git fetch origin master && git merge --no-edit FETCH_HEAD`。`<FOLDER>` 沒資料或最新月檔早於 1 個月前 → 照樣做，靠 deep research，第十四章寫「建議先跑 `{cc} /collectState`」。
-2. **讀回**（§3.1）：決定輪次 N 與深挖焦點（§3.3）。上一版存在 → `python <TOOLS> budget --file <OUT>`；版面不是現行樣板（章名對不上）→ `python <TOOLS> skeleton --cc {cc} > <SCRATCH>/draft.md`，把舊內容依新順序搬進骨架。
+1. **準備**：讀 `<REF>`、`<TPL>`；`git fetch origin master && git merge --no-edit FETCH_HEAD`。如果 `<FOLDER>` 沒資料或最新月檔早於 1 個月前，就照樣做、靠 deep research 補，並在第十四章寫「建議先跑 `{cc} /collectState`」。
+2. **讀回**（§3.1）：決定輪次 N 與深挖焦點（§3.3）。如果上一版存在 → `python <TOOLS> budget --file <OUT>`；如果它的章名對不上現行樣板 → `python <TOOLS> skeleton --cc {cc} > <SCRATCH>/draft.md`，把舊內容依新順序搬進骨架。
 3. **Delta Scan**：依 `<REF>` 發布行事曆確認上一版之後哪些數據有新一期；沒有的標 `＝（自 yyyy-mm-dd 起未更新）`。
 4. **Deep research**：先清上一版第十四章 P0，再做本輪焦點與每輪必抓（§3.1）。
 5. **判定**：新月份寫進序列 → `python <TOOLS> series --file <草稿>` → 溫度計 → 五盞燈 → 階段 → 逐檔數字與燈號 → 政策劇本 → 利率敏感度。
 6. **Final Rewrite**（§7）：先砍 → 寫佐證區（五～十四章）→ 名詞小辭典 → 一般人區（四 → 三 → 二 → 一 → 〇，最後寫最重要的〇章，確保它是全文的濃縮）→ 前置資訊條；寫作中可跑 `check --draft`。
-7. **蓋時間戳** → `python <TOOLS> check --cc {cc} --file <OUT>` 必須 0 FAIL（WARN 逐項處理或說明）。
+7. **蓋時間戳** → `python <TOOLS> check --cc {cc} --file <OUT>`，必須印出 `0 個 FAIL`（結束碼 0）；WARN 逐項處理或在日誌說明。
 8. **交付**（§8）。
 
 ## 3. 資料、記憶與研究
@@ -104,7 +104,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 ### 4.3 佐證區（五～十四章）
 - 每章第一行 `**白話重點**：`（零術語一句，含「所以要怎麼做」）→ 章首放該章最重要的判定行（強制行）→ 其餘依重要性。不寫章尾「所以呢」（結論已在章首）。
 - 第五章開頭加一行引言：「📚 第五～十四章是佐證：想知道為什麼再往下看；看不懂的詞查最後的名詞小辭典。」
-- 數字三件套：`數值 ＋ 👍／➖／👎 ＋（白話）`，例 `空租率：1.6% 👍（每 100 間空不到 2 間）`。一行最多 3 個百分比（序列除外）。英文縮寫第一次寫「白話（英文）」；用到的禁用詞都要進辭典（`check` 比對）。日文、簡中原文翻成台灣白話。寫「個百分點」不寫 bps。
+- 數字三件套：`數值 ＋ 👍／➖／👎 ＋（白話）`，例 `空租率：1.6% 👍（每 100 間空不到 2 間）`。一行最多 3 個百分比（序列月份行、十三、十四章除外）。英文縮寫第一次寫「白話（英文）」；用到的禁用詞都要進辭典（`check` 比對）。日文、簡中原文翻成台灣白話。寫「個百分點」不寫 bps。
 - 版式：條目式、欄位式（`- **指標**：數值 符號（白話）　資料日期：…`）、序列式、比較式（全形「｜」≤ 5 欄）。不用 ASCII `|`。
 - 各章要點：
   - **五、逐檔體檢**：§5.5 三種格式逐檔，順序同第一章；章末 `燈號分布：🟢 X 檔｜🟡 Y 檔｜🔴 Z 檔`。
@@ -168,7 +168,7 @@ jp → JPY；hk → HKD（87001 用 RMB 附 HKD）；中國總體 → RMB。全�
 ## 6. 國家模組
 現有 `jp.md`、`hk.md`（含中國）。每份含：核心心法、溫度計卡與門檻、借錢成本與便宜度、週期錨點、四階段、五盞燈、長序列地區與口徑、5 個月規則連動、標的池、完整版加欄、政策錨點與情境、預扣稅率、一般人區加碼禁用詞、不做清單、發布行事曆。新國家：先照這些欄位寫 `references/{cc}.md`（本機追蹤組＝根目錄該國 REIT 資料夾），把加碼禁用詞寫進 `<TOOLS>` 的 `COUNTRY_JARGON`，跑 `selftest`，再開始分析。
 
-## 7. Final Rewrite（強制）
+## 7. Final Rewrite（每次都做）
 
 成品要像「今天第一次寫給一般人的報告」：重要的在上面、白話、每單位化、過時的刪掉、長期記憶完整、每章在預算內。
 
@@ -183,7 +183,7 @@ jp → JPY；hk → HKD（87001 用 RMB 附 HKD）；中國總體 → RMB。全�
 
 ## 8. 交付與維護
 
-- **交付前確認**：`check` 0 FAIL；只讀〇章能回答「買不買、何時」；隨機抽 10 行佐證區都有好壞符號或白話；〇、一、四、五、六章燈號與階段一致；抽 3 個 REIT 金額能用「金額 ÷ 單位數」還原；好消息壞消息並陳；第十三章有搜尋狀態；`git diff --name-only` 只含 §0-10 可寫的檔。
+- **交付前確認**：`check` 0 FAIL；只讀〇章能回答「買不買、何時」；隨機抽 10 行佐證區都有好壞符號或白話；〇、一、四、五、六章燈號與階段一致；抽 3 個 REIT 金額能用「金額 ÷ 單位數」還原；好消息壞消息並陳；第十三章有搜尋狀態；`git diff --name-only` 只含 §0 第 10 條允許寫的檔。
 - **日誌** `Log/stateAnalysis_{CC}_{yyyyMMdd}.md`（≤ 30 行；同日已有就整份改寫）：輪次、焦點、輕量輪、溫度計與燈號變化、`check` 實測行數與字元、超預算處理、資料缺口、Skill 維護（沒有寫「無」）。
 - **commit／push**：`git commit -m "stateAnalysis {CC}: 第 N 輪 - <一句話結論>"`。雲端／feature 分支 → push 該分支並開 PR；本機直跑 → push `master`。被拒先 `git fetch origin master && git merge --no-edit FETCH_HEAD`；網路失敗重試 4 次（2/4/8/16 秒）。
 - **對話回覆**：一句話結論｜房市溫度與便宜度｜五盞燈與進場推估｜🟢🟡🔴 代號｜4／5 個月規則｜政策結論｜輸出行數與 check 結果｜主要缺口｜push 狀態。
@@ -193,5 +193,5 @@ jp → JPY；hk → HKD（87001 用 RMB 附 HKD）；中國總體 → RMB。全�
   3. 每次改完跑 `python <TOOLS> selftest`，必須 0 FAIL。
   4. 站點細節寫回 `collectState` §4／§5 或 `collectStk` §4（`collectStk/references/` 對應市場檔），本 Skill 不記。
   5. `.claude/` 與 `.agents/` 兩份完全相同（`diff -r`）。
-  6. `<OUT>` 列在 collectState `state_tools.py` 的 `PROTECTED`；改輸出檔名或待辦章號要同步 collectState §3 盤點步驟。
-  7. 本 Skill 讀者是一般人，**要求**名詞小辭典（StockAnalysis 禁 Glossary）；其餘寫作規則與 StockAnalysis 相同。
+  6. `<OUT>` 列在 collectState `state_tools.py` 的 `PROTECTED`；改輸出檔名或待辦章號（第十四章）時，要同步 `collectState` §2 第 3 步（盤點）。
+  7. 本 Skill 讀者是一般人，所以必須有名詞小辭典（這點與 StockAnalysis 不同，StockAnalysis 不寫 Glossary）；其餘寫作規則與 StockAnalysis 相同。
