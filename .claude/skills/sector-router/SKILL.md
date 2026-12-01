@@ -5,10 +5,10 @@ description: 個股分析的「產業分流」Skill — 分析任何個股（Sto
 
 # sector-router — 產業分流、sector.md 與共通框架
 
-> **一句話**：先判斷「這是哪一種生意」，再用那個產業的眼鏡看財報，最後把判定結果記在公司資料夾的 `sector.md`。
-> 用錯眼鏡（拿 FCF Margin 評銀行、拿高峰低 PE 買景氣循環股）是最常見的分析錯誤。
-> **本檔不列任何個股**：產業判定結果只寫在各公司資料夾的 `sector.md`，資料夾增減或搬進 `History/` 時跟著走。
-> **零表格**：本檔與 `sector.md` 都只用條列。
+> **目的**：先判斷「這是哪一種生意」，再用那個產業的 Skill 看財報，最後把判定結果寫進公司資料夾的 `sector.md`。
+> 因為用錯產業眼鏡（拿 FCF Margin 評銀行、拿高峰低 PE 買景氣循環股）是最常見的分析錯誤。
+> **輸入**：公司資料夾（可能沒有）、最新年報／季報的部門資訊。**產出**：`<COMPANY_FOLDER>/sector.md`，以及分析輸出裡的「產業檢核」段（§6）。
+> **本檔不列任何個股**，且本檔與 `sector.md` 都只用條列、不用表格。
 
 ---
 
@@ -18,20 +18,21 @@ description: 個股分析的「產業分流」Skill — 分析任何個股（Sto
 - **可參考**：`collectStk` 收集輿情時，讀 `sector.md` 找出產業 Skill，用它的「KPI」「紅旗」決定搜尋關鍵字。
 - **不用**：ETF、REIT ETF、純總經題目（改用 `stateAnalysis`）。
 
----
-
 ## 1. 工作流程（5 步，每次分析都走）
 
-1. **讀線索**：公司資料夾有 `sector.md` → 讀它（上次的產業與依據）；沒有 → 首次判定。
-   `sector.md` 只是線索，**一定要用最新財報重新確認**：公司會轉型、部門比重會變。
-2. **判定**：依 §2 規則，用最新年報／季報的分部資訊判定主、副產業（可多個，上限 3 個 Skill）。
-3. **載入**：讀 `.claude/skills/<skill>/SKILL.md`（`.agents/skills/` 內容相同）；副產業只用「範圍」欄指定的段落。
+1. **讀線索**：如果公司資料夾有 `sector.md`，就讀它（上次的產業與依據）；否則視為首次判定。
+2. **判定**：依 §2，用最新年報／季報的部門資訊重新判定主、副產業（可多個，上限 3 個 Skill）；因為公司會轉型、部門比重會變。
+3. **載入**：讀 `.claude/skills/<skill>/SKILL.md`（`.agents/skills/` 內容相同）；副產業只讀 `scope` 指定的段落。
 4. **分析**：先過 §5 共通框架，再用產業 Skill 的 KPI、附註必讀、紅旗、評價方法做加碼檢查；依 §6 輸出。
-5. **寫回 `sector.md`**：依 §3 建立或更新，再跑驗證：
-   `python3 .claude/skills/sector-router/scripts/sector_md.py check <COMPANY_FOLDER>`（Windows 用 `python`）。
-   驗證不過 → 就地修正後重跑。**沒有公司資料夾的公司**（repo 未追蹤）不建立資料夾，只在回覆中寫明產業。
+5. **寫回 `sector.md`**：依 §3 建立或更新，再跑 `python3 .claude/skills/sector-router/scripts/sector_md.py check <COMPANY_FOLDER>`
+   （Windows 用 `python`；預期結束碼 0）。如果驗證不過，就地修正後重跑。
 
----
+### 1.1 不可違反規則
+
+- 每次分析都必須用最新財報重新判定產業，`sector.md` 只當線索。
+- 個股的產業判定只寫在公司資料夾的 `sector.md`，投資結論只寫在 `AnalysisResult.md`；本檔與各 `sector-*` 都不寫個股（§7）。
+- 比重、KPI 數字必須來自財報或查得到的來源並寫出處；查不到就寫缺口與原因（AGENTS.md 一、§4），不可用訓練記憶補。
+- repo 沒有該公司資料夾時，不建立資料夾，只在回覆寫明產業。
 
 ## 2. 判定規則
 
@@ -61,13 +62,11 @@ description: 個股分析的「產業分流」Skill — 分析任何個股（Sto
 - **`conglomerate`** 綜合商社／集團 → `sector-industrials`（範圍：商社段落）＋ 資源部門借 `sector-energy`／`sector-materials`。
 - **找不到合適 Skill** → 選最接近的 1–2 個，`special` 寫 `no-exact-fit`，依據欄寫差異；同類公司常出現時依 §7 新增 Skill。
 
----
-
 ## 3. `sector.md` 規格
 
 ### 3.1 位置與原則
 
-- 路徑：`<COMPANY_FOLDER>/sector.md`（檔名全小寫；`History/` 內的公司同樣適用）。
+- 路徑：`<COMPANY_FOLDER>/sector.md`（檔名全小寫；`History/` 內的公司同樣適用）；公司資料夾增減或搬進 `History/` 時，`sector.md` 跟著走。
 - **每次分析都更新**：產業沒變 → 只更新 `updated`、`basis_period`、比重與依據；產業變了 → 改寫 `sectors`，
   並在「與上次差異」寫「從 X 改成 Y（原因）」。只留**最新一次**判定，不累積歷史（版本歷史看 git log）。
 - **只寫產業判定**，不寫投資結論、股價、估值（那些屬於 `AnalysisResult.md`）。
@@ -117,12 +116,11 @@ sectors:
 
 ### 3.4 腳本 `scripts/sector_md.py`
 
-- `check [資料夾…]`：驗證格式與欄位（Skill 是否存在、primary 數量、上限 3 個、日期格式、資料夾名一致）；不帶參數 → 掃全部公司資料夾與 `History/`。
+- `check [資料夾 ...]`：驗證格式與欄位（Skill 是否存在、primary 數量、上限 3 個、日期格式、資料夾名一致）；不帶資料夾就掃全部公司資料夾與 `History/`。
 - `list [--skill sector-xxx]`：列出已判定的公司與產業（例：找出所有 `sector-reits` 公司做同業比較）。
 - `missing`：列出還沒有 `sector.md` 的公司資料夾。
 - 結束碼：全部通過 0、有錯誤 1。
-
----
+- 腳本只讀 `sector.md`；合法 Skill 名稱取自 `.claude/skills/` 底下 `sector-*` 資料夾名（排除 `sector-router`），不解析各 `sector-*` 的 `SKILL.md` 內容。
 
 ## 4. 產業 Skill 清單（18 個）與判定關鍵字
 
@@ -163,8 +161,6 @@ sectors:
 - **`sector-reits`**：J-REIT、港股 REIT、美股 REIT、台股 REIT、S-REIT。關鍵字：REIT、投資法人、產業信託、不動產投資信託。
 - **`sector-real-estate`**：建商、不動產開發、包租代管、物業管理、不動產服務。
   關鍵字：不動産業、Real Estate Management & Development、建材營造業（建商）。
-
----
 
 ## 5. 共通框架（所有產業都要先過這一關）
 
@@ -222,8 +218,6 @@ sectors:
 - **安全邊際**（經驗值）：寬護城河 ≥ 20% 折價、窄 ≥ 30%、無 ≥ 40–50%。
 - **景氣循環股 PE 陷阱**：高峰 PE 最低、谷底 PE 最高（或無意義）。
 
----
-
 ## 6. 輸出規格
 
 ### 6.1 `AnalysisResult.md`（StockAnalysis §3.5）
@@ -242,20 +236,21 @@ sectors:
 ### 6.2 對話回覆（AGENTS.md 二、§7）
 
 - 加一段「產業檢核」：載入哪些 Skill 與依據、3–8 個產業 KPI、命中的紅旗、產業評價結論，並說明 `sector.md` 已建立／更新／未建立（無資料夾）。
-- 找不到數據時照 AGENTS.md 一、§4 寫明缺口與原因，**不可用訓練記憶補數字**。
-
----
+- 找不到數據時依 §1.1 寫明缺口與原因。
 
 ## 7. 維護
 
 - **不在 Skill 裡寫個股**：個股的產業只在 `sector.md`、結論只在 `AnalysisResult.md`。
 - **補充書籍或新知**：融入對應產業 Skill 的段落（護城河、KPI、附註、紅旗、評價、檢核清單），不按書的章節另開段落；
-  在該 Skill「參考來源」加一行「書名（作者，年份）｜補了哪些段落」。通用觀點融入本檔 §5 並在本檔「參考來源」加一行。
-- **分析時學到的產業陷阱** → 寫進該產業 Skill 末尾「經驗補充」（寫成不看公司名也能懂的通則）。
-- **新增產業 Skill** → 更新本檔 §4、`scripts/sector_md.py` 不需改（自動讀資料夾）、`AGENTS.md` 二、§7、`README.md`、`index.md`。
-- **兩份同步**：`.claude/skills/` 與 `.agents/skills/` 必須完全相同；改完 `diff -r` 確認。
-
----
+  再在該 Skill「參考來源」加一行「書名（作者，年份）｜補了哪些段落」。通用觀點融入本檔 §5，並在本檔「參考來源」加一行。
+- **分析時學到的產業陷阱**：寫進該產業 Skill 末尾「經驗補充」，一條一行，格式 `- yyyy-MM-dd｜學到什麼`，寫成不看公司名也能懂的通則。
+- **新增產業 Skill**：更新本檔 §4、`AGENTS.md` 二、§7、`README.md`、`index.md`；`scripts/sector_md.py` 不用改（自動讀資料夾名）。
+- **`sector-*` 檔案結構**（18 個共用，讀完一個就會讀其他的）：
+  - 開頭一行「用法」：由本 Skill 載入，先過 §5、輸出依 §6；必要時加一行「相關」。
+  - §1～§7 固定：產業本質 → 護城河 → 必看 KPI（子產業分組用 `### 3.x`）→ 財報三表重點科目 → 附註必讀 → 紅旗 → 評價方法。
+  - §8 起（號碼依各檔，不改號）：市場別注意（台灣 → 日本 → 中國／香港 → 美國）、對接 StockAnalysis、檢核清單；金融業另有「必備數據的寫法」。
+  - 結尾：「參考來源」「經驗補充」（無編號）。本檔 §5、§6、§7 的通用規則不在各 `sector-*` 重抄。
+- **兩份同步**：`.claude/skills/` 與 `.agents/skills/` 必須完全相同。改完跑 `python3 .claude/skills/collectStk/scripts/selfcheck.py --fix` 同步，再用 `diff -rq .claude/skills .agents/skills` 確認沒有輸出。
 
 ## 參考來源
 

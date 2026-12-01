@@ -5,7 +5,7 @@ description: 科技硬體產業分析 Skill — 電腦與伺服器、網通、�
 
 # sector-hardware — 科技硬體
 
-> **用法**：由 `sector-router` 判定產業後載入（StockAnalysis 與對話中的個股分析都要；判定結果記在公司資料夾 `sector.md`），先過 router §5 共通框架，再讀本檔；輸出規格見 router §6。
+> **用法**：由 `sector-router` 判定產業後載入。先過 router §5 共通框架，再用本檔做加碼檢查；輸出依 router §6。
 > **相關**：半導體載入 `sector-semiconductors`。
 
 ---
@@ -99,11 +99,10 @@ description: 科技硬體產業分析 Skill — 電腦與伺服器、網通、�
 
 ## 參考來源
 
-> 書籍觀點只作參考，已融入上面各段，不按書的章節編排。新增書籍時：把重點融入對應段落（KPI、附註、紅旗、評價…），
-> 再在下面加一行「書名（作者，年份）｜補了哪些段落」。
+> 書籍觀點只作參考，已融入上面各段；新增書籍的方式見 `sector-router` §7。
 
 - 《股市真規則》（The Five Rules for Successful Stock Investing，Pat Dorsey，2004）｜產業本質、護城河、紅旗、檢核清單
 
 ## 經驗補充
 
-- （新增格式：yyyy-MM-dd｜學到什麼；寫成不看公司名也能懂的產業通則）
+- （尚無；格式 `- yyyy-MM-dd｜學到什麼`，寫成不看公司名也能懂的產業通則，見 `sector-router` §7）
