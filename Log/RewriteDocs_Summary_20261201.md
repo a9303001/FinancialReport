@@ -101,6 +101,12 @@
 9. jp_state 資料已過期（`state_tools.py check` 不通過），建議跑一次 `jp /collectState`。
 10. 有幾個日期類事實沒查證，照原文保留：TW-ICS／IFRS 17 在 2026 年上路、CBAM 2026 年開始收費。
 
+## 8. 使用者決定（2026-12-01 追加）
+
+1. 股數變化 ≤ 10%：依 `AGENTS.md` 二 §5 整段省略，不寫 1～2 行。已改 `StockAnalysis` 第 9 段與行數預算；`sector-software` 的 SBC 一行也改成只在 > 10% 時拆出。
+2. 港股 REIT 完整版每檔上限改為 20 行（日股維持 15 行）：`state_analysis_tools.py` 新增 `REIT_MAX_CC = {"hk": {"完整版": 20}}`，`check` 依 `--cc` 套用；同步改 `SKILL.md` §5.5 與 `references/hk.md`。
+3. 4 個下載 Skill 都寫「本次無新經驗」與「被 collectStk 呼叫時由 collectStk 統一 push」：edinet、edgar、hkexnews 的「提交」步驟補上後者（mops 原本就有）。
+
 ---
 
 # 附錄：各組逐檔明細

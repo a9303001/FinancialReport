@@ -18,7 +18,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 5. **驗證**：`H verify --code {5碼代號} --prune-zh`。❌ 的檔：CID 亂碼 → 刪 PDF，加 `--lang zh` 重抓；「應是英文卻是中文」→ 查 FILE_LINK；公司名對不上 → 刪掉後重查 `list`。`--prune-zh` 只刪「英文版已驗證通過」那一期的中文檔。
 6. **回報**：讀執行報告，寫明期別、語言、文件編號、刊發日、略過／下載／補抓英文版／刪除的中文檔、缺口與推測原因（未刊發、新上市等）。
 7. **§9 經驗回寫與自我修正**：每次都做。
-8. **提交**：`git add -A` 公司資料夾（含被刪的中文檔）、`Log/hkexnews_*`、（有修正或 learn 時）skill 檔與 `.agents` 鏡像 → commit → push。
+8. **提交**：`git add -A` 公司資料夾（含被刪的中文檔）、`Log/hkexnews_*`、（有修正或 learn 時）skill 檔與 `.agents` 鏡像 → commit → push（被 collectStk 呼叫時由 collectStk 統一 push）。
 
 ### 1.1 不可違反規則
 
