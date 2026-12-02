@@ -1,48 +1,81 @@
 /goal
 
-# Routines — StockAnalysis 每日輪替執行排程
+# Routines — StockAnalysis 每日輪替深度分析
 
-> **目的**：依「今天是幾號」（台北時間）從下方每日輪替表取出當日的公司，逐間執行「深度分析 → 驗收 → 交付」。
-> **唯一輸出檔**：`<COMPANY_FOLDER>/AnalysisResult.md`。Claude、Gemini 或任何執行者共用同一份，不依模型分檔，也不接受其他檔名；SKILL.md 的 `<OUTPUT_FILENAME>` 用預設值 `AnalysisResult.md`。
-> **執行模式**：全自動，中途不停下來問使用者；遇錯記錄後繼續，走完 Step 0 → Step 5。Step 1 沒有命中任何公司就直接結束。
-> 下文的「SKILL.md」都指 `StockAnalysis` Skill。
+> **做什麼**：依台北時間「今天是幾號」，從 §7 每日輪替表取出當日的公司（可能多間），逐間執行 `StockAnalysis` Skill，整份重寫 `<公司資料夾>/AnalysisResult.md`，驗收通過後 commit + push。
+> **成品給誰看**：要下買賣決定的投資人。報告必須**越重要越上面**、**一看就懂**（§3）：只看第 1 段（30 秒）就知道要不要動作，看完第 1–3 段（約 3 分鐘）就能做決定。
+> **執行模式**：全自動，中途不停下來問使用者；遇錯記錄後繼續，走完 Step 0 → Step 5。今天沒有對應公司就直接結束。
+> **分工**：本檔管「今天做誰、怎麼驗收、怎麼交付」；版面與分析細節以 `.claude/skills/StockAnalysis/SKILL.md`（下稱 SKILL）為準，本檔只摘要並標出章節。
 
 ---
 
-## 不可違反規則
+## 1. 不可違反規則
 
 1. **單輪單日**：每次啟動只做今天這一個執行日期的所有公司（同一日期可能有多間，全部做完才收工），因為跨日會讓輪替進度混亂。
-2. **零阻塞**：遇到任何錯誤（逾時、被擋、API 額度用盡）就記錄後繼續，不停下等人；停下等於整輪失敗。
-3. **語言**：輸出用繁體中文；`AnalysisResult.md` 內的專有名詞依 SKILL.md §6.2 直接寫英文（如 `EPS`、`FCF`），不做中英對照。對話回覆仍依 `AGENTS.md`「四、回應語言規則」。
-4. **不編造**：所有財務數據都必須有來源佐證，不可用訓練資料補數字；捏造等於任務失敗。
-5. **本機優先**：財報與輿情直接讀 `<REPO_ROOT>/<COMPANY_FOLDER>/`，不重複從線上倉庫下載。`<REPO_ROOT>` 是 FinancialReport repo 根目錄（Windows 本機通常是 `d:\FinancialReport`）。
-6. **整份重寫**：交付前必須對輸出檔執行 SKILL.md §8 Final Rewrite，且第一行是**真實系統時間戳**；新舊內容堆疊的流水帳等於任務失敗。
-7. **1000 行上限**：`AnalysisResult.md` 全檔不得超過 1000 行；超過就依 SKILL.md §8.3 刪掉沒有投資價值的行，並用 `awk 'END{print NR}'` 實測。超標交付等於任務失敗。
+2. **零阻塞**：遇到任何錯誤（逾時、被擋、API 額度用盡）就記錄後繼續；停下等人等於整輪失敗。
+3. **不編造**：所有財務數據都必須有來源；查不到寫「查無＋原因」，不可用訓練記憶補數字、日期或連結。
+4. **越重要越上面**：`AnalysisResult.md` 依 SKILL §4 的固定段落順序寫；對投資決策影響越大、越新的資訊放越前面（§3.1）。
+5. **一看就懂**：第 1–3 段（決策區）用白話、每行 ≤ 120 字元、先結論後數字（SKILL §6.5）。
+6. **整份重寫**：每輪依 SKILL §8 重寫全檔，第一行是**真實系統時間戳**；新舊內容堆疊的流水帳等於任務失敗。
+7. **實測驗收**：`check_result.py` 必須 `0 FAIL`（含全檔 ≤ 1000 行），不可目測或估算（Step 4）。
+8. **語言**：輸出用繁體中文；`AnalysisResult.md` 內的專有名詞依 SKILL §6.2 直接寫英文（`EPS`、`FCF`），不做中英對照。對話回覆依 `AGENTS.md`「四、回應語言規則」。
+9. **本機優先**：財報與輿情直接讀 `<REPO_ROOT>/<公司資料夾>/`，不重複從線上倉庫下載。`<REPO_ROOT>` 是 FinancialReport repo 根目錄（Windows 本機通常是 `d:\FinancialReport`）。
 
 ---
 
-## 全域參數（Global Parameters）
+## 2. 全域參數
 
-- `SKILL_PATH`：`.claude/skills/StockAnalysis/SKILL.md`（內容同 `.agents/skills/StockAnalysis/SKILL.md`）
-- `ROTATION_TABLE`：本檔「## 每日輪替表」，提供每間公司的 `MARKET`、`EXTRA_ANALYSIS`。追蹤哪些公司、公司資料夾名稱與執行日期，以 `Routines_collectStk.md` 為唯一真實依據；兩表的「執行日期 × COMPANY_FOLDER」必須一致、順序相同。
-- `TIMEZONE`：`Asia/Taipei (UTC+8)`，取日期與時間戳一律用這個時區。
+- `SKILL_PATH`：`.claude/skills/StockAnalysis/SKILL.md`（內容同 `.agents/skills/StockAnalysis/SKILL.md`）。
+- `CHECKER`：`python3 .claude/skills/StockAnalysis/scripts/check_result.py`（Windows 用 `python`）。
+- `OUTPUT`：`<公司資料夾>/AnalysisResult.md`。Claude、Gemini 或任何執行者共用這一份，不依模型分檔、不加日期後綴。
+- `ROTATION_TABLE`：本檔 §7，提供每間公司的 `COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`。
+  追蹤哪些公司、公司資料夾名稱與執行日期，以 `Routines_collectStk.md` 為唯一真實依據；兩表的「執行日期 × 公司資料夾」必須一致、順序相同。
+- `TIMEZONE`：`Asia/Taipei (UTC+8)`；取日期與時間戳一律用這個時區，因為雲端容器預設 UTC，會差一天、跑錯公司。
 
 ---
 
-## 執行流程（Execution Flow）
+## 3. 成品標準：AnalysisResult.md 要長什麼樣
+
+### 3.1 閱讀順序（越重要越上面；段落標題照抄 SKILL §4）
+
+- **第 1 段 投資結論（30 秒）**：該怎麼做（買進／分批買進／續抱／觀望／減碼／避開＋信心度）、公司靠什麼賺錢、現在貴不貴、
+  合理價區間（悲觀／基準／樂觀，有公式的推估）、最大利多、最大風險、下一個關鍵日期、還沒買／已持有的人各怎麼做、跟上次比。
+- **第 2 段 本輪新事與你問的問題**：本輪最重要的 3 件新事；`EXTRA_ANALYSIS` 每題一句話答案（使用者自己問的題目，必須在第一屏看到）。
+- **第 3 段 利多與風險速覽**：3–5 個利多、3–5 個風險，每則都有每股影響。
+- **第 4–5 段**：關鍵數字（先貴不貴 → 賺多少 → 成長 → 體質 → 真現金）、多空詳細。
+- **第 6–11 段**：深入分析（你問的問題詳解 → 七大支柱 → 產業檢核 → REIT 配息品質）、公式還原、財報搜尋狀態、
+  股數變化、輿情、變更摘要與資料缺口。股數口徑、變更摘要、搜尋過程這類「查核用」資訊一律放後段，不佔第一屏。
+
+### 3.2 一看就懂（決策區硬規則，細節見 SKILL §6.5）
+
+1. 每行 ≤ 120 字元；條目標題是一句白話結論，數字放下一行。
+2. 一行最多 2 組金額、3 個百分比；每個數字附比較對象（去年、自己 5 年中位數或同業）。
+3. 只用常見指標縮寫（EPS、PE、PB、ROE、FCF、DPS、DPU）；法案、制度、公司自創縮寫改寫白話名。
+4. 時間寫具體日期；不寫「持續觀察」「審慎樂觀」「有待觀察」「值得關注」。
+5. 推估一律標「推估」＋一個假設；股價漲跌本身不算利多利空。
+
+### 3.3 自我測試（交付前用「沒讀過這家公司的人」的角度做一次）
+
+- **30 秒測試**：只讀第 1 段，能說出「要不要買、現在貴不貴、最怕什麼、下一個看哪一天」。
+- **3 分鐘測試**：讀完第 1–3 段，能說出「它靠什麼賺錢、這次發生什麼、我問的每一題答案、最重要的利多與風險」。
+- **位置測試**：最會改變買賣決定的前 10 則資訊都在第 1–3 段。
+
+---
+
+## 4. 執行流程
 
 ```
 Step 0  取今日日期（UTC+8）＋同步 master
 Step 1  讀輪替表 → 鎖定今日公司（可能多間）
-Step 2  無對應公司 → 結束；有 → 前置盤點
+Step 2  無對應公司 → 結束；有 → 每間做前置盤點
 Step 3  逐間執行 StockAnalysis Skill（深度分析 → Final Rewrite）
-Step 4  驗收（不過 → 就地修正後重跑本步）
-Step 5  交付：commit & push，輸出精簡摘要＋在對話中回覆分析重點
+Step 4  逐間驗收（不過 → 就地修正後重跑本步）
+Step 5  逐間 commit & push → 全部做完後回覆摘要
 ```
 
 ### Step 0 — 取日期與同步
 
-1. 實際執行指令取得今天的「日」（1～31），不可憑印象；一定要用台北時間，因為雲端容器預設 UTC，會跑錯公司。
+1. 實際執行指令取得台北時間的今天日期，不可憑印象：
    ```bash
    TZ=Asia/Taipei date "+%Y/%m/%d %H:%M:%S"      # Linux / macOS
    ```
@@ -50,97 +83,103 @@ Step 5  交付：commit & push，輸出精簡摘要＋在對話中回覆分析�
    [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId((Get-Date),'Taipei Standard Time').ToString('yyyy/MM/dd HH:mm:ss')   # Windows PowerShell
    ```
 2. 同步最新資料：`git fetch origin master && git merge --no-edit FETCH_HEAD`（雲端 feature 分支也能拿到 `master` 最新內容；本機在 `master` 上直接 `git pull` 也可以）。
-   - 有未提交變更 → 先 `git stash`，同步後 `git stash pop`。
-   - 網路失敗 → 重試最多 3 次（間隔 2s／4s／8s）；仍失敗就記錄後繼續。
+   - 如果有未提交變更 → 先 `git stash`，同步後 `git stash pop`。
+   - 如果網路失敗 → 重試最多 3 次（間隔 2／4／8 秒）；仍失敗就記錄後用本機資料繼續。
 
 ### Step 1 — 鎖定今日公司
 
-- 對照「## 每日輪替表」的 `執行日期`，取出所有符合今日的條目（同一日期可能有多間公司，必須全部做完）。
-- 輪替表只涵蓋 1～30 日；31 日沒有對應公司。
+- 取「日」（1～31），在 §7 找標題為「執行日期 {日}」的小節，取出底下**所有**公司（例如 1 日、14 日各有 2 間）。
+- 31 日沒有對應公司 → 直接結束。
 
-### Step 2 — 判斷與前置盤點（Pre-flight）
+### Step 2 — 前置盤點（每間公司各做一次；缺東西也不停下）
 
-- **沒有對應公司** → 直接結束（不寫檔、不 commit）。
-- **有對應公司** → 每間做一次快速盤點；缺東西也不停下：
-  1. **公司資料夾存在嗎**：列出 `<REPO_ROOT>/<COMPANY_FOLDER>/`。不存在 → 建立空資料夾，記下「本機無資料，全靠 deep research」。
-  2. **年報／季報齊全嗎**：依 `index.md` §3 檔名規則找（新制 `*_AnnualReport_*.md`、`*_Quarter_*.md`；舊制 `*_annual_*`、`*_interim_*`、`*年年報*`、台股 `*F04*`／`*_AI1*`、美股 `*10K*`／`*10Q*` 等）。缺 → 照樣分析，並在輸出檔附錄寫明缺哪一期與可能原因。
-  3. **輿情檔存在嗎**：找 `{yyyy}_PublicOpinion.md`、`{yyyyMM}_輿情新聞.md`。缺 → 改用 web search 補足並記錄。
-  4. **上一版報告存在嗎**：找 `AnalysisResult.md`。不存在 → 視為首輪，全新產出。
+1. **公司資料夾存在嗎**：列出 `<REPO_ROOT>/<公司資料夾>/`。如果不存在 → 建立空資料夾，記下「本機無資料，全靠 deep research」。
+2. **年報／季報齊全嗎**：依 `index.md` §3 檔名規則找（新制 `*_AnnualReport_*.md`、`*_Quarter_*.md`；舊制 `*_annual_*`、`*_interim_*`、`*年年報*`、台股 `*F04*`／`*_AI1*`、美股 `*10K*`／`*10Q*` 等）。缺 → 照樣分析，並在第 8、11 段寫明缺哪一期與可能原因。
+3. **輿情檔存在嗎**：找 `{yyyy}_PublicOpinion.md`、`{yyyyMM}_輿情新聞.md`。缺 → 改用 web search 補足並記錄。
+4. **上一版報告存在嗎**：找 `AnalysisResult.md`。不存在 → 視為首輪（第 1 段「跟上次比」寫 `首輪`）；存在 → 記下上一版的結論與合理價基準，供「跟上次比」使用。
+5. **數 `EXTRA_ANALYSIS` 題數** N（值為「無」時 N＝0），Step 4 驗收要用。
 
 ### Step 3 — 執行 StockAnalysis Skill
 
-從輪替表取出參數，**載入並執行 `StockAnalysis` Skill**（`SKILL_PATH`）。輸出直接覆寫 `<REPO_ROOT>/<COMPANY_FOLDER>/AnalysisResult.md`，不加日期後綴。
+載入並執行 `SKILL_PATH`，參數直接取自 §7（`COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`；值為「無」時留空），
+輸出覆寫 `OUTPUT`。全程重點與對應章節：
 
-- 參數對照（StockAnalysis 參數 ← 輪替表欄位）：
-  - `COMPANY_NAME` ← `COMPANY_NAME`（例：`02318 中國平安`）
-  - `MARKET` ← `MARKET`（例：`港股/中股`）
-  - `COMPANY_FOLDER` ← `COMPANY_FOLDER`（例：`02318中國平安`）
-  - `EXTRA_ANALYSIS` ← `EXTRA_ANALYSIS`；值為「無」時留空
-- **產業 Skill（必做）**：每間公司都依 SKILL.md §3.5 讀 `<COMPANY_FOLDER>/sector.md`（有就當線索）與 `sector-router`，依最新財報重新判定產業（可多個）並載入對應 `sector-*` Skill；交付前更新 `sector.md`、通過 `sector_md.py check`，和 `AnalysisResult.md` 一起 commit。
-- 全程核心要求（細節見 SKILL.md 對應章節）：
-  - 頭部優先，最重要且最新的放最前面（§4、§5.4）
-  - 七大基本面支柱全覆蓋＋近 5 年 FCF Margin／每股 FCF；REIT 另加配息品質（§3.1、§3.3、§3.4）
-  - 所有金額每股化，附每股化總覽（§5.1）
-  - 主要幣別正確，港股／中股用 HKD（§5.2）
-  - 同時套用 `AGENTS.md`「二、個股分析規則」，REIT 另加「三、REIT 分析規則」（§1）
-  - 寫給初級分析師看：說人話、術語寫英文、不做 Glossary（§6）
-  - 全檔零表格：含純數據在內一律 key-value 條列（§5.3）
-  - 交付前整份重寫（§8）；第一行是真實系統時間戳 `yyyy/MM/dd HH:mm:ss (UTC+8)`（§4.1）
-  - 全檔 ≤ 1000 行：超過先刪沒有投資價值的行，保護項目不可動（§8.3）
+- **產業 Skill（必做）**：依 SKILL §3.5 讀 `sector.md`（有就當線索）與 `sector-router`，依最新財報重新判定產業並載入 `sector-*` Skill；交付前更新 `sector.md` 並通過 `sector_md.py check`。
+- **分析內容**：七大基本面支柱＋近 5 年 FCF Margin／每股 FCF（§3.1、§3.3）；REIT 另加配息品質（§3.4）；同時套用 `AGENTS.md`「二、個股分析規則」，REIT 另加「三、REIT 分析規則」。
+- **每股化與幣別**：所有金額每股化（§5.1）；港股／中股以 HKD 為主要幣別，`EXTRA_ANALYSIS` 另有指定時從其指定（§5.2）。
+- **版面**：段落順序與第 1 段十一欄照 §4；決策區寫法照 §6.5；全檔零表格（§5.3）。
+- **`EXTRA_ANALYSIS`**：每題在第 2 段寫一句話答案、在 6.1 寫完整六欄推導；查不到也要寫「查無＋原因」。
+- **Final Rewrite**：依 §8 整份重寫；第 1–2 段最後寫（因為它們是全文的濃縮）；最後才蓋真實時間戳（§4.1）。
 
 ### Step 4 — 驗收（Definition of Done）
 
-逐項確認；任一項不過 → 就地修正後重跑 Step 4，全部通過才進 Step 5。
+1. **跑檢查器**（N＝Step 2 數到的題數）：
+   ```bash
+   python3 .claude/skills/StockAnalysis/scripts/check_result.py <公司資料夾> --extra N
+   python3 .claude/skills/sector-router/scripts/sector_md.py check <公司資料夾>
+   ```
+   預期：第一個印出 `結果：0 FAIL`、第二個結束碼 0。檢查器會實測第一行時間戳、段落標題與順序、第 1 段十一欄、
+   「你問的問題」題數、決策區每行 ≤ 120 字元與空話、表格殘留、全檔 ≤ 1000 行。有 FAIL → 依訊息修正後重跑；WARN 盡量處理。
+2. **人工確認**（檢查器看不到內容對錯）：
+   - [ ] 是整份重寫，不是局部補丁或新舊堆疊（SKILL §8）。
+   - [ ] 通過 SKILL §9 交付前總檢查（A 結構／B 版面／C 每股化與幣別／D 內容／E 汰除與行數）。
+   - [ ] 第 1 段的動作、便宜度、合理價區間、最大風險互相一致；合理價有公式且推導在第 7 段（SKILL §4.2.1）。
+   - [ ] 通過 §3.3 三個自我測試。
+   - [ ] `EXTRA_ANALYSIS` 每一題都有答案與數字（查不到寫原因），第 2 段與 6.1 的答案一致。
+3. 今日每間公司都做完（多公司的日期不可漏）。
 
-- [ ] `<COMPANY_FOLDER>/AnalysisResult.md` 已更新，**第一行**是本輪真實系統時間戳（`yyyy/MM/dd HH:mm:ss (UTC+8)`）
-- [ ] 已完成 SKILL.md §8 Final Rewrite（整份重寫，不是局部補丁或新舊堆疊）
-- [ ] 通過 SKILL.md §9 交付前總檢查（A 結構與時間／B 版面／C 每股化與幣別／D 內容／E 汰除與行數）
-- [ ] 通過 SKILL.md §5.4 頭部檢查三題
-- [ ] `EXTRA_ANALYSIS` 每一項都有對應段落與數字（查不到的寫明原因）
-- [ ] `awk 'END{print NR}' <COMPANY_FOLDER>/AnalysisResult.md` 實測 ≤ 1000 行（超過 → 依 SKILL.md §8.3.3 刪減後重測；上一版本來就超標的也必須降到 ≤ 1000）
-- [ ] 版面符合 SKILL.md §5.3：全檔零表格（搜過 `|` 與 `<table>` 都沒有殘留），數據與敘述都是 key-value 條列；歷年數據用序列式，同業比較與佔比用比較式
-- [ ] 今日每間公司都做完（多公司的日期不可漏）
-
-### Step 5 — 交付（Commit & Push）
+### Step 5 — 交付（每完成一間就 commit ＋ push）
 
 ```bash
-git add -A
-git commit -m "StockAnalysis: 執行日期 {今日} - {公司清單}"
+git add <公司資料夾>/
+git commit -m "StockAnalysis: 執行日期 {日} - {COMPANY_NAME}"
 ```
 
+- 只 add 該公司資料夾（`AnalysisResult.md`、`sector.md`、SKILL §7 修正過的同資料夾 md），不用 `git add -A`，避免把暫存檔或別的變更帶進去。
 - **推送分支**（全 repo 統一規則，與 `README.md`「Skills 與自動化排程」同文）：Claude Code 雲端或指定 feature 分支 → push 該分支並開 PR（`.github/workflows/auto-merge.yml` 會自動合併進 `master`）；本機直接執行 → push `master`。
-- push 被拒（non-fast-forward）→ `git pull --rebase` 後重推；網路失敗重試最多 4 次（間隔 2s／4s／8s／16s）。
-- （選配）寫執行日誌 `Log/StockAnalysis_Summary_{yyyyMMdd}.md`：本輪公司、成功／失敗、每間公司 `AnalysisResult.md` 的實測行數、資料缺口。
+- push 被拒（non-fast-forward）→ `git fetch origin <分支> && git merge --no-edit FETCH_HEAD` 後重推；網路失敗重試最多 4 次（間隔 2／4／8／16 秒）。不要 force push。
+- （選配）寫執行日誌 `Log/StockAnalysis_Summary_{yyyyMMdd}.md`：本輪公司、成功／失敗、檢查器結果與實測行數、資料缺口。
 
 ---
 
-## 錯誤處理（零阻塞）
+## 5. 錯誤處理（零阻塞）
 
 - **網路搜尋被擋或逾時** → 換來源或升級工具鏈（內建 → Firecrawl → Bright Data → Apify → Playwright）；全部失敗就誠實寫「查無」。
 - **MCP API 額度用盡** → 記錄後改用原生工具，繼續。
-- **本機沒有年報／季報** → 照樣分析，缺口寫進輸出檔附錄。
+- **本機沒有年報／季報** → 照樣分析，缺口寫進第 8、11 段。
+- **查不到 PE 歷史或 Forward EPS，算不出合理價** → 第 1 段寫「合理價區間（推估）：查無，原因⋯」，第 11 段列缺口，其他照做。
+- **檢查器 FAIL 修不完**（例如行數壓不下來）→ 依 SKILL §8.3.3 順序刪減；保護項目（§8.3.2）最後才動。
 - **某公司整段失敗** → 標 ❌ 並記錄原因，繼續下一間，不中斷整輪。
 - **git pull／push 失敗** → 依 Step 0／Step 5 的重試規則；仍失敗就記錄錯誤，在摘要標 ❌。
 
 ---
 
-## 最終對話回覆格式
+## 6. 最終對話回覆格式
 
-Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點：
+全部公司做完後，用下列格式回覆；每間公司的重點直接取自該公司報告的第 1 段，讓使用者不打開檔案也知道結論：
 
 ```
-✅ StockAnalysis — YYYY-MM-DD HH:MM
-- 本輪：執行日期 {N}（{公司名稱}）
-- 分析：✅ 成功（AnalysisResult.md，實測 {NNN} 行 ≤ 1000）
-- Git：✅ 已 push {分支}
-- 下一輪：執行日期 {N+1}（{下輪公司}）
+✅ StockAnalysis — YYYY-MM-DD HH:MM（UTC+8）
+- 本輪：執行日期 {日}（{公司清單}）
+- {COMPANY_NAME}：✅ AnalysisResult.md {NNN} 行｜check 0 FAIL｜產業 {主 Skill}（sector.md 新建／更新）
+  - 結論：{動作}（信心度：{高／中／低}）｜跟上次比：{＝ 沒變／從 X 變 Y}
+  - 價格：現價 {P}｜合理價 悲觀 {A}／基準 {B}／樂觀 {C}（推估）→ {便宜／合理偏低／合理偏高／偏貴}
+  - 最大風險：{一句話}（每股 {±X}，約 EPS 的 {±Y%}）
+  - 下一個關鍵日期：{yyyy-MM-dd} {看什麼}
+  - 資料缺口：{一句話；FCF 缺年}
+- Git：✅ 已 push {分支}（PR #{N}）
+- 下一輪：執行日期 {日+1}（{下輪公司}）
 ```
 
 ---
 
-## 每日輪替表 (Rotation Table)
+## 7. 每日輪替表（Rotation Table）
 
-- 執行日期: 1
+> 與 `Routines_collectStk.md` 的「執行日期 × 公司資料夾」一致、順序相同。增刪公司時先改那張表，再同步本表（見 `README.md`「新增一間公司」）。
+
+### 執行日期 1
+
+**02318中國平安**
 - `COMPANY_NAME`：02318 中國平安（中股: 601318 中國平安）
 - `MARKET`：港股/中股
 - `COMPANY_FOLDER`：02318中國平安
@@ -150,18 +189,16 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   3. 中國平安各獲利來源佔 EPS 的比重
   4. 如果財務數據單位是人民幣時，要轉成港幣
 
----
-
-- 執行日期: 1
+**2971ES-CON日本REIT**
 - `COMPANY_NAME`：2971 ES-CON日本REIT
 - `MARKET`：日股
 - `COMPANY_FOLDER`：2971ES-CON日本REIT
 - `EXTRA_ANALYSIS`：
   1. 物件都在哪裡？市中心嗎？
 
----
+### 執行日期 2
 
-- 執行日期: 2
+**00941中國移動**
 - `COMPANY_NAME`：00941 中國移動（中股: 600941 中國移動）
 - `MARKET`：港股/中股
 - `COMPANY_FOLDER`：00941中國移動
@@ -169,9 +206,9 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   1. 如果財務數據單位是人民幣時，要轉成港幣
   2. AI 算力佔營收多少%？EPS 多少？
 
----
+### 執行日期 3
 
-- 執行日期: 3
+**01426春泉Reit**
 - `COMPANY_NAME`：01426 春泉產業信託 REIT
 - `MARKET`：港股
 - `COMPANY_FOLDER`：01426春泉Reit
@@ -182,27 +219,27 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   4. 土地使用權到期後，到時續期要每股多少錢？有什麼風險？如果無法續期，每股可拿回多少錢？
   5. 預期何時 EPS 可以回正？
 
----
+### 執行日期 4
 
-- 執行日期: 4
+**9435光通訊**
 - `COMPANY_NAME`：9435 光通訊
 - `MARKET`：日股
 - `COMPANY_FOLDER`：9435光通訊
 - `EXTRA_ANALYSIS`：
   1. 新增/減少哪些投資標的
 
----
+### 執行日期 5
 
-- 執行日期: 5
+**3445RS**
 - `COMPANY_NAME`：3445 RS科技
 - `MARKET`：日股
 - `COMPANY_FOLDER`：3445RS
 - `EXTRA_ANALYSIS`：
-  1. 未來三年總產能規畫，總產能增加百分比（%），EPS 預估
+  1. 未來三年總產能規劃，總產能增加百分比（%），EPS 預估
 
----
+### 執行日期 6
 
-- 執行日期: 6
+**7203Toyota**
 - `COMPANY_NAME`：7203 Toyota（美股 ADR: TM）
 - `MARKET`：日股/美股
 - `COMPANY_FOLDER`：7203Toyota
@@ -212,9 +249,9 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   3. 每股日元化
   4. 未來 2 年 EPS 預估
 
----
+### 執行日期 7
 
-- 執行日期: 7
+**UHS**
 - `COMPANY_NAME`：UHS Universal Health Services
 - `MARKET`：美股
 - `COMPANY_FOLDER`：UHS
@@ -222,20 +259,20 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   1. 大而美法案（One Big Beautiful Bill Act）對 UHS 影響，EPS 會掉多少？
   2. 未來 3 年 EPS 預估
 
----
+### 執行日期 8
 
-- 執行日期: 8
+**2832台產**
 - `COMPANY_NAME`：2832 台產
 - `MARKET`：台股
 - `COMPANY_FOLDER`：2832台產
 - `EXTRA_ANALYSIS`：
-  1. 台北火車站前館前路都更完會貢獻多少eps
+  1. 台北火車站前館前路都更完會貢獻多少 EPS
   2. 承德路新總部進度
   3. 未來 3 年 EPS 預估
 
----
+### 執行日期 9
 
-- 執行日期: 9
+**8433弘帆**
 - `COMPANY_NAME`：8433 弘帆
 - `MARKET`：台股
 - `COMPANY_FOLDER`：8433弘帆
@@ -251,9 +288,9 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   9. 越南廠什麼時候蓋的？每股折舊多少？預估何時折舊結束？
   10. 越南廠獲利為每股多少？
 
----
+### 執行日期 10
 
-- 執行日期: 10
+**4417金洲**
 - `COMPANY_NAME`：4417 金洲
 - `MARKET`：台股
 - `COMPANY_FOLDER`：4417金洲
@@ -261,9 +298,9 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   1. 未來三年魚網訂單預估對 EPS 影響
   2. 挪威未來 3 年訂單展望對 EPS 影響
 
----
+### 執行日期 11
 
-- 執行日期: 11
+**2881富邦金**
 - `COMPANY_NAME`：2881 富邦金
 - `MARKET`：台股
 - `COMPANY_FOLDER`：2881富邦金
@@ -271,9 +308,9 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   1. 未來 2 年 EPS 預估
   2. 最新累積 EPS
 
----
+### 執行日期 12
 
-- 執行日期: 12
+**2249湧盛**
 - `COMPANY_NAME`：2249 湧盛
 - `MARKET`：台股
 - `COMPANY_FOLDER`：2249湧盛
@@ -283,9 +320,9 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   3. 未來三年 EPS 預估
   4. 未來電動車時代對其 EPS 影響？
 
----
+### 執行日期 13
 
-- 執行日期: 13
+**2245詠勝昌**
 - `COMPANY_NAME`：2245 詠勝昌
 - `MARKET`：台股
 - `COMPANY_FOLDER`：2245詠勝昌
@@ -293,9 +330,9 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   1. 上市櫃進度
   2. 未來電動車時代對其 EPS 影響？
 
----
+### 執行日期 14
 
-- 執行日期: 14
+**6121新普**
 - `COMPANY_NAME`：6121 新普
 - `MARKET`：台股
 - `COMPANY_FOLDER`：6121新普
@@ -304,17 +341,15 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   2. 未來三年世界筆電預估銷售量
   3. AES-KY 佔 EPS 比重？
 
----
-
-- 執行日期: 14
+**AES-KY**
 - `COMPANY_NAME`：6781 AES-KY
 - `MARKET`：台股
 - `COMPANY_FOLDER`：AES-KY
 - `EXTRA_ANALYSIS`：無
 
----
+### 執行日期 15
 
-- 執行日期: 15
+**87001匯賢Reit**
 - `COMPANY_NAME`：87001 匯賢產業信託 REIT
 - `MARKET`：港股
 - `COMPANY_FOLDER`：87001匯賢Reit
@@ -329,9 +364,9 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   8. 土地使用權到期後，到時續期要每股多少錢？有什麼風險？如果無法續期，每股可拿回多少錢？
   9. 預期何時 EPS 可以回正？
 
----
+### 執行日期 16
 
-- 執行日期: 16
+**3451東誠REIT**
 - `COMPANY_NAME`：3451 東誠REIT
 - `MARKET`：日股
 - `COMPANY_FOLDER`：3451東誠REIT
@@ -340,9 +375,9 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   2. 配息佔EPS比重
   3. 風險
 
----
+### 執行日期 17
 
-- 執行日期: 17
+**1521大億**
 - `COMPANY_NAME`：1521 大億
 - `MARKET`：台股
 - `COMPANY_FOLDER`：1521大億
@@ -357,17 +392,17 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   8. 以後會被小糸製作所併購嗎？
   9. Stellantis（北美）車燈都跟誰買？為什麼會跟大億買？各佔比重
 
----
+### 執行日期 18
 
-- 執行日期: 18
+**CF**
 - `COMPANY_NAME`：CF
 - `MARKET`：美股
 - `COMPANY_FOLDER`：CF
 - `EXTRA_ANALYSIS`：無
 
----
+### 執行日期 19
 
-- 執行日期: 19
+**EVTC**
 - `COMPANY_NAME`：EVTC Evertec
 - `MARKET`：美股
 - `COMPANY_FOLDER`：EVTC
@@ -375,9 +410,9 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   1. 收購 Sinqia 與 Dimensa 帶來的 D&A 攤銷、債務與整合成本對 GAAP EPS 的衝擊
   2. 主要客戶 Popular 續約折扣與 2026 年資安集體訴訟事件對 GAAP EPS 的影響
 
----
+### 執行日期 20
 
-- 執行日期: 20
+**4979OAT**
 - `COMPANY_NAME`：4979 OAT
 - `MARKET`：日股
 - `COMPANY_FOLDER`：4979OAT
@@ -393,29 +428,29 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   9. 有什麼投資風險嗎？
   10. 輿情對 4979 OAT 產品的評價，優缺點
 
----
+### 執行日期 21
 
-- 執行日期: 21
+**2989東海道REIT**
 - `COMPANY_NAME`：2989 東海道REIT
 - `MARKET`：日股
 - `COMPANY_FOLDER`：2989東海道REIT
 - `EXTRA_ANALYSIS`：
   1. 物件都在哪裡
 
----
+### 執行日期 22
 
-- 執行日期: 22
+**03606福耀玻璃**
 - `COMPANY_NAME`：03606 福耀玻璃（中股: 600660 福耀玻璃）
 - `MARKET`：港股/中股
 - `COMPANY_FOLDER`：03606福耀玻璃
 - `EXTRA_ANALYSIS`：
-  1. 未來 5 年產能規畫，對 EPS 影響
+  1. 未來 5 年產能規劃，對 EPS 影響
   2. AI 自駕車對玻璃需求影響？對 EPS 影響？
   3. 每股化，港幣
 
----
+### 執行日期 23
 
-- 執行日期: 23
+**01816中廣核電力**
 - `COMPANY_NAME`：01816 中廣核電力（中股: 003816 中廣核電力）
 - `MARKET`：港股/中股
 - `COMPANY_FOLDER`：01816中廣核電力
@@ -425,54 +460,54 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   3. 未來 10 年每股配息預估
   4. 每股化，港幣
 
----
+### 執行日期 24
 
-- 執行日期: 24
+**3492MIRARTH**
 - `COMPANY_NAME`：3492 MIRARTH不動產投資法人
 - `MARKET`：日股
 - `COMPANY_FOLDER`：3492MIRARTH
 - `EXTRA_ANALYSIS`：
   1. 物件都在哪裡
 
----
+### 執行日期 25
 
-- 執行日期: 25
+**6279胡連**
 - `COMPANY_NAME`：6279 胡連
 - `MARKET`：台股
 - `COMPANY_FOLDER`：6279胡連
 - `EXTRA_ANALYSIS`：無
 
----
+### 執行日期 26
 
-- 執行日期: 26
+**1264德麥**
 - `COMPANY_NAME`：1264 德麥
 - `MARKET`：台股
 - `COMPANY_FOLDER`：1264德麥
 - `EXTRA_ANALYSIS`：無
 
----
+### 執行日期 27
 
-- 執行日期: 27
+**3455醫療保健投資法人**
 - `COMPANY_NAME`：3455 醫療保健投資法人
 - `MARKET`：日股
 - `COMPANY_FOLDER`：3455醫療保健投資法人
 - `EXTRA_ANALYSIS`：
-  1. REIT 配息品質與「REIT分析規則」必備數據（依 SKILL.md §3.4）
+  1. REIT 配息品質與「REIT分析規則」必備數據（依 SKILL §3.4）
 
----
+### 執行日期 28
 
-- 執行日期: 28
+**01044恒安國際**
 - `COMPANY_NAME`：01044 恒安國際（美股 ADR: HEGIY）
 - `MARKET`：港股
 - `COMPANY_FOLDER`：01044恒安國際
 - `EXTRA_ANALYSIS`：
-  1. 七度空间：卫生巾評價，有什麼缺評嗎？
-  2. 心相印：生活用纸評價，有什麼缺評嗎？
-  3. 安儿乐/Q·MO：婴儿纸尿裤品評價，有什麼缺評嗎？
+  1. 七度空间：卫生巾評價，有什麼負評（缺點）嗎？
+  2. 心相印：生活用纸評價，有什麼負評（缺點）嗎？
+  3. 安儿乐/Q·MO：婴儿纸尿裤品評價，有什麼負評（缺點）嗎？
 
----
+### 執行日期 29
 
-- 執行日期: 29
+**00883中國海洋石油**
 - `COMPANY_NAME`：00883 中國海洋石油（中股: 600938 中國海洋石油）
 - `MARKET`：港股/中股
 - `COMPANY_FOLDER`：00883中國海洋石油
@@ -484,9 +519,9 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   5. 未來三年 EPS 預估
   6. 與 00857 中石油、00386 中石化兩家公司比較投資價值
 
----
+### 執行日期 30
 
-- 執行日期: 30
+**02633雅各臣科研製藥**
 - `COMPANY_NAME`：02633 雅各臣科研製藥
 - `MARKET`：港股
 - `COMPANY_FOLDER`：02633雅各臣科研製藥
@@ -497,4 +532,6 @@ Step 0～5 完成後，先輸出精簡摘要，再附上本輪分析報告重點
   4. 香港有健保嗎？是怎麼跟雅各臣科研製藥買藥？為什麼只跟他買？
   5. 滿貫集團（Tycoon Group，03390）與 YNBY（00030）投資衝擊，對 EPS 和淨值影響
 
----
+### 執行日期 31
+
+不執行（無對應公司）。
