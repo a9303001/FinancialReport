@@ -1,6 +1,6 @@
 ---
 company_folder: 2971ES-CON日本REIT
-updated: 2026-12-01
+updated: 2026-12-02
 basis_period: 第19期（2026年7月期）有価証券報告書＋決算短信＋決算説明資料；2026-11-18 資産入替公告
 special: [reit]
 sectors:

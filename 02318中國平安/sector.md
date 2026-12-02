@@ -1,6 +1,6 @@
 ---
 company_folder: 02318中國平安
-updated: 2026-12-01
+updated: 2026-12-02
 basis_period: FY2025 年報＋2026 9M（3Q2026）業績公告
 special: [financial-holding]
 sectors:
