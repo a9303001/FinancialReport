@@ -36,13 +36,13 @@
 ## §5.6 雪球
 
 1. 先用 Bright Data `web_fetch`（舊名 `scrape_as_markdown`）抓 `https://xueqiu.com/S/{代號}`（可跳過內建工具）。單篇長文 `xueqiu.com/{用戶id}/{貼文id}` 也用 Bright Data（`text` 格式），第一次常回空白，重試 1 次即可取得全文與「发布于」時間 [2026-12]。2026-11 對 `S/SZ003816`、`S/01044` 個股頁皆 45 秒逾時，連續失敗時可直接跳第 2 步。
-2. Bright Data 失敗或回 `bad_endpoint`（KYC）→ `firecrawl_scrape` 搭 `proxy: stealth`、`formats: ["markdown"]`、`waitFor: 5000`，可取個股頁討論流（作者、相對時間「N小时前」或 `MM-DD HH:MM`、單篇網址與摘要）。2026-11 曾用 `formats: ["query"]` directQuote 成功，但 2026-11-30 該格式回空，改用 markdown [2026-12]。Apify 只拿到 WAF 外殼、Playwright 回 567，兩者不必再試。
+2. Bright Data 失敗或回 `bad_endpoint`（KYC）→ `firecrawl_scrape` 搭 `proxy: stealth`、`formats: ["markdown"]`、`waitFor: 5000`（**必帶**：2026-12 實測不帶時只回行情頁框、沒有討論流），可取個股頁討論流（作者、相對時間「N小时前」或 `MM-DD HH:MM`、單篇網址與摘要）。2026-11 曾用 `formats: ["query"]` directQuote 成功，但 2026-11-30 該格式回空，改用 markdown [2026-12]。Apify 只拿到 WAF 外殼、Playwright 回 567，兩者不必再試。
 3. Bright Data 與 Firecrawl 都不可用（預檢停用或失敗）→ 直接用 Exa `web_search_exa`（query 寫「雪球 {公司名} {代號} 讨论 {年月}」）[2026-11]：
    - 會回傳雪球單篇頁的索引全文，含「发布于 YYYY-MM-DD HH:MM」、回覆數與部分留言（Exa `Published` 欄位標 `Z` 但實為北京時間，以「发布于」為準）。
    - 也常回傳個股的 `/S/{代號}/hots?page=N` 與 `/S/{代號}/time?page=1` 索引頁，列出最近十幾則討論的作者、`MM-DD HH:MM` 與摘要，可用來確認「最新一則是哪天」；索引可能落後數天，查不到新貼文時寫「索引內無新貼文，不能排除漏抓」。
    - 依 §3.6 標註為索引；逐則確認是否屬該公司（留言頁常是其他個股的討論串）。
 4. 雙重上市公司的 A 股頁（`SH601318`）與 H 股頁（`02318`）互為備援。
-5. **時間要校準**：討論流顯示相對時間，且 Firecrawl 渲染時區是 `America/New_York`；一律以單篇頁的「发布于 YYYY-MM-DD HH:MM」（北京時間）為準。
+5. **時間要校準**：討論流顯示相對時間，且 Firecrawl 渲染時區是 `America/New_York`：美東夏令（3 月第 2 個週日～11 月第 1 個週日）＋12 小時、冬令＋13 小時 = 北京時間（2026-12 實測：討論流 `11-02 22:34` = 单篇「发布于 2026-11-03 11:34」）；一律以單篇頁的「发布于 YYYY-MM-DD HH:MM」（北京時間）為準 [2026-12]。
 6. 只抓討論，不從雪球抓財報。
 
 ## §7.3-HK 港股財報來源
