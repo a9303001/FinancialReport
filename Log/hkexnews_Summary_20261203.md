@@ -1,0 +1,15 @@
+# HKEXnews 執行報告 2026-12-03
+
+## 20:02:24 — 01426 春泉產業信託 / SPRING REIT
+
+- 指令：`hkexnews.py download --code 01426`
+- 掃描：近 1000 天；決算月 12 月（標題日期）；請求 2 次、重試 0 次；6 秒
+- 輸出資料夾：`01426春泉Reit`
+- 文件：
+  - 2026-04-22 `2026042200516` 年報（英文）期末 2025-12-31 「2025 Annual Report」 → `01426_AnnualReport_2025.pdf`：skipped（已存在 2026042200516.md（英文））｜https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0422/2026042200516.pdf
+  - 2025-04-22 `2025042201223` 年報（英文）期末 2024-12-31 「2024 Annual Report」 → `01426_AnnualReport_2024.pdf`：skipped（已存在 2025042201223.md（英文））｜https://www1.hkexnews.hk/listedco/listconews/sehk/2025/0422/2025042201223.pdf
+  - 2026-08-28 `2026082800565` 中期報告（英文）期末 2026-06-30 「2026 Interim Report」 → `01426_Quarter_2026H1.pdf`：skipped（已存在 01426_InterimReport_2026.md（英文））｜https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0828/2026082800565.pdf
+- 缺口與原因：
+  - 沒有比 01426_Quarter_2026H1（期末 2026-06-30）更新的業績公告
+- 下一步：無新 PDF，免轉檔
+
