@@ -102,7 +102,7 @@ FinancialReport/
 - **檔名規則**：看 [`index.md` §3](index.md#s3)。先讀 `AnalysisResult.md` 與 `sector.md`，再讀 `*_PublicOpinion.md`，最後才讀年報、季報全文。
 - **取檔順序**（本機 → GitHub MCP → Contents API → raw → 網頁）：見 [`index.md`](index.md) §2；API 回 `403` 就改用 raw 網址。
 - **檢索與分析流程**（找公司資料夾 → 讀分析檔 → 讀年報季報 → 讀輿情 → deep research → 判定產業並載入 `sector-*` Skill → 產出分析 → 回報資料狀態）：見 [`index.md`](index.md) §5。
-- **分析必備項目與公式**：見 [`AGENTS.md`](AGENTS.md)「二、個股分析規則」（§3 必備數據、§3.1～§3.3 公式、§4 年報季報、§5 股數變化、§6 輿情平台、§7 產業 Skill）與「三、REIT 分析規則」；摘要在 [`index.md`](index.md) §7。`StockAnalysis` Skill 另在 `AnalysisResult.md` 加列近五年營業利益率中位數、近 5 年逐年 FCF Margin 與每股 FCF。
+- **分析必備項目與公式**：見 [`AGENTS.md`](AGENTS.md)「二、個股分析規則」（§3 必備數據、§3.1～§3.3 公式、§4 年報季報、§5 股數變化、§6 輿情平台、§7 產業 Skill）與「三、REIT 分析規則」；摘要在 [`index.md`](index.md) §7。`StockAnalysis` Skill 另在 `AnalysisResult.md` 加列近五年營業利益率中位數、近 5 年逐年 FCF Margin 與每股 FCF、5 年每股 FCF 中位數。
 - **共通守則**（幣別、期別、語言、時效、不編造）：見 [`index.md`](index.md) §6。
 
 ---
@@ -162,7 +162,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 
 | Skill | 功能 |
 | :--- | :--- |
-| `StockAnalysis` | 個股深度分析：讀回既有資料 → 判定產業並載入產業 Skill（結果寫入 `sector.md`）→ deep research → 七大支柱 → 近 5 年 FCF Margin 與每股 FCF → 每股化 → REIT 配息品質 → 汰除過時資訊 → 整份重寫 `AnalysisResult.md`（零表格、≤ 1000 行） |
+| `StockAnalysis` | 個股深度分析：讀回既有資料 → 判定產業並載入產業 Skill（結果寫入 `sector.md`）→ deep research → 七大支柱 → 近 5 年 FCF Margin 與每股 FCF（含 5 年每股 FCF 中位數）→ 每股化 → REIT 配息品質 → 汰除過時資訊 → 整份重寫 `AnalysisResult.md`（零表格、≤ 1000 行） |
 | `collectStk` | 收集個股最新財報（2 年報＋1 季報）與近三個月輿情／新聞，轉 Markdown 後產出執行報告並 push；財報依市場先用 `edinet`／`hkexnews`／`edgar`／`mops` 下載；開工做 MCP 預檢（§3.0），收工跑自我檢查（§10） |
 | `mops` | 台股（上市／上櫃／興櫃，含 KY）年報與季報：TWSE 電子書（MOPS）清單 → 選 2 年報＋1 季報 → 比對既有檔 → 本機直連／Apify 下載，或依腳本指示走 MCP（雲端 IP 被封鎖時）→ `Convert2md` → 驗證；經驗寫回 `learned.json`、`references/sources.md` |
 | `edinet` | 用金融廳 EDINET API v2 下載日股（含 J-REIT）有価証券報告書與半期／四半期報告書完整版 PDF，再交給 `Convert2md` 轉檔並驗證；API key 錯誤寫 `Log/edinet_error.md` |
