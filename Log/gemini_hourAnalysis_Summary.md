@@ -2,8 +2,8 @@
 
 | 欄位 | 值 |
 |:-----|:---|
-| **last_executed_date** | 20 |
-| **last_executed_companies** | 4979 OAT |
-| **last_executed_time** | 2026-12-02 10:44 |
-| **next_date** | 21 |
+| **last_executed_date** | 21 |
+| **last_executed_companies** | 2989 東海道REIT |
+| **last_executed_time** | 2026-12-02 11:03 |
+| **next_date** | 22 |
 | **stock_analysis_status** | ✅ |
