@@ -1,0 +1,374 @@
+#!/usr/bin/env python3
+"""check_result.py — 驗收 StockAnalysis 產出的 AnalysisResult.md 版面。
+
+對應 SKILL.md：§4（段落標題與順序、第 1 段十一欄）、§5.3（零表格）、§6.5（決策區每行 ≤ 120 字元、不寫空話）、
+§8.3（全檔 ≤ 1000 行、各段行數預算）。只檢查「看得到的版面」，不檢查數字對不對。
+
+用法：
+  python3 check_result.py <COMPANY_FOLDER 或 .md 路徑> [更多路徑 ...] [--extra N]
+  python3 check_result.py selftest
+
+  --extra N   呼叫方的 EXTRA_ANALYSIS 題數；N > 0 時要求第 2 段有「### 你問的問題」且至少 N 行答案。
+
+結束碼：0＝全部 0 FAIL；1＝有 FAIL；2＝參數或檔案錯誤。改 SKILL.md §4／§6.5／§8.3.1 時要同步改本檔常數並跑 selftest。
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[3]
+DEFAULT_NAME = "AnalysisResult.md"
+
+TS_RE = re.compile(r"^> \*\*更新時間（Last Updated）：\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \(UTC\+8\)\*\*")
+H2_RE = re.compile(r"^## (\d+)\. (.+?)\s*$")
+FIELD_RE = re.compile(r"^- \*\*(.+?)\*\*：(.*)$")
+TABLE_ROW_RE = re.compile(r"^\s*\|.*\|\s*$")
+TABLE_SEP_RE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$")
+
+# SKILL.md §4 段落標題（照抄）；第 9 段可省略
+TITLES = {
+    1: "投資結論（30 秒）",
+    2: "本輪新事與你問的問題",
+    3: "利多與風險速覽",
+    4: "關鍵數字",
+    5: "多空詳細",
+    6: "深入分析",
+    7: "公式還原",
+    8: "財報搜尋狀態",
+    9: "流通股數變化",
+    10: "輿情彙整",
+    11: "變更摘要與資料缺口",
+}
+OPTIONAL = {9}
+# SKILL.md §4.2 第 1 段十一欄（順序固定）
+CARD_FIELDS = [
+    "結論", "一句話看懂公司", "現在貴不貴", "合理價區間（推估）", "最大利多", "最大風險",
+    "下一個關鍵日期", "還沒買的人", "已經持有的人", "跟上次比", "資料與口徑",
+]
+ACTIONS = ("分批買進", "買進", "續抱", "觀望", "減碼", "避開")
+VAGUE = ("持續觀察", "審慎樂觀", "有待觀察", "值得關注")
+NEWS_H3 = "### 本輪最重要的 3 件新事"
+ASK_H3 = "### 你問的問題"
+# SKILL.md §8.3.1 行數預算（建議值，超過只 WARN）；0 代表「第 0–1 段合計」
+BUDGET = {1: 20, 2: 30, 3: 30, 4: 180, 5: 150, 6: 320, 7: 80, 8: 25, 9: 20, 10: 70, 11: 35}
+MAX_LINES = 1000
+DECISION_MAX = 120
+OTHER_MAX = 200
+
+
+def count_lines(text: str) -> int:
+    """與 `awk 'END{print NR}'` 相同：末行沒換行也算一行。"""
+    if not text:
+        return 0
+    return text.count("\n") + (0 if text.endswith("\n") else 1)
+
+
+def check_text(text: str, extra: int = 0) -> tuple[list[str], list[str], str]:
+    fails: list[str] = []
+    warns: list[str] = []
+    lines = text.split("\n")
+    if lines and lines[-1] == "":
+        lines = lines[:-1]
+    nr = count_lines(text)
+
+    # F01 時間戳
+    if not lines or not TS_RE.match(lines[0]):
+        fails.append("F01 第 1 行不是時間戳 `> **更新時間（Last Updated）：yyyy/MM/dd HH:mm:ss (UTC+8)**`（§4.1）")
+    n_ts = sum("更新時間（Last Updated）" in ln for ln in lines)
+    if n_ts > 1:
+        fails.append(f"F01 時間戳出現 {n_ts} 次，全檔只能 1 行（§4）")
+
+    # 掃描：code fence、標題位置
+    in_fence = False
+    fence = []
+    h1_idx = None
+    h2: list[tuple[int, int, str]] = []  # (行 index, 段號, 標題)
+    for i, ln in enumerate(lines):
+        if ln.lstrip().startswith("```"):
+            in_fence = not in_fence
+            fence.append(True)
+            continue
+        fence.append(in_fence)
+        if in_fence:
+            continue
+        if ln.startswith("# ") and h1_idx is None:
+            h1_idx = i
+        m = H2_RE.match(ln)
+        if m:
+            h2.append((i, int(m.group(1)), m.group(2)))
+        elif ln.startswith("## "):
+            warns.append(f"W03 L{i+1} 未編號的 ## 標題「{ln[3:40]}」：段落標題要照 §4 清單")
+
+    # F02 主標題
+    if h1_idx is None or not lines[h1_idx].rstrip().endswith("投資分析"):
+        fails.append("F02 缺主標題 `# {公司名稱}（{代碼}．{交易所}）投資分析`（§4）")
+
+    # F03 段落標題與順序
+    nums = [n for _, n, _ in h2]
+    for n, title in TITLES.items():
+        if n not in nums and n not in OPTIONAL:
+            fails.append(f"F03 缺段落 `## {n}. {title}`（§4）")
+    if len(nums) != len(set(nums)):
+        fails.append(f"F03 段號重複：{nums}")
+    if nums != sorted(nums):
+        fails.append(f"F03 段落順序錯：{nums}，必須由小到大（§4）")
+    for i, n, title in h2:
+        if n in TITLES and title != TITLES[n]:
+            fails.append(f"F03 L{i+1} 第 {n} 段標題應為「{TITLES[n]}」，實際「{title}」")
+        if n not in TITLES:
+            fails.append(f"F03 L{i+1} 未定義的段號 {n}")
+
+    def section(n: int) -> tuple[int, int] | None:
+        for k, (i, num, _) in enumerate(h2):
+            if num == n:
+                end = h2[k + 1][0] if k + 1 < len(h2) else len(lines)
+                return i, end
+        return None
+
+    # F04 第 1 段十一欄
+    s1 = section(1)
+    if s1:
+        labels: list[tuple[str, str]] = []
+        for i in range(s1[0] + 1, s1[1]):
+            if fence[i]:
+                continue
+            m = FIELD_RE.match(lines[i])
+            if m:
+                labels.append((m.group(1), m.group(2)))
+        names = [a for a, _ in labels]
+        for f in CARD_FIELDS:
+            if f not in names:
+                fails.append(f"F04 第 1 段缺欄位 `- **{f}**：`（§4.2）")
+        present = [n for n in names if n in CARD_FIELDS]
+        if present != [f for f in CARD_FIELDS if f in present]:
+            fails.append("F04 第 1 段欄位順序錯，應為：" + "→".join(CARD_FIELDS))
+        val = dict(labels)
+        if "結論" in val:
+            v = val["結論"].strip()
+            if not v.startswith(ACTIONS):
+                fails.append("F04 「結論」要以動作開頭：" + "／".join(ACTIONS[1:]) + "／分批買進（§4.2）")
+            if "信心度" not in v:
+                fails.append("F04 「結論」缺 `信心度：高／中／低`（§4.2）")
+        k = "合理價區間（推估）"
+        if k in val and "查無" not in val[k] and not all(w in val[k] for w in ("悲觀", "基準", "樂觀")):
+            fails.append("F04 「合理價區間（推估）」要寫 `悲觀 X｜基準 Y｜樂觀 Z`，或「查無，原因⋯」（§4.2.1）")
+
+    # F05 第 2 段小標
+    s2 = section(2)
+    if s2:
+        body = lines[s2[0] + 1:s2[1]]
+        if NEWS_H3 not in [b.strip() for b in body]:
+            fails.append(f"F05 第 2 段缺小標 `{NEWS_H3}`（§4.3）")
+        stripped = [b.strip() for b in body]
+        if ASK_H3 in stripped:
+            j = stripped.index(ASK_H3)
+            answers = sum(1 for b in body[j + 1:] if b.startswith("- **"))
+            if extra and answers < extra:
+                fails.append(f"F05 「你問的問題」只有 {answers} 題答案，EXTRA_ANALYSIS 有 {extra} 題（§4.3）")
+        elif extra:
+            fails.append(f"F05 EXTRA_ANALYSIS 有 {extra} 題，第 2 段缺小標 `{ASK_H3}`（§4.3）")
+
+    # 決策區＝主標題（或第 2 行）到第 4 段之前
+    s4 = section(4)
+    dz_start = h1_idx if h1_idx is not None else 1
+    dz_end = s4[0] if s4 else len(lines)
+    for i, ln in enumerate(lines):
+        if i == 0:
+            continue
+        in_dz = dz_start <= i < dz_end
+        if fence[i]:
+            continue
+        n = len(ln)
+        if in_dz:
+            if n > DECISION_MAX:
+                fails.append(f"F06 L{i+1} 決策區單行 {n} 字元 > {DECISION_MAX}：{ln.strip()[:36]}⋯（§6.5 第 1 條）")
+            for w in VAGUE:
+                if w in ln:
+                    fails.append(f"F07 L{i+1} 決策區出現空話「{w}」：改寫具體日期或門檻（§6.5 第 6 條）")
+            if ln.count("%") > 3:
+                warns.append(f"W01 L{i+1} 決策區一行有 {ln.count('%')} 個百分比 > 3（§6.5 第 3 條）")
+        elif n > OTHER_MAX:
+            warns.append(f"W02 L{i+1} 單行 {n} 字元 > {OTHER_MAX}，建議拆行（§8.3）")
+        # F08 表格
+        if TABLE_SEP_RE.match(ln) or "<table" in ln.lower() or (TABLE_ROW_RE.match(ln) and ln.count("|") >= 3):
+            fails.append(f"F08 L{i+1} 疑似表格：改成 key-value 條列（§5.3）")
+
+    # F09 行數
+    if nr > MAX_LINES:
+        fails.append(f"F09 全檔 {nr} 行 > {MAX_LINES}：依 §8.3.3 刪減")
+
+    # 各段行數預算（WARN）
+    parts = []
+    first_h2 = h2[0][0] if h2 else len(lines)
+    for k, (i, num, _) in enumerate(h2):
+        end = h2[k + 1][0] if k + 1 < len(h2) else len(lines)
+        used = end - i + (first_h2 if num == 1 else 0)
+        b = BUDGET.get(num)
+        label = "0–1" if num == 1 else str(num)
+        parts.append(f"{label}={used}/{b}" if b else f"{label}={used}")
+        if b and used > b:
+            warns.append(f"W04 第 {label} 段 {used} 行 > 預算 {b}（§8.3.1，可向別段借）")
+    summary = f"行數 {nr}（上限 {MAX_LINES}）｜各段：" + " ".join(parts)
+    return fails, warns, summary
+
+
+def resolve(arg: str) -> Path:
+    p = Path(arg)
+    if not p.exists() and not p.is_absolute():
+        p = REPO / arg
+    if p.is_dir():
+        p = p / DEFAULT_NAME
+    return p
+
+
+def run(paths: list[str], extra: int) -> int:
+    worst = 0
+    for a in paths:
+        p = resolve(a)
+        print(f"== {p} ==")
+        if not p.is_file():
+            print(f"ERROR 找不到檔案：{p}")
+            worst = max(worst, 2)
+            continue
+        fails, warns, summary = check_text(p.read_text(encoding="utf-8"), extra)
+        for f in fails:
+            print("FAIL", f)
+        for w in warns:
+            print("WARN", w)
+        print(summary)
+        print(f"結果：{len(fails)} FAIL，{len(warns)} WARN")
+        if fails:
+            worst = max(worst, 1)
+    return worst
+
+
+# ---------------------------------------------------------------- selftest
+GOOD = """> **更新時間（Last Updated）：2026/12/02 09:15:00 (UTC+8)**
+
+# 測試公司（9999．東證）投資分析
+
+## 1. 投資結論（30 秒）
+
+- **結論**：續抱 —— 本業穩定、股價合理。信心度：中
+- **一句話看懂公司**：做汽車零件，賣給日本車廠
+- **現在貴不貴**：合理偏低 —— 股價 1,000 JPY（2026-12-01），PE 10 倍（自己 5 年中位數 12、同業 13）
+- **合理價區間（推估）**：悲觀 900｜基準 1,200｜樂觀 1,500 JPY；現價比基準低 17%
+  - 方法：Forward EPS 100 × PE 9／12／15 倍；假設共識不下修
+- **最大利多**：🟢 新廠投產 → 每股 +10 JPY（約 EPS 的 +10%，常態性）
+- **最大風險**：🔴 美國關稅 → 每股 −8 JPY（約 EPS 的 −8%，常態性）
+- **下一個關鍵日期**：2027-02-10｜第三季財報｜毛利率 < 20% → 改觀望
+- **還沒買的人**：900 JPY 以下分 2 批買
+- **已經持有的人**：續抱；關稅確定提高到 25% 再減碼
+- **跟上次比**：首輪
+- **資料與口徑**：資料截至 2026-12-01｜最新財報 2026 Q2｜幣別 JPY｜每股 ÷ 1,000 萬股
+
+## 2. 本輪新事與你問的問題
+
+### 本輪最重要的 3 件新事
+
+- 🟢 **上半年獲利年增 10%** 🆕
+  - 每股 +5 JPY（約 EPS 的 +5%，常態性）　重要性：高　資料日期：2026-11-10
+  - 所以呢：支撐續抱
+
+### 你問的問題
+
+- **產能規劃**：三年後產能 +30%，EPS 推估 +12%｜信心度：中｜詳見 6.1
+
+## 3. 利多與風險速覽
+
+- 🟢 **新廠投產** 🆕
+  - 每股 +10 JPY（約 EPS 的 +10%，常態性）　重要性：極高　資料日期：2026-11-10
+- **所以呢**：可續抱
+
+## 4. 關鍵數字
+
+- **PE**：10 倍　判讀：便宜　資料日期：2026-12-01
+
+## 5. 多空詳細
+
+內容
+
+## 6. 深入分析
+
+內容
+
+## 7. 公式還原
+
+內容
+
+## 8. 財報搜尋狀態
+
+內容
+
+## 10. 輿情彙整
+
+內容
+
+## 11. 變更摘要與資料缺口
+
+- **本輪變更摘要**：首輪
+"""
+
+
+def selftest() -> int:
+    cases = []
+    f, _, _ = check_text(GOOD, extra=1)
+    cases.append(("合格樣本 0 FAIL", not f, f))
+
+    def expect(name: str, text: str, code: str, extra: int = 0):
+        fs, _, _ = check_text(text, extra)
+        cases.append((name, any(x.startswith(code) for x in fs), fs))
+
+    expect("缺時間戳", GOOD.split("\n", 1)[1], "F01")
+    expect("缺主標題", GOOD.replace("# 測試公司（9999．東證）投資分析", "測試公司"), "F02")
+    expect("段落順序錯", GOOD.replace("## 3. 利多與風險速覽", "## 12. 利多與風險速覽"), "F03")
+    expect("段落標題改字", GOOD.replace("## 4. 關鍵數字", "## 4. 關鍵財務數據總覽"), "F03")
+    expect("缺結論卡欄位", GOOD.replace("- **下一個關鍵日期**", "- **下次**"), "F04")
+    expect("結論沒寫動作", GOOD.replace("**結論**：續抱", "**結論**：偏多"), "F04")
+    expect("合理價沒寫三檔", GOOD.replace("悲觀 900｜基準 1,200｜樂觀 1,500", "1,200"), "F04")
+    expect("缺 3 件新事小標", GOOD.replace(NEWS_H3, "### 新事"), "F05")
+    expect("EXTRA 題數不足", GOOD, "F05", extra=3)
+    expect("決策區長行", GOOD.replace("做汽車零件，賣給日本車廠", "零件" * 70), "F06")
+    expect("決策區空話", GOOD.replace("可續抱", "持續觀察"), "F07")
+    expect("表格", GOOD.replace("內容\n\n## 6.", "| a | b |\n|---|---|\n| 1 | 2 |\n\n## 6.", 1), "F08")
+    expect("超過 1000 行", GOOD + "\n" * 1000, "F09")
+    fs, _, _ = check_text(GOOD.replace("## 6. 深入分析", "```\n| a | b |\n```\n\n## 6. 深入分析"), 0)
+    cases.append(("code block 內的 | 不算表格", not fs, fs))
+    cases.append(("行數算法同 awk", count_lines("a\nb") == 2 and count_lines("a\nb\n") == 2, []))
+
+    bad = 0
+    for name, ok, detail in cases:
+        print(("PASS" if ok else "FAIL"), name, "" if ok else detail)
+        bad += not ok
+    print(f"selftest：{len(cases) - bad}/{len(cases)} PASS，{bad} 個 FAIL")
+    return 1 if bad else 0
+
+
+def main(argv: list[str]) -> int:
+    if argv[:1] == ["selftest"]:
+        return selftest()
+    extra = 0
+    paths = []
+    it = iter(argv)
+    for a in it:
+        if a == "--extra":
+            try:
+                extra = int(next(it))
+            except (StopIteration, ValueError):
+                print("ERROR --extra 後面要接整數")
+                return 2
+        elif a in ("-h", "--help"):
+            print(__doc__)
+            return 0
+        else:
+            paths.append(a)
+    if not paths:
+        print(__doc__)
+        return 2
+    return run(paths, extra)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
