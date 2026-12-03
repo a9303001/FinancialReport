@@ -1,9 +1,0 @@
-# Rotation Progress — StockAnalysis (Gemini)
-
-| 欄位 | 值 |
-|:-----|:---|
-| **last_executed_date** | 6 |
-| **last_executed_companies** | 7203 Toyota |
-| **last_executed_time** | 2026-12-02 17:28 |
-| **next_date** | 7 |
-| **stock_analysis_status** | ✅ |
