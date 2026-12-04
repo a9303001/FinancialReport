@@ -2,7 +2,8 @@
 """check_result.py — 驗收 StockAnalysis 產出的 AnalysisResult.md 版面。
 
 對應 SKILL.md：§4（段落標題與順序、第 1 段十欄）、§5.3（零表格）、§6.5（決策區每行 ≤ 120 字元、不寫空話）、
-§8.3（全檔 ≤ 1000 行、各段行數預算）、§3.3.3／§3.3.4（第 4 段有「5 年每股 FCF 中位數」一行，金融業可寫 FCF 不適用）。
+§8.3（全檔 ≤ 1000 行、各段行數預算）、§3.3.3／§3.3.4（第 4 段有「5 年每股 FCF 中位數」一行，金融業可寫 FCF 不適用）、
+§3.2（F11：不做技術分析，擋線型、指標、量價、52 週高低、短線籌碼用語）。
 只檢查「看得到的版面」，不檢查數字對不對。
 
 用法：
@@ -31,6 +32,15 @@ FCF_MEDIAN_RE = re.compile(r"^\s*- \*\*[^*]*每股 FCF 中位數[^*]*\*\*：")
 # SKILL.md §3.3.2：金融業以一行「FCF⋯：不適用」取代
 FCF_NA_RE = re.compile(r"^\s*- \*\*[^*]*FCF[^*]*\*\*：\s*不適用")
 TABLE_SEP_RE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$")
+# SKILL.md §3.2：不做技術分析。只收不會誤殺基本面寫法的用語
+# （「主力產品」「量價齊揚」「移動平均法」「壓力區間」「籌碼」語意太寬，不列入）。
+TECH_RE = re.compile(
+    r"K ?線|均線|\d+ ?日線|[月季年]線(?!上|下|圈)|黃金交叉|死亡交叉|MACD|RSI|KD ?值|KD 指標|布林通道|"
+    r"頭肩[頂底]|W ?底|M ?頭|三角收斂|趨勢線|支撐位|壓力位|波浪理論|費波那契|Fibonacci|超買|超賣|一目均衡|"
+    r"ゴールデンクロス|デッドクロス|移動平均線|52 ?週|52-week|爆量|成交量縮|量縮至|(?<!平)均量|融資融券|融資餘額|券資比|信用倍率|"
+    r"三大法人|外資買超|外資賣超|投信買超|投信賣超|技術線型|技術指標|技術分析|技術面(?!臨)"
+)
+TECH_OK = "不做技術分析"  # §3.2：回答 EXTRA_ANALYSIS 技術面提問的固定句型
 
 # SKILL.md §4 段落標題（照抄）；第 9 段可省略
 TITLES = {
@@ -205,6 +215,11 @@ def check_text(text: str, extra: int = 0) -> tuple[list[str], list[str], str]:
         # F08 表格
         if TABLE_SEP_RE.match(ln) or "<table" in ln.lower() or (TABLE_ROW_RE.match(ln) and ln.count("|") >= 3):
             fails.append(f"F08 L{i+1} 疑似表格：改成 key-value 條列（§5.3）")
+        # F11 技術分析用語
+        if TECH_OK not in ln:
+            m = TECH_RE.search(ln)
+            if m:
+                fails.append(f"F11 L{i+1} 技術分析用語「{m.group(0)}」：本 Skill 不做技術分析，刪除或改寫成估值（§3.2）")
 
     # F09 行數
     if nr > MAX_LINES:
@@ -354,6 +369,13 @@ def selftest() -> int:
     fs, _, _ = check_text(GOOD.replace("## 6. 深入分析", "```\n| a | b |\n```\n\n## 6. 深入分析"), 0)
     cases.append(("code block 內的 | 不算表格", not fs, fs))
     cases.append(("行數算法同 awk", count_lines("a\nb") == 2 and count_lines("a\nb\n") == 2, []))
+    for term in ("站上季線", "MACD 翻多", "52 週低點", "外資買超 3,000 張", "爆量長紅", "跌破支撐位"):
+        expect(f"技術用語「{term}」", GOOD.replace("內容\n\n## 6.", f"- {term}\n\n## 6.", 1), "F11")
+    ok_lines = ("主力產品出貨 +10%", "營收量價齊揚", "存貨採移動平均法", "匯損壓力區間 5.45–5.60",
+                "全年線上營收 +20%", "產量縮減 5%", "平均量產良率", "技術面臨瓶頸", "**技術面怎麼看**：本 Skill 不做技術分析；改答估值 —— PE 10 倍低於 5 年中位數 12 倍")
+    for t in ok_lines:
+        fs, _, _ = check_text(GOOD.replace("內容\n\n## 6.", f"- {t}\n\n## 6.", 1), 0)
+        cases.append((f"非技術用語「{t[:12]}」可過", not fs, fs))
 
     bad = 0
     for name, ok, detail in cases:
