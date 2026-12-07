@@ -2,7 +2,7 @@
 
 > 本檔由 **ArrangePublicOpinionMd Skill** 自動彙整，內容為本資料夾 2026 年度所有「輿情／新聞／討論區」`.md` 的原文合併。
 > 不含年報、季報、公司公告 report。
-> 最後彙整時間：2026-11-09 02:11｜本次併入：1 檔｜累計併入：28 檔
+> 最後彙整時間：2026-12-07 02:11｜本次併入：1 檔｜累計併入：29 檔
 
 ## 目錄
 
@@ -35,8 +35,10 @@
 - [2026-09 · 2](#2026-09--2)
 - [2026-10 · 輿情新聞](#2026-10--輿情新聞)
 - [2026-11 · 輿情新聞](#2026-11--輿情新聞)
+- [2026-12 · 輿情新聞](#2026-12--輿情新聞)
 
 <!-- body:start -->
+
 
 
 
@@ -3005,5 +3007,247 @@ Seeking Alpha's Disclosure: Past performance is no guarantee of future results. 
 ##### 待追蹤
 - Q3 2026 10-Q（去年 11/7 申報）抓取時尚未出現在 EDGAR；註：已於 2026-11-06 申報（accession 0001193125-26-451866），封面流通股數 57,652,117 股（2026-10-31），已存為 `UHS_10Q_2026-09-30.md`。
 - 12 月聯邦撥款法案、UBS Global Healthcare Conference 發言。
+
+---
+
+## 2026-12 · 輿情新聞
+
+<!-- source-file: 202612_輿情新聞.md | bytes: 20401 | sha1: 0f21d97b4733 | merged-at: 2026-12-07 -->
+
+### [UHS Universal Health Services] 輿情與新聞整理 (2026/12)
+
+- **分析月份**：2026/12（執行日 2026-12-07 台北時間；排程觸發於 UTC 2026-12-06 20:00）
+- **資料範圍**：2026-11-07 ~ 2026-12-06（2026-11-06 以前內容已收錄於 `2026_PublicOpinion.md`「2026-11 · 輿情新聞」段落，本檔只補新內容）
+- **最後更新**：2026-12-07 04:30（台北時間）
+- **每股換算基準**：流通在外股數 **57,652,117 股**（Class A 6,574,600＋B 50,403,612＋C 661,688＋D 12,217；出自 `UHS_10Q_2026-09-30.md` 封面，基準日 2026-10-31）
+- **評價分母股價**：178.05 美元（2026-12-04 收盤，yfinance）
+
+---
+
+#### [SEC EDGAR 官方申報（8-K、Form 4）]
+
+- **抓取時間**：2026-12-07
+- **抓取方式**：`curl` `data.sec.gov/submissions/CIK0000352915.json` → 單篇 `Archives/edgar/data/352915/...`
+- **抓取結果**：✅ 成功（2026-11-07 後共 1 份 8-K、2 份 Form 4）
+
+##### 🎯 8-K（2026-11-24）：以約 5 億美元出售 Aiken Regional Medical Centers 給 Piedmont Healthcare
+- **來源連結**：[UHS 8-K Item 8.01](https://www.sec.gov/Archives/edgar/data/352915/000119312526475734/uhs-20261119.htm)
+- **發布時間**：2026-11-24（事件日 2026-11-19）
+- **核心觀點**：
+  > "The sale price is approximately $500 million, subject to certain adjustments ... The closing is scheduled to occur the later of: (i) five business days following satisfaction of all closing conditions ... or (ii) January 31, 2027."
+- **關鍵要點**：
+  - 標的：南卡羅來納州 Aiken 的 211 床急性醫院＋62 床行為健康大樓；售價約 5 億美元（**每股約 8.67 美元**），約為 2026-12-04 市值 102.6 億美元的 4.9%。
+  - 不動產目前向 Universal Health Realty Income Trust（UHT，UHS 持股約 5.7% 並擔任顧問）承租至 2033-12；協議要求交割前先由 UHS 從 UHT 取回物業：UHS 打算以「替代物業交換」方式處理，最晚 2027 年 1 月初提案，須 UHT 獨立受託人過半同意；談不攏則以鑑價買回。
+  - ARMC 租金 2025 年 420 萬美元（每股約 0.07 美元）、2026 前九月 320 萬美元。
+  - **本機驗證**：已證實（`UHS_10Q_2026-09-30.md` 附註「Relationship with Universal Health Realty Income Trust」：Aiken 與 Canyon Creek 2021 年資產交換以融資處理，未除列不動產，帳上金融負債約 6,700 萬美元）。
+  - 解讀：利多為處分非核心資產回收現金（可續推庫藏股），利空為急性照護部門少一家醫院的營收與 EBITDA（8-K 未揭露該院損益，**影響金額尚待公司公告**）。
+
+##### 🎯 Form 4：執行長與執行董事長行使到期選擇權（非公開市場賣股）
+- **來源連結**：[Form 4 Marc D. Miller](https://www.sec.gov/Archives/edgar/data/352915/000035291526000060/form4.xml)、[Form 4 Alan B. Miller](https://www.sec.gov/Archives/edgar/data/352915/000035291526000062/form4.xml)
+- **發布時間**：2026-11-12、2026-11-18
+- **關鍵要點**：
+  - 2026-11-11 執行長 Marc D. Miller 以 143.81 美元行使 75,000 股 Class B 選擇權，交易代碼 F（以股抵稅／行使價）交回 63,377 股（196.77 美元）。
+  - 2026-11-18 執行董事長 Alan B. Miller 以 143.81 美元行使 27,346 股，交回 23,396 股（191.98 美元）。
+  - 兩筆均為選擇權行使＋代扣，不是公開市場賣出，對輿情屬中性；淨增股數合計約 15,573 股，佔流通股約 0.03%，稀釋可忽略。
+
+---
+
+#### [GlobeNewswire 公司新聞稿（經 Yahoo Finance）]
+
+- **抓取時間**：2026-12-07
+- **抓取方式**：`WebFetch` `finance.yahoo.com/quote/UHS/news/` → 單篇
+- **抓取結果**：✅ 成功
+
+##### 🎯 季配息 0.20 美元維持不變
+- **來源連結**：[Universal Health Services, Inc. Announces Dividend](https://finance.yahoo.com/healthcare/articles/universal-health-services-inc-announces-212000186.html)
+- **發布時間**：2026-11-18
+- **核心觀點**：
+  > "pay a cash dividend of $0.20 per share on December 15, 2026 ... shareholders of record as of December 1, 2026"
+- **關鍵要點**：
+  - 年化 0.80 美元，以 178.05 美元計殖利率約 0.45%；配息總額約 1,150 萬美元／季（57.65 百萬股 × 0.20）。
+  - ⚠️ Seeking Alpha 該則快訊網址 slug 為 `universal-health-reit-decreases-dividend-by-733-to-020`，是把 UHT（Universal Health Realty）與 UHS 混淆的自動標題錯誤；**與公司新聞稿不符**，UHS 配息未調降。
+
+---
+
+#### [UBS Global Healthcare Conference（2026-11-10）— Investing.com 逐字稿 / MarketBeat / Exa 索引]
+
+- **抓取時間**：2026-12-07
+- **抓取方式**：Exa `web_search_exa`（回傳 Investing.com 逐字稿與 MarketBeat 全文）；`WebFetch` Yahoo 轉載 MarketBeat 稿
+- **抓取結果**：✅ 成功（MarketBeat 稿自註為 "narrative science technology" 自動生成）
+
+##### 🎯 CFO：2027 最大逆風為 1.75–2 億美元非經常性 Medicaid DPP 補助消失；三家虧損院所 2027 有望收復
+- **來源連結**：[Universal Health Services at UBS Global Healthcare Conference (Investing.com)](https://www.investing.com/news/transcripts/universal-health-services-at-ubs-global-healthcare-conference-growth-offsets-headwinds-93CH-5016126)、[MarketBeat 2026-11-15](https://www.marketbeat.com/instant-alerts/event-universal-health-services-bets-on-hospital-recovery-as-medicaid-payments-fall-in-2027-2026-11-15/)
+- **發布時間**：2026-11-10 10:21 ET（Investing.com）；2026-11-15（MarketBeat）
+- **核心觀點**：
+  > "We've got about $80 million-$100 million of unanticipated, or to some degree unanticipated losses for the year. Slower ramp-ups at the de novos. Obviously, the San Antonio losses were unanticipated." — CFO Steve Filton
+  > "That's probably a couple of $100 million of additional cash flow that likely goes to share repurchase, and we may choose to accelerate beyond that." — CFO Steve Filton
+- **關鍵要點（利空）**：
+  - 2026 年認列、2027 年不會再有的 out-of-period DPP 補助 1.75–2 億美元（**每股約 3.04–3.47 美元**），CFO 稱為 2027 年最大逆風；佛州 2026–2027 DPP 尚未核准、未認列，若通過可部分抵銷。
+  - ACA 交易所（Exchange）病患流失：2026 年影響由 7,500 萬上修至 8,500 萬美元（每股約 1.47 美元）；2027 年再假設約 1,500 萬美元（每股約 0.26 美元）。流失病患「almost one-for-one」轉成無保險／未補償病患。
+  - Cedar Hill（華府）、Alan B. Miller Medical Center（南佛州）新院爬坡慢＋聖安東尼奧 Laurel Ridge 行為醫院失去 Medicare 資格，2026 年合計虧損 8,000 萬–1 億美元（每股約 1.39–1.73 美元）。
+- **關鍵要點（利多）**：
+  - 三院若回到損益兩平即可收復 8,000 萬–1 億美元；Laurel Ridge 2025 年獲利約 2,500–3,000 萬美元（每股約 0.43–0.52 美元），已啟動重新認證，目標 2027 年內。
+  - Medicare 2027 費率：門診 +8–9%、住院約持平、綜合約 +2–3%；商業保險價格中期 +3–4%。
+  - Talkspace（2026-08 以 8.35 億美元收購，每股約 14.48 美元）至 2027 年中「modestly accretive」，之後加速行為健康門診成長。
+  - 2027 起大型新院工程完工、資本支出明顯下降，約多出 2 億美元現金流（每股約 3.47 美元）可能用於回購，管理層表示回購「at a minimum, stays the same」且可能加速。
+- **本機驗證**：Laurel Ridge 2026 年 4 月收到 CMS 終止 Medicare 合約通知 → 已證實（`UHS_10Q_2026-09-30.md` 法律／監理段落）。
+- ⚠️ Investing.com 稿件寫「after the 2024 midterm elections」，依上下文應為 2026 年期中選舉，屬轉錄錯誤。
+
+---
+
+#### [Becker's Hospital Review]
+
+- **抓取時間**：2026-12-07
+- **抓取方式**：Exa `web_search_exa`（回傳全文）
+- **抓取結果**：✅ 成功
+
+##### 🎯 UHS 以門診擴張把病患結構從 Medicaid 移向商保與 Medicare
+- **來源連結**：[UHS shifts payer mix 'away from Medicaid' to blunt some cuts: CFO](https://www.beckershospitalreview.com/finance/uhs-shifts-payer-mix-away-from-medicaid-to-blunt-some-cuts-cfo/)
+- **發布時間**：2026-11-24（作者 Alan Condon）
+- **核心觀點**：
+  > "As we build outpatient, we are really shifting our payer mix away from Medicaid and more to commercial and Medicare because that is where we think the growth is" — CFO Steve Filton
+- **關鍵要點**：
+  - Medicaid 擴張州病患佔急性照護調整入院約 15%、行為健康病患日約 30%。
+  - CMS 在 Q3 法說後約兩週允許各州對 Medicaid 工作要求採「hold harmless」至 2027-06-30，至少 11 州計畫採用 → 工作要求衝擊延後（利多）。
+  - 2027 年 1.75–2 億美元補助逆風中，約 1,000 萬美元來自 2027 Q4 HR 1 首波 provider tax 削減；對照 HCA 預估明年補助淨收益少 5.5–6.5 億美元。
+  - 行為健康過去由 managed Medicaid 補漲帶動的價格成長已滿週年，回落至 +2–3%（利空：價格順風減弱）。
+  - 同院每調整入院收入 −1.7%，公司估排除 DPP、交易所轉無保險、內外科結構後約 +3%。
+
+---
+
+#### [華府地方媒體（FOX 5 DC、WJLA 7News、GW Hatchet、Washington Business Journal）]
+
+- **抓取時間**：2026-12-07
+- **抓取方式**：Exa `web_search_exa`（FOX 5、WJLA、GW Hatchet 全文）；`firecrawl_scrape` WBJ（付費牆，只取到標題、摘要、發布時間）；`firecrawl_scrape` X 貼文 `WBJonline/status/2129134975509303534`
+- **抓取結果**：✅ 成功（WBJ 為付費牆，⚠️ 僅摘要）
+
+##### 🎯 華府議會核准 Cedar Hill 婦產科一次性補助最高 1,000 萬美元，附臨時醫師比例條件
+- **來源連結**：[WJLA 7News](https://wjla.com/news/local/dc-council-approves-up-to-10m-to-save-cedar-hill-maternity-care-amid-financial-concerns)、[GW Hatchet](https://gwhatchet.com/2026/12/03/dc-council-approves-10-million-subsidy-for-cedar-hills-maternal-fetal-services/)、[WBJ](https://www.bizjournals.com/washington/news/2026/11/17/cedar-hill-dc-council-grant.html)
+- **發布時間**：2026-11-17（WJLA、WBJ）；2026-12-03（GW Hatchet）
+- **核心觀點**：
+  > "A $434 million public investment, just 100 babies delivered in its first 13 months and now millions more in taxpayer money." — WJLA
+- **關鍵要點**：
+  - 補助最高 1,000 萬美元（每股約 0.17 美元），用於婦產科 2026 年預估虧損 1,090–1,150 萬美元（每股約 0.19–0.20 美元）；市長原提案 6 年共 6,000 萬美元，議會只核准一次性。
+  - 條件：須公開並降低臨時醫師比例，未達標可扣減未來補助；原協議另有前 10 個會計年度每年最高 500 萬美元赤字補貼。
+  - 臨時醫師多與 UHS 2026-05 收購 GW Medical Faculty Associates 後成立的 Capitol Medical Group 醫師流失有關（議員 Henderson 信函）。
+  - 解讀：短期減輕 Cedar Hill 虧損（利多），但顯示該院營運、安全問題仍在，補助附帶績效條款（利空）。市長 Bowser 對修正案回覆期限為 12-09。
+
+##### 🎯 候任市長暫停 Fletcher-Johnson 開發案，主因之一是由 UHS 營運急診部
+- **來源連結**：[FOX 5 DC](https://www.fox5dc.com/news/dc-mayor-elect-pauses-70m-marshall-heights-development-project)、[WBJ 2026-12-01](https://www.bizjournals.com/washington/news/2026/12/01/janeese-lewis-george-fletcher-johnson-er.html)、[WBJ on X](https://x.com/WBJonline/status/2129134975509303534)
+- **發布時間**：2026-11-30 16:52 ET（FOX 5）；2026-12-01 17:29 ET（WBJ）；2026-12-05 08:45 UTC（X 貼文）
+- **核心觀點**：
+  > "Ward 7 residents have raised questions about whether UHS will be able to deliver a freestanding emergency department while also continuing to make progress with Cedar Hill. Additionally, there has not yet been evidence provided that a freestanding emergency department is needed." — 候任市長 Janeese Lewis George 發言人
+- **關鍵要點**：
+  - 7,000 萬美元的 Marshall Heights 複合開發案暫停；Cedar Hill 曾收到 immediate jeopardy 違規通知。
+  - 對 UHS 財務直接影響小（獨立急診部尚未營運），但代表 2027 年起華府新市府對 UHS 態度轉趨嚴格，屬**監理／聲譽風險**；GWU Hospital 早在 2026-05 已表態想接手該急診案（WBJ 相關文章標題）。
+
+---
+
+#### [Seeking Alpha]
+
+- **抓取時間**：2026-12-07
+- **抓取方式**：`firecrawl_search`（`site:seekingalpha.com`、`tbs: qdr:m`）→ `firecrawl_scrape` 單篇（全文需登入，取得 Summary 與 metadata）
+- **抓取結果**：✅ 成功（Summary 段為原文）
+
+##### 🎯 Apollonian Research：民主黨贏得期中選舉降低 Medicaid 政策風險，Strong Buy、目標價 245 美元
+- **來源連結**：[Universal Health Services: The Blue Wave Makes These Shares Very Appealing (Strong Buy)](https://seekingalpha.com/article/4966907-universal-health-services-the-blue-wave-makes-these-shares-very-appealing-strong-buy)
+- **發布時間**：2026-11-12 06:44 ET
+- **核心觀點**：
+  > "From January 2027, any new Medicaid cuts need Democratic votes, which lowers UHS's policy risk to its most profitable revenue: $1.58 billion of supplemental Medicaid money in 2026."
+  > "UHS currently trades at around 8x earnings, which is below the 10-12x that it held after that bill became law. I expect a re-rating in 2027 to be around 11x."
+- **關鍵要點**：
+  - 2026 年 Medicaid 補助淨收益 15.84 億美元（**每股約 27.5 美元**）→ 已證實（`UHS_10Q_2026-09-30.md`「Aggregate net benefit from all Supplemental Programs」= 1,584 百萬美元；10-Q 另估 OBBBA 自 2028 州財年起逐年削減、至 2032 年累計約 5 億美元，每股約 8.67 美元）。
+  - 作者主張民主黨在德州、內華達等 UHS 拿到約一半補助的州勢力增加，加上法院判決降低行為健康病患的工作要求風險；回購足以抵銷 OBBBA 對 EPS 的影響。
+  - 目標價 245 美元（以 178.05 美元計 PE 由約 8 倍升至約 11 倍），樂觀情境 290 美元。
+  - 可信度：中。屬單一作者觀點（228 位追蹤者）；「德州民主黨勢力增加」未見其他來源佐證，標為**待查證**。
+
+---
+
+#### [分析師評級與預估（yfinance / Barchart / Zacks / MarketBeat）]
+
+- **抓取時間**：2026-12-07
+- **抓取方式**：yfinance `get_recommendations`（upgrades_downgrades，2 個月）；`WebFetch` Yahoo 轉載 Barchart、Zacks；Exa 索引 MarketBeat
+- **抓取結果**：✅ 成功（MarketBeat、Zacks 為自動稿／量化評等）
+
+##### 🎯 RBC 目標價 183→207 美元；Zacks 下修 FY2027 EPS、共識月減 5.56%
+- **來源連結**：[Barchart（2026-11-25）](https://finance.yahoo.com/healthcare/articles/universal-health-services-stock-wall-133947478.html)、[Zacks（2026-11-26）](https://finance.yahoo.com/healthcare/articles/universal-health-services-uhs-10-153018520.html)、[MarketBeat（2026-11-12）](https://www.marketbeat.com/instant-alerts/estimates-zacks-research-has-negative-forecast-for-uhs-fy2027-earnings-2026-11-12/)
+- **發布時間**：2026-11-11 ~ 2026-11-26
+- **關鍵要點**：
+  - 2026-11-11 RBC Capital 維持 Sector Perform，目標價 183→207 美元（yfinance）。2026-11-07 後無其他評等變動。
+  - Barchart：20 位分析師共識「Moderate Buy」（6 Strong Buy、12 Hold、1 Moderate Sell、1 Strong Sell），平均目標價 191.41 美元、最高 250 美元；FY2026 EPS 預估 22.51 美元（+3.5%）→ 以 178.05 美元計 forward PE 約 7.9 倍。
+  - Zacks：近一個月共識預估下修 5.56%，Zacks Rank #4（Sell）；Value 分數 A、VGM A。
+  - MarketBeat：Zacks Research 2026-11-10 把 FY2027 EPS 由 24.25 下修至 22.69 美元，FY2028 預估 24.63 美元。
+  - 解讀：賣方對 2027 年 EPS 持續下修（利空：DPP 逆風入價），但評價已低（PE 約 8 倍），目標價分歧大（156–250 美元）。
+
+---
+
+#### [X（Twitter）]
+
+- **抓取時間**：2026-12-07
+- **抓取方式**：`firecrawl_search`（`"Universal Health Services" site:x.com`、`tbs: qdr:m`）→ `firecrawl_scrape` 單篇（x-com provider 回傳全文與 `created_at`）
+- **抓取結果**：✅ 成功（多數結果與公司無關，已排除）
+
+##### 🎯 Hedgeye：醫院壞帳睽違 17 年回升
+- **來源連結**：[@mablum](https://x.com/mablum/status/2120954788183724071)
+- **發布時間**：2026-11-12 19:00 UTC
+- **核心觀點**：
+  > "Hospital bad debt is coming back after a 17-year break, says @HedgeyeHC."
+- **關鍵要點**：
+  - Hedgeye 醫療研究團隊（Tom Tobin）自建資料追蹤醫院壞帳；與 UHS 管理層所說「交易所病患 one-for-one 轉無保險」一致 → 產業層級利空。
+  - 可信度：中（賣方研究機構行銷貼文，未附數據）。
+- 其他：WBJ 關於 Fletcher-Johnson 的貼文已併入上方「華府地方媒體」；Provo Canyon School（Paris Hilton 案）舊議題再被轉傳，無新事實，不列入。
+
+---
+
+#### [Reddit]
+
+- **抓取時間**：2026-12-07
+- **抓取方式**：Apify `harshmaur/reddit-scraper`（searchTerms `"Universal Health Services"`、`UHS stock hospital`，searchTime month，0.1 美元上限）；Exa `web_search_exa` 補索引
+- **抓取結果**：⭕ 無新內容
+- Apify 回傳 15 筆：10 筆為 r/jobboardsearch 徵才機器人貼文、其餘與 UHS 無關。Exa 索引：adanos.com 統計 30 天內 Reddit 只有 r/ValueInvesting 3 則提及、情緒中性；ChartExchange 列出 1 則 r/ValueInvesting 留言把 UHS 列為「好企業、跌破合理價再買」（2026-11-06，早於本期範圍）。
+- **結論**：本期 Reddit 無實質個股討論。
+
+---
+
+#### [Reuters / Bloomberg]
+
+- **抓取時間**：2026-12-07
+- **抓取方式**：`firecrawl_search`（`"Universal Health Services" site:reuters.com`、`tbs: qdr:m`）
+- **抓取結果**：⭕ 無新內容（只回公司資料頁；2026-11-05 Reuters 產業稿〈US hospitals brace for tougher 2027〉早於本期，已見上月）
+- Bloomberg：付費牆，未查到本期 UHS 專題。
+
+---
+
+#### [Fierce Healthcare]
+
+- **抓取時間**：2026-12-07
+- **抓取方式**：Exa `web_search_exa`（回傳全文）
+- **抓取結果**：✅ 成功
+
+##### 🎯 Aiken 出售案產業媒體報導
+- **來源連結**：[UHS selling S.C. hospital to Piedmont Healthcare for $500M](https://www.fiercehealthcare.com/providers/uhs-selling-south-carolina-hospital-piedmont-healthcare-500m)
+- **發布時間**：2026-11-30（作者 Dave Muoio）
+- **關鍵要點**：
+  - 內容與 8-K 一致；補充 UHS 目前有 30 家急性醫院、388 家住院行為健康院所、169 家門診據點，2025 年營收 174 億美元（每股約 302 美元）。
+  - 重申管理層稱 2026 年財測趨向「lower end」。
+
+---
+
+#### [本月綜合整理]
+
+- **利多**
+  - 出售 Aiken 約 5 億美元（每股約 8.67 美元），回收現金；2027 年資本支出下降約多出 2 億美元（每股約 3.47 美元）現金流，管理層明言回購至少維持並可能加速。
+  - 三家虧損院所（2026 年虧損 8,000 萬–1 億美元，每股約 1.39–1.73 美元）2027 年有望收復；Laurel Ridge 重新認證後可回補每年 2,500–3,000 萬美元獲利。
+  - Medicaid 工作要求延後（CMS hold harmless 至 2027-06-30）；期中選舉後 Medicaid 進一步削減的政治門檻提高（SA 作者觀點，待驗證）。
+  - Cedar Hill 獲華府一次性補助最高 1,000 萬美元（每股約 0.17 美元）。
+- **利空**
+  - 2027 年 DPP 非經常性補助消失 1.75–2 億美元（每股約 3.04–3.47 美元）；交易所病患轉無保險 2027 年再約 1,500 萬美元；Hedgeye 指出醫院壞帳回升。
+  - 賣方 2027 EPS 持續下修（Zacks 24.25→22.69 美元；共識月減 5.56%）。
+  - 華府監理／聲譽風險上升：候任市長暫停由 UHS 營運的 Fletcher-Johnson 急診部，Cedar Hill 補助附臨時醫師比例條款。
+  - 行為健康 Medicaid 補漲已滿週年，價格成長回落至 +2–3%。
+- **假消息／偏誤提醒**
+  - Seeking Alpha 配息快訊網址寫「decreases dividend by 73.3%」為 UHT／UHS 混淆，UHS 配息維持 0.20 美元。
+  - foliobots.com「UHS −5.4%」貼文為 AI 代理人模擬交易內容，非真實輿情，不引用。
+  - 經理人 Form 4 為選擇權行使＋代扣，非賣股訊號。
 
 ---
