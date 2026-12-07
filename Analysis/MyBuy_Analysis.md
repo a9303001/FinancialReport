@@ -14,7 +14,7 @@
 - **核心檔案與權限**：
   - 規則主檔（必遵守，優先序高於本檔）：`AGENTS.md`
   - 本 prompt（規則，執行時不修改）：`Analysis/MyBuy_Analysis.md`
-  - 持股清單（只讀，**嚴禁修改，也不可用 `git add -A` 誤推上 repo**）：`Analysis/MyBuy.md`
+  - 持股清單：`Analysis/MyBuy.md`
   - 唯一輸出檔（每輪整份重寫）：`Analysis/MyBuy_AnalysisResult.md`
 
 ---
