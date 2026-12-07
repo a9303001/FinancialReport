@@ -4,17 +4,17 @@
   "blocked_ip": {
    "list.direct": {
     "ok": 0,
-    "fail": 2,
-    "streak_fail": 2,
-    "last_fail": "2026-11-26",
+    "fail": 3,
+    "streak_fail": 3,
+    "last_fail": "2026-12-07",
     "note": "雲端容器（Google Cloud 美國 IP）：doc.twse、mops、mopsov、isin.twse 一律回 947 bytes 安全性封鎖頁；改 header／cookie 無效",
     "last_msg": "947 bytes 安全性封鎖頁（依來源 IP）"
    },
    "list.firecrawl_stealth": {
-    "ok": 5,
+    "ok": 6,
     "fail": 0,
     "streak_fail": 0,
-    "last_ok": "2026-11-26",
+    "last_ok": "2026-12-07",
     "note": "proxy stealth + maxAge 0 + formats html；回 UTF-8 HTML，含說明欄（4417、6121、6781、6279 皆成功）"
    },
    "list.apify_webfetch_mcp": {
@@ -25,10 +25,10 @@
     "note": "formats text：Big5 中文變亂碼，但檔名／大小／日期是 ASCII 可解析（年報以 F04/FE4/FE6 代碼推定）"
    },
    "link.firecrawl_stealth": {
-    "ok": 3,
+    "ok": 4,
     "fail": 0,
     "streak_fail": 0,
-    "last_ok": "2026-11-26",
+    "last_ok": "2026-12-07",
     "note": "step=9 頁含 doc.twse.com.tw/pdf/{檔名}_{yyyyMMdd_HHmmss}.pdf"
    },
    "link.apify_webfetch_mcp": {
@@ -47,12 +47,12 @@
     "note": "拿到 step=9 連結後 curl 時好時壞（1521 成功；8433 傳 360KB 斷線後即回封鎖頁；6279 947 bytes）"
    },
    "pdf.apify_raw_mcp": {
-    "ok": 2,
-    "fail": 1,
+    "ok": 3,
+    "fail": 2,
     "streak_fail": 0,
-    "last_ok": "2026-11-26",
-    "note": "call-actor apify/web-fetch formats raw → get-dataset-items fields raw（結果過大自動存檔）→ ingest。actor 抓檔上限 120 秒且 input 沒有逾時參數；逾時就用同一個 step=9 連結再跑一次（1264 Q3：第 1 次 122 秒逾時、第 2 次 79 秒成功；6279 Q3 95 秒）",
-    "last_fail": "2026-11-26"
+    "last_ok": "2026-12-07",
+    "note": "2832 Q3 3.2MB 第1次 Timed out after 120s",
+    "last_fail": "2026-12-07"
    },
    "pdf.apify_markdown_mcp": {
     "ok": 1,
@@ -81,7 +81,8 @@
    "ir": "https://tfmi.com.tw/investors-Financial",
    "notes": [
     "2026-11-01 官網 PDF curl 可下載，上架晚於 TWSE"
-   ]
+   ],
+   "en_lag_days": 45
   },
   "6121": {
    "name": "新普",
@@ -124,5 +125,5 @@
    "market": "上櫃"
   }
  },
- "updated": "2026-11-26"
+ "updated": "2026-12-07"
 }
