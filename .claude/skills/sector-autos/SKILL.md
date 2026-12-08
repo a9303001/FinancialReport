@@ -6,7 +6,7 @@ description: 汽車與零組件產業分析 Skill。涵蓋整車廠、OEM 零組
 # sector-autos — 汽車與零組件
 
 > **目的與用法**：分析整車與汽車零組件個股時，由 `sector-router` 判定後載入；先過 `sector-router` §5 共通框架，再用本檔做產業加碼檢查，輸出依 `sector-router` §6。
-> **相關**：車用晶片另載 `sector-semiconductors`；連接器與電子模組可加載 `sector-hardware`；車廠專屬融資加載 `sector-banks` §10。
+> **相關**：車用晶片加載 `sector-semiconductors`；連接器與電子模組可加載 `sector-hardware`；車廠專屬融資加載 `sector-banks` §10。
 
 ---
 
