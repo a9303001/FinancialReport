@@ -6,8 +6,8 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 /goal
 # stateAnalysis — 國家層級房地產景氣 × REIT 深度分析
 
-- **做什麼**：回答一般人最想知道的四件事——「{國家}的房地產信託現在該買、該等還是避開？哪幾檔？為什麼？要等到什麼時候、看什麼訊號？」——整份重寫 `{cc}_state/AnalysisResult.md`。
-- **輸入**：`$ARGUMENTS`＝國家代碼（空白或不像國家代碼 → 從使用者訊息解析；仍沒有就詢問，不可猜）。**產出**：`{cc}_state/AnalysisResult.md`、`Log/stateAnalysis_{CC}_{yyyyMMdd}.md`。
+- **目的**：回答一般人最想知道的四件事——「{國家}的房地產信託現在該買、該等還是避開？哪幾檔？為什麼？要等到什麼時候、看什麼訊號？」——整份重寫 `{cc}_state/AnalysisResult.md`。
+- **輸入**：`$ARGUMENTS`＝國家代碼。如果空白或不像國家代碼，就從使用者訊息解析；仍沒有就詢問使用者，不要猜。**產出**：`{cc}_state/AnalysisResult.md`、`Log/stateAnalysis_{CC}_{yyyyMMdd}.md`。
 - **讀者**：沒有財經背景、用手機看的台灣投資人。只看〇章（30 秒）就知道要不要動作；看完〇～四章（約 3 分鐘）就知道買哪幾檔、為什麼、等什麼；第五章以後是給想查證的人看的佐證。
 - **分工**：`collectState` 只收原始資料到 `{cc}_state/` → 本 Skill 是唯一做判斷與寫結論的地方 → 單一 REIT 的完整分析交給 `StockAnalysis`。
 - **檔案**：`references/output_template.md`（版面的唯一來源）｜`references/{cc}.md`（該國門檻、標的池、錨點、行事曆；只讀當次國家）｜`scripts/state_analysis_tools.py`（子命令 `skeleton`／`series`／`budget`／`check`／`selftest`）。
@@ -16,30 +16,30 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 
 1. **越重要越上面**：章節順序照 §4.1；每章第一行就是結論；章內條目依重要性（對配息影響大小）由高到低排，因為讀者常只看開頭。
 2. **一般人看得懂**：〇～四章零術語（§5.8 與 `<REF>` 禁用詞改白話）；五～十四章術語第一次出現寫「白話（英文）」並收進名詞小辭典。每個數字後接 👍／➖／👎 與一句白話。
-3. **時間戳**：第一行 `> **更新時間（Last Updated）：yyyy/MM/dd HH:mm:ss (UTC+8)**`，全檔寫完才取真實系統時間（`TZ=Asia/Taipei date "+%Y/%m/%d %H:%M:%S"`）。
+3. **時間戳**：第一行 `> **更新時間（Last Updated）：yyyy/MM/dd HH:mm:ss (UTC+8)**`，全檔寫完才取真實系統時間（`TZ=Asia/Taipei date "+%Y/%m/%d %H:%M:%S"`），因為雲端容器預設 UTC，會差 8 小時甚至差一天。
 4. **防幻覺**：每個數字附來源＋資料日期；查不到寫 `N/A（原因）`；自算的附公式或標 `(估)`。數字、連結、日期只能來自實際查到的來源，不用訓練記憶補。
 5. **依規則判定**：溫度計、五盞燈、階段、4／5 個月規則、逐檔燈號照 §5 與 `<REF>`；長序列用 `series` 算。
 6. **每單位化**：個別 REIT 金額都附每口／每單位金額，影響類再寫「配息約 ±X%」。
-7. **零表格**：用條列與全形「｜」寫，不用 Markdown 表格、`<table>`、Tab 對齊、code block（手機上會跑版）。
+7. **零表格**：用條列與全形「｜」寫，不用 Markdown 表格、`<table>`、Tab 對齊、code block，因為手機上會跑版。
 8. **整份重寫**：以上一版為素材重新寫一份，不接在舊內容後面；只留會改變決策的內容；長期記憶（§3.2）要完整帶過去。
 9. **長度**：全檔 ≤ 1000 行（目標 ≤ 800）、≤ 60,000 字元、單行 ≤ 200 字元（一般人區 ≤ 120）；各章守 §4.1；用腳本實測。
 10. **檔案隔離**：只寫 `{cc}_state/AnalysisResult.md`、`Log/stateAnalysis_{CC}_{yyyyMMdd}.md`、本 Skill（維護用）。`{cc}_state/` 其他檔是 collectState 的，只讀不改。
 
 ## 1. 參數與路徑
 
-- `cc`：2～3 個小寫字母（別名 japan→jp、hong kong→hk、taiwan→tw）；`references/{cc}.md` 不存在 → 先走 §6 新國家流程。
+- `cc`：2～3 個小寫字母（別名 japan→jp、hong kong→hk、taiwan→tw）。如果 `references/{cc}.md` 不存在，就先走 §6 新國家流程。
 - `<REPO>` repo 根目錄｜`<SKILL>`＝`<REPO>/.claude/skills/stateAnalysis`（Gemini 用 `.agents/`）｜`<REF>`＝`<SKILL>/references/{cc}.md`｜`<TPL>`＝`<SKILL>/references/output_template.md`｜`<TOOLS>`＝`<SKILL>/scripts/state_analysis_tools.py`
 - `<FOLDER>`＝`<REPO>/{cc}_state`｜`<OUT>`＝`<FOLDER>/AnalysisResult.md`｜`<SCRATCH>` 暫存目錄（不在 repo 內）｜`TODAY`（UTC+8）
 
 ## 2. 流程（某一項失敗時，記錄後繼續下一項）
 
 1. **準備**：讀 `<REF>`、`<TPL>`；`git fetch origin master && git merge --no-edit FETCH_HEAD`。如果 `<FOLDER>` 沒資料或最新月檔早於 1 個月前，就照樣做、靠 deep research 補，並在第十四章寫「建議先跑 `{cc} /collectState`」。
-2. **讀回**（§3.1）：決定輪次 N 與深挖焦點（§3.3）。如果上一版存在 → `python <TOOLS> budget --file <OUT>`；如果它的章名對不上現行樣板 → `python <TOOLS> skeleton --cc {cc} > <SCRATCH>/draft.md`，把舊內容依新順序搬進骨架。
-3. **Delta Scan**：依 `<REF>` 發布行事曆確認上一版之後哪些數據有新一期；沒有的標 `＝（自 yyyy-mm-dd 起未更新）`。
+2. **讀回**（§3.1）：決定輪次 N 與深挖焦點（§3.3）。如果上一版存在，就跑 `python <TOOLS> budget --file <OUT>`；如果它的章名對不上現行樣板，就跑 `python <TOOLS> skeleton --cc {cc} > <SCRATCH>/draft.md`，把舊內容依新順序搬進骨架。
+3. **Delta Scan**：依 `<REF>` 發布行事曆確認上一版之後哪些數據有新一期；沒有新一期的標 `＝（自 yyyy-mm-dd 起未更新）`。
 4. **Deep research**：先清上一版第十四章 P0，再做本輪焦點與每輪必抓（§3.1）。
 5. **判定**：新月份寫進序列 → `python <TOOLS> series --file <草稿>` → 溫度計 → 五盞燈 → 階段 → 逐檔數字與燈號 → 政策劇本 → 利率敏感度。
-6. **Final Rewrite**（§7）：先砍 → 寫佐證區（五～十四章）→ 名詞小辭典 → 一般人區（四 → 三 → 二 → 一 → 〇，最後寫最重要的〇章，確保它是全文的濃縮）→ 前置資訊條；寫作中可跑 `check --draft`。
-7. **蓋時間戳** → `python <TOOLS> check --cc {cc} --file <OUT>`，必須印出 `0 個 FAIL`（結束碼 0）；WARN 逐項處理或在日誌說明。
+6. **Final Rewrite**（§7）：先砍 → 寫佐證區（五～十四章）→ 名詞小辭典 → 一般人區（四 → 三 → 二 → 一 → 〇；最後寫最重要的〇章，因為它必須是全文的濃縮）→ 前置資訊條；寫作中可跑 `python <TOOLS> check --cc {cc} --file <草稿> --draft`。
+7. **蓋時間戳** → `python <TOOLS> check --cc {cc} --file <OUT>`，必須印出 `0 個 FAIL`（結束碼 0）；WARN 不影響結束碼，但要逐項處理或在日誌說明。
 8. **交付**（§8）。
 
 ## 3. 資料、記憶與研究
@@ -49,20 +49,20 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - **collectState 原始資料**：`<FOLDER>/0.Index.md` → 挑讀單篇（`Data`、`Policy` 優先，再 `Report`、`REIT`、`News`、`Sentiment`；上一版已引用且沒更新的不重讀）；`{yyyyMM}_{CC}_輿情新聞.md`（當月與上月）。這些是事實素材，結論由本 Skill 自己判斷。
 - **本機 REIT 資料夾**（`<REF>` 本機追蹤組）的 `AnalysisResult.md`：DPU、NAV、LTV、單位數。
 - **篩選結果**：`JpReitScreenerResult/0.JpReitScreenerResult.md`、`HkReitScreenerResult/0.HkReitScreenerResult.md`。
-- **Gemini 版**（`Analysis/JpStateResult.md`、`Analysis/HkStateResult.md`）：只作交叉驗證與序列種子，沒回一手核對的標 `(種子)`，只能放佐證區、不進燈號判定。判斷細節沒寫到 → 回查 `Analysis/gemini_JPState.md`／`gemini_HkState.md`；衝突時 `<REF>` ＞ 本檔 ＞ gemini。
-- **網路**：抓取技術依 `collectStk` §3／§4，國家站點見 `collectState` §4／§5。優先序：官方 ＞ 投行／評級 ＞ 顧問行 ＞ 媒體 ＞ 論壇（只作情緒）。轉載數字矛盾 → `⚠️ 未經證實`，核對前不進結論。
+- **Gemini 版**（`Analysis/JpStateResult.md`、`Analysis/HkStateResult.md`）：只作交叉驗證與序列種子；沒回一手核對的標 `(種子)`，只能放佐證區、不進燈號判定。如果判斷細節本檔與 `<REF>` 沒寫到，就回查 `Analysis/gemini_JPState.md`／`gemini_HkState.md`；衝突時 `<REF>` ＞ 本檔 ＞ gemini。
+- **網路**：抓取技術依 `collectStk` §3／§4，國家站點見 `collectState` §4／§5。優先序：官方 ＞ 投行／評級 ＞ 顧問行 ＞ 媒體 ＞ 論壇（只作情緒）。如果轉載數字互相矛盾，就標 `⚠️ 未經證實`，核對前不進結論。
 - **每輪必抓**：標的池全部現價（同一取價日）、政策利率、10 年公債、匯率（對 TWD、USD；hk 加 HKD／RMB）。個別 REIT 財報先讀本機 REIT 資料夾，缺的用 `edinet`（jp）／`hkexnews`（hk）skill 或官網 IR 補，找到即止。
-- 發現 collectState 檔的數字有錯 → 記在第十四章，不改它的檔。
+- 如果發現 collectState 檔的數字有錯，就記在第十四章，不改它的檔（檔案隔離見 §0 第 10 條）。
 
-### 3.2 長期記憶（collectState 只留 1 個月，`<OUT>` 是唯一長期存放處）
+### 3.2 長期記憶（collectState 只留 1 個月，所以 `<OUT>` 是唯一長期存放處）
 - 必須帶下去：40／60 個月序列、季度與年度指標最新一期、逐檔 DPU／NAV／LTV／單位數、政策錨點與里程碑、未結待辦、仍用得到的辭典詞。
-- 沿用寫 `數值（原文發布日 yyyy-mm-dd，來源）＝（自 yyyy-mm-dd 起未更新）`；有新一期就換掉標 🔄。原檔已刪的回一手核對；查不到又超過 12 個月 → 刪除或標 `(舊)`。
+- 沿用寫 `數值（原文發布日 yyyy-mm-dd，來源）＝（自 yyyy-mm-dd 起未更新）`；有新一期就換掉標 🔄。如果原檔已刪，就回一手來源核對；查不到又超過 12 個月，就刪除或標 `(舊)`。
 - 標記：🆕 新增｜🔄 更新（寫「從 X 變成 Y」）｜⏸ 沿用｜🔧 改口｜`(估)`｜`(舊)` 逾 6 個月｜`⚠️` 未證實。時效：≤ 90 天可進一般人區；91 天～12 個月只放佐證區；> 12 個月只當背景。
 
 ### 3.3 輪次與深挖焦點
 - N＝上一版＋1（首輪 1）。焦點＝N ÷ 4 餘數：0＝A 利率 × 政策制度｜1＝B 長序列｜2＝C REIT 財務估值與利率防禦｜3＝D 商業地產供需 × 輿情 × 匯率。
 - 每輪最多新增 2 個 `###` 深挖小節（放在對應佐證章內），新增幾個就汰除幾個，全檔 ≤ 6 個。
-- **輕量輪**：距上一版 < 6 小時且 Delta Scan 全是 `＝` → 不深挖，改抽查 ≥ 5 個關鍵數字回一手來源；仍整份重寫並瘦身。
+- **輕量輪**：如果距上一版 < 6 小時且 Delta Scan 全是 `＝`，就不深挖，改抽查 ≥ 5 個關鍵數字回一手來源；仍整份重寫並瘦身。
 
 ## 4. 輸出規格（版面照 `<TPL>`）
 
@@ -112,7 +112,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
   - **七、利率物價匯率**：依對判定影響排序：政策利率與下次會議、市場預期、10 年公債、配息率與公債差、通膨（含房租）、薪資、匯率（含 3 個月前）；hk 加 HIBOR、LPR。
   - **八、分板塊**：整體（章首）→ 依 `<REF>` 板塊逐卡「階段（上次）→ 2～3 個數字與門檻比較 → 白話」，與 REIT 持有最相關的板塊在前；hk 分 8A 香港、8B 中國。
   - **九／十、房價與租金**：強制行（章首）→（十加連動）→ 每區摘要（`series` 輸出）→ 怎麼讀 → 序列（§5.4）→ 口徑。
-  - **十一、政策**：政策結論（章首）→ 劇本機率 → 里程碑 → 法規錨點 → 逐檔敏感度。非焦點 A 輪且里程碑無變化 → 標 `＝`、壓到 ≤ 15 行。
+  - **十一、政策**：政策結論（章首）→ 劇本機率 → 里程碑 → 法規錨點 → 逐檔敏感度。如果不是焦點 A 輪且里程碑無變化，就標 `＝`、壓到 ≤ 15 行。
   - **十二、輿情**：「網路情緒和實際數字一致嗎」（章首，含已辨識假消息）→ 依地區小標，一則一行（來源時間｜白話翻譯｜多空｜可信度＋理由｜對投資影響），可信度高的在前。
   - **十三、資料來源**：讀了哪些 collectState 檔、一手來源成功／失敗、逐檔年報季報是否找到（找到與否、來源、缺漏原因）、資料新鮮度。
   - **十四、缺口與待辦**：P0 → P1 → P2，一行一項，原因只限 ① 未發布 ② 被擋 ③ 預算不足 ④ 需更多期數；P0 改變結論／P1 改變把握度／P2 背景；延宕 3 次必須做掉或結案；本次清償；30 天行事曆。
@@ -166,7 +166,7 @@ jp → JPY；hk → HKD（87001 用 RMB 附 HKD）；中國總體 → RMB。全�
 - 五盞燈、階段①～④、4 個月規則、5 個月規則、Focus、A／B 組 → 改寫成「5 個進場條件已達成 X 個」與白話條件
 
 ## 6. 國家模組
-現有 `jp.md`、`hk.md`（含中國）。每份含：核心心法、溫度計卡與門檻、借錢成本與便宜度、週期錨點、四階段、五盞燈、長序列地區與口徑、5 個月規則連動、標的池、完整版加欄、政策錨點與情境、預扣稅率、一般人區加碼禁用詞、不做清單、發布行事曆。新國家：先照這些欄位寫 `references/{cc}.md`（本機追蹤組＝根目錄該國 REIT 資料夾），把加碼禁用詞寫進 `<TOOLS>` 的 `COUNTRY_JARGON`，跑 `selftest`，再開始分析。
+現有 `jp.md`、`hk.md`（含中國）。每份含：核心心法、溫度計卡與門檻、借錢成本與便宜度、週期錨點、四階段、五盞燈、長序列地區與口徑、5 個月規則連動、標的池、完整版加欄、政策錨點與情境、預扣稅率、一般人區加碼禁用詞、不做清單、發布行事曆。新國家：依序 ① 照這些欄位寫 `references/{cc}.md`（本機追蹤組＝根目錄該國 REIT 資料夾）② 把加碼禁用詞寫進 `<TOOLS>` 的 `COUNTRY_JARGON` ③ 跑 `python <TOOLS> selftest` 到 0 FAIL ④ 再開始分析。
 
 ## 7. Final Rewrite（每次都做）
 
@@ -185,13 +185,13 @@ jp → JPY；hk → HKD（87001 用 RMB 附 HKD）；中國總體 → RMB。全�
 
 - **交付前確認**：`check` 0 FAIL；只讀〇章能回答「買不買、何時」；隨機抽 10 行佐證區都有好壞符號或白話；〇、一、四、五、六章燈號與階段一致；抽 3 個 REIT 金額能用「金額 ÷ 單位數」還原；好消息壞消息並陳；第十三章有搜尋狀態；`git diff --name-only` 只含 §0 第 10 條允許寫的檔。
 - **日誌** `Log/stateAnalysis_{CC}_{yyyyMMdd}.md`（≤ 30 行；同日已有就整份改寫）：輪次、焦點、輕量輪、溫度計與燈號變化、`check` 實測行數與字元、超預算處理、資料缺口、Skill 維護（沒有寫「無」）。
-- **commit／push**：`git commit -m "stateAnalysis {CC}: 第 N 輪 - <一句話結論>"`。雲端／feature 分支 → push 該分支並開 PR；本機直跑 → push `master`。被拒先 `git fetch origin master && git merge --no-edit FETCH_HEAD`；網路失敗重試 4 次（2/4/8/16 秒）。
+- **commit／push**：`git commit -m "stateAnalysis {CC}: 第 N 輪 - <一句話結論>"`。如果在雲端或 feature 分支，就 push 該分支並開 PR；如果是本機直接執行，就 push `master`。如果 push 被拒，就先 `git fetch origin master && git merge --no-edit FETCH_HEAD` 再 push；網路失敗重試 4 次（間隔 2、4、8、16 秒）。
 - **對話回覆**：一句話結論｜房市溫度與便宜度｜五盞燈與進場推估｜🟢🟡🔴 代號｜4／5 個月規則｜政策結論｜輸出行數與 check 結果｜主要缺口｜push 狀態。
 - **維護**：
   1. 國家門檻、標的池、錨點改 `references/{cc}.md`；禁用詞同步 `COUNTRY_JARGON`。
   2. 版面改 `<TPL>`、行數改 §4.1，同步 `<TOOLS>` 的 `TITLES`／`ZERO_FIELDS`／`FORCED`／`REIT_FIELDS`／`BUDGET`。
-  3. 每次改完跑 `python <TOOLS> selftest`，必須 0 FAIL。
+  3. 每次改完跑 `python <TOOLS> selftest`，必須 0 FAIL（它會比對 §4.1 預算、樣板骨架、國家模組與兩份 Skill 是否相同）。
   4. 站點細節寫回 `collectState` §4／§5 或 `collectStk` §4（`collectStk/references/` 對應市場檔），本 Skill 不記。
-  5. `.claude/` 與 `.agents/` 兩份完全相同（`diff -r`）。
+  5. `.claude/` 與 `.agents/` 兩份必須完全相同（`diff -r`），因為 Gemini 讀 `.agents/`。
   6. `<OUT>` 列在 collectState `state_tools.py` 的 `PROTECTED`；改輸出檔名或待辦章號（第十四章）時，要同步 `collectState` §2 第 3 步（盤點）。
   7. 本 Skill 讀者是一般人，所以必須有名詞小辭典（這點與 StockAnalysis 不同，StockAnalysis 不寫 Glossary）；其餘寫作規則與 StockAnalysis 相同。
