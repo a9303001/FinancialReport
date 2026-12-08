@@ -38,10 +38,10 @@ curl -s -A "<UA>" "https://news.cnyes.com/news/id/{newsId}"
 ```
 
 - 公司名、代號、常用簡稱（如 `AES-KY` 與 `AES`）各查一次，用 `newsId` 去重（代號常命中盤後速報，公司名常命中重訊；代號索引可能落後數週，不可只查代號；純數字代號也會命中內文含該數字的無關文章，如「鏈文」加密貨幣稿，要依 `category` 與標題逐則排除；KY 股可能沒有中文名，不可拿相似名稱查詢，如 6781 AES-KY ≠ 4931 新盛力）[2026-11]。
-- `items` 欄位：`newsId`、`title`、`summary`、`publishAt`（**秒級** timestamp，不要除以 1000）、`category[].name`（`台股公告` = MOPS 重訊轉載）。
+- `items` 欄位：`newsId`、`title`、`summary`、`publishAt`（秒級 timestamp，直接使用、不除以 1000）、`category[].name`（`台股公告` = MOPS 重訊轉載）。
 - 用中文名查時 `title` / `summary` 會被包上 `<mark>`，寫檔前用 regex 移除 `</?mark>`。
 - 全文取頁面 JSON-LD 的 `"articleBody"`（純文字）。引用網址：`https://news.cnyes.com/news/id/{newsId}`。
-- `api.cnyes.com/media/api/v1/newspage/{newsId}` 已失效，不要用。查不到時改用較短的簡稱或代號。
+- `api.cnyes.com/media/api/v1/newspage/{newsId}` 已失效，一律用上面的 `news.cnyes.com` 單篇頁。查不到時改用較短的簡稱或代號。
 - 超出三個月的項目不必抓全文。
 
 ## §5.2 股市爆料同學會（CMoney）官方 API
@@ -59,9 +59,9 @@ curl -s "https://www.cmoney.tw/api/mach/api/Article/{文章id}/Comments?fetch=50
   -H "Authorization: Bearer {access_token}" -H "X-Version: 2.0"
 ```
 
-- 回傳 `{articles, hasNext, nextCursor}`；**分頁只能用 `&cursor={nextCursor}`**（`skipCount`/`offset` 無效，會一直回同一頁），並用 `id` 去重。
+- 回傳 `{articles, hasNext, nextCursor}`；分頁只能用 `&cursor={nextCursor}`（`skipCount`/`offset` 無效，會一直回同一頁），並用 `id` 去重。
 - 型別段：`AllLatest`（抓輿情用）、`AllHottest`、`news`。美股端點 `.../Article/USStocks/{代號}/{型別}`（未逐一驗證）。
-- 欄位：`id`、`content.text`、`createTime`（**毫秒**，要除以 1000）、`commentCount`、`emojiCount`。原文網址：`https://www.cmoney.tw/forum/article/{id}`。
+- 欄位：`id`、`content.text`、`createTime`（毫秒，要除以 1000）、`commentCount`、`emojiCount`。原文網址：`https://www.cmoney.tw/forum/article/{id}`。
 - 只對 `commentCount > 0` 的文章抓留言。
 
 | 症狀 | 修法 |
