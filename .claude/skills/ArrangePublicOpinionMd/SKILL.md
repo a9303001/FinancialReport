@@ -12,19 +12,15 @@ description: 掃描 FinancialReport 內所有公司資料夾，將「輿情／�
 ## 不可違反規則
 
 1. **只動輿情檔**：年報、季報、公司公告 report 不納入、不刪除、不改名（§3.1 黑名單）。
-2. **先驗證再刪除**：原檔內容確認出現在彙整檔之前，不刪除（§5）。
+2. **先驗證再刪除**：確認原檔內容已出現在彙整檔，才刪原檔（§5）。
 3. **原文照抄**：只做標題階層下降與來源註記，不摘要、不改寫、不刪節（§4）。
-4. **灰色地帶偏向不動**：寧可漏整理，也不可誤刪財報。
+4. **灰色地帶保留不動**：判斷不確定的檔列入人工確認、不併入也不刪，因為漏整理下次可以補，誤刪財報無法挽回。
 
 ## 0. 執行方式（固定，無參數，不反問使用者）
 
-| 項目 | 固定行為 |
-| :--- | :--- |
-| 處理範圍 | 全部公司資料夾、全部年份（每公司每年一份彙整檔） |
-| `discard/` | 完全跳過 |
-| 動作 | 實際寫檔與刪檔（沒有 dry-run） |
-
-`ROOT` = FinancialReport repo 根目錄（本機 clone；Windows 通常是 `d:\FinancialReport`）。
+- **處理範圍**：全部公司資料夾、全部年份（每公司每年一份彙整檔）；`discard/` 完全跳過。
+- **動作**：實際寫檔與刪檔（沒有 dry-run）。
+- `ROOT` = FinancialReport repo 根目錄（本機 clone；Windows 通常是 `d:\FinancialReport`）。
 
 首選做法是執行附帶的參考實作，它已完整實作 §1～§6：
 
@@ -33,7 +29,7 @@ python .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py -
 ```
 
 - 預期結果：印出 `公司 N｜掃描 N｜輿情 N｜彙整檔 N｜刪除 N｜人工確認 N` 與報告路徑；`ROOT` 錯誤時印 `[中止]` 並以結束碼 1 結束。
-- 一律用 `.py` 檔執行、全程 `encoding='utf-8'`，因為 Windows 中文路徑用 `python -c "…"` inline 會亂碼。如果不用腳本而手動執行，仍必須遵守 §1～§6。
+- 一律用 `.py` 檔執行、全程 `encoding='utf-8'`，因為 Windows 中文路徑用 `python -c "…"` inline 會亂碼。如果不用腳本而手動執行，同樣照 §1～§6 做。
 
 ## 1. 流程
 
@@ -92,7 +88,7 @@ python .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py -
 
 ### 3.3 灰色地帶 → 內容判定
 
-黑白名單都沒中的檔，必須讀前 60 行加中段 20 行再判定：
+黑白名單都沒中的檔，讀前 60 行加中段 20 行再判定：
 
 | 判定 | 特徵字串（出現任一） |
 | :--- | :--- |
@@ -186,9 +182,9 @@ python .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py -
 
 ### 5.2 刪除規則
 
-- 一次刪一個明確的單一路徑；指令裡不用萬用字元 `*`、`?`，也不用 `rm -rf`、`Remove-Item -Recurse`。
+- 一次刪一個明確的單一路徑；指令裡不用萬用字元 `*`、`?`，也不用 `rm -rf`、`Remove-Item -Recurse`，因為一個錯字就會刪到財報。
 - 優先用 `git rm "<path>"`，因為可以復原。
-- 只刪 `.md`，不刪資料夾；年報／季報／公告／分析報告／彙整檔本身一律不刪。
+- 只刪 `.md`，不刪資料夾；年報／季報／公告／分析報告／彙整檔本身一律保留。
 - 逐檔記錄公司、檔名、bytes、併入的彙整檔，供 Phase 6 報告使用。
 
 ```bash

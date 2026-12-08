@@ -15,7 +15,7 @@ description: 掃描 FinancialReport 內公司資料夾，用 MCP 工具 convert_
 - `<REPO>`：repo 根目錄絕對路徑（Windows 本機如 `D:\FinancialReport`；Claude Code 雲端如 `/home/user/FinancialReport`）。
 - `<SCRATCH>`：暫存工作目錄絕對路徑。
 - 公司資料夾：`<REPO>` 底下以公司命名的子資料夾（如 `<REPO>/UHS`）。
-- `<SCOPE>`（選填）：只掃描這個資料夾，必須是 `<REPO>` 內既有資料夾的絕對路徑。不填 = 掃整個 `<REPO>`。
+- `<SCOPE>`（選填）：只掃描這個資料夾，必須是 `<REPO>` 內既有資料夾的絕對路徑；不填 = 掃整個 `<REPO>`。
 - 待轉換檔：同目錄下沒有同名非空 `.md` 的 PDF（加 `--html` 時含 `.htm`／`.html`）。
 - `<SKILL>`：本 skill 資料夾（Claude 用 `<REPO>/.claude/skills/Convert2md`；Gemini 用 `<REPO>/.agents/skills/Convert2md`，內容相同）。
 
@@ -24,8 +24,8 @@ description: 掃描 FinancialReport 內公司資料夾，用 MCP 工具 convert_
 1. PDF 必須用 MCP 工具 `convert_pdf_to_markdown`（來自 `pymupdf4llm-mcp`）轉；HTML（`.htm`／`.html`）必須用 `scripts/html2md.py` 轉（SEC iXBRL 實測 2026-11）。三支腳本都只用 Python 標準函式庫。
 2. 所有路徑一律用絕對路徑。
 3. `image_path` 固定填 `<SCRATCH>/pdf_images`，因為填公司資料夾會在資料夾裡留下大量圖片。
-4. 刪檔只透過 `scripts/verify_and_report.py` 執行，每次一個明確路徑；不用萬用字元 `*`。
-5. 只能刪三種檔：①成功轉換的來源 PDF／HTML ②CID 失敗的 `.md` ③暫存圖片。其他一律不刪；轉換失敗時保留來源檔。
+4. 刪檔只透過 `scripts/verify_and_report.py` 執行，每次一個明確路徑，指令裡不用萬用字元 `*`。
+5. 只刪三種檔：① 成功轉換的來源 PDF／HTML ② CID 失敗的 `.md` ③ 暫存圖片。其他檔一律保留；轉換失敗時保留來源檔。
 6. 單一檔案失敗 → 記錄後繼續下一個，不中止整批。
 7. HTML 只在加 `--html` 時處理（目前只有 `edgar` skill 會加）；不加時只轉 PDF。
 
@@ -39,8 +39,6 @@ description: 掃描 FinancialReport 內公司資料夾，用 MCP 工具 convert_
 步驟 5  回報結果             → 把報告貼給使用者
 ```
 
----
-
 ## 步驟 1 — 產生待轉換清單
 
 ```bash
@@ -50,12 +48,13 @@ python <SKILL>/scripts/scan_pending.py <REPO> <SCRATCH> [<SCOPE>] [--html]
 - 只想轉某個資料夾時必須加 `<SCOPE>`（例：`collectState` 填 `<REPO>/jp_state`、`collectStk` 填公司資料夾），因為不填會把 `History/`、`Prompt/` 等不相干資料夾的 PDF 也轉掉並刪除。`<SCOPE>` 不在 `<REPO>` 內或不存在時，腳本印 `[錯誤]` 並結束。
 - `--html`：一併列出 `.htm`／`.html`。`edgar` skill 印出 `CONVERT2MD_HTML=1` 時要加。
 - 輸出 `<SCRATCH>/convert_tasks.json`（每筆有 `company`、`type`、`src`、`md`、`save_path`），並逐筆印出待轉換清單。略過的資料夾：`.git`、`.github`、`.claude`、`.agents`、`Log`、`node_modules`、`__pycache__`、`.venv`。
-- 如果待轉換為 0 → 跳過步驟 2、3，直接做步驟 4。
+- 如果待轉換為 0，就跳過步驟 2、3，直接做步驟 4。
+- 多個子代理人平行轉檔時，每家公司用自己的 `<SCRATCH>/c2m_{TICKER}/` 當 `<SCRATCH>`，因為共用同一份 `convert_tasks.json` 會處理到別家的任務 [2026-12]。
 
 ## 步驟 2 — 檢查工具
 
-- 如果清單有 `type: pdf` → 確認 `convert_pdf_to_markdown` 可用；不可用就跳過 PDF 的步驟 3（HTML 照轉），並在報告寫上錯誤訊息。
-- 如果清單只有 `type: html` → 不需要 MCP，直接做步驟 3a。
+- 如果清單有 `type: pdf`，就確認 `convert_pdf_to_markdown` 可用；不可用就跳過 PDF 的步驟 3（HTML 照轉），並在報告寫上錯誤訊息。
+- 如果清單只有 `type: html`，就不需要 MCP，直接做步驟 3a。
 
 ## 步驟 3 — 逐一轉檔
 
@@ -70,11 +69,11 @@ python <SKILL>/scripts/html2md.py --tasks <SCRATCH>/convert_tasks.json
 | 參數 | 值 |
 | :--- | :--- |
 | `file_path` | 清單的 `src` 欄位（PDF 絕對路徑） |
-| `save_path` | 清單的 `md` 欄位，也就是**輸出 `.md` 的完整檔案路徑**。工具說明寫 directory，但實測（2026-09、2026-11）填資料夾會回 `[Errno 21] Is a directory` |
+| `save_path` | 清單的 `md` 欄位，也就是輸出 `.md` 的完整檔案路徑。工具說明寫 directory，但實測（2026-09、2026-11）填資料夾會回 `[Errno 21] Is a directory` |
 | `image_path` | `<SCRATCH>/pdf_images`（固定值） |
 
 - `save_path` 必填，因為不填時工具會把整份 Markdown 回傳到對話裡，塞爆 context。
-- 每次呼叫後：確認輸出的 `.md` 檔名 = PDF 檔名換成 `.md`，不一致就改名；工具回傳錯誤 → 記下錯誤，繼續下一個。
+- 每次呼叫後確認輸出的 `.md` 檔名 = PDF 檔名換成 `.md`；不一致就改名成清單 `md` 欄位的名字。工具回傳錯誤 → 記下錯誤，繼續下一個。
 
 ## 步驟 4 — 品質檢查、刪檔、報告
 
@@ -98,21 +97,16 @@ python <SKILL>/scripts/verify_and_report.py <SCRATCH>/convert_tasks.json
 
 把 `verify_and_report.py` 印出的報告貼給使用者，說明掃描幾個 PDF（／HTML）、成功幾個、失敗幾個。
 
----
-
 ## 錯誤處理
+
+步驟內已寫的情況（工具不存在、清單是空的、檔名不同、單檔失敗）照該步驟處理；其他情況：
 
 | 狀況 | 處理 |
 | :--- | :--- |
-| 某 PDF 工具回傳錯誤 | 記錄 → 繼續下一個 |
-| 輸出 `.md` 檔名不同 | 改名成清單 `md` 欄位的名字 |
 | 輸出 `.md` 是 0 KB | 交給 `verify_and_report.py` 處理 |
-| 工具不存在 | 跳過步驟 3，直接做步驟 4，報告寫錯誤訊息 |
-| 待轉換清單是空的 | 跳過步驟 2、3，直接做步驟 4 |
 | 公司資料夾出現 `.png`／`.jpg` | `image_path` 填錯了：刪掉這些圖片，改填 `<SCRATCH>/pdf_images` |
 | `.md` 內有 `pdf_images` 圖片連結 | `verify_and_report.py` 會自動移除（只處理成功的檔） |
-| 150 頁以上回「timed out after 60s」 | 伺服器仍在背景寫檔：不要重送，等 `.md` 出現且大小不再變動再做步驟 4。沿用原本的 `convert_tasks.json`，不要重跑 `scan_pending.py`，因為背景寫完的 `.md` 會讓 PDF 被判為已轉換、清單變空，步驟 4 就不會刪 PDF [2026-12] |
-| 多個子代理人平行轉檔 | 每家公司用自己的 `<SCRATCH>/c2m_{TICKER}/` 當 `<SCRATCH>`，因為共用同一份 `convert_tasks.json` 會處理到別家的任務 [2026-12] |
+| 150 頁以上回「timed out after 60s」 | 伺服器仍在背景寫檔：不重送，等 `.md` 出現且大小不再變動再做步驟 4。沿用原本的 `convert_tasks.json`、不重跑 `scan_pending.py`，因為背景寫完的 `.md` 會讓 PDF 被判為已轉換、清單變空，步驟 4 就不會刪 PDF [2026-12] |
 | `html2md.py` 印 `FAIL` | 記錄錯誤訊息 → 繼續；如果是腳本 bug，修 `scripts/html2md.py`，再跑 `edgar.py selftest --offline`（內含 html2md 測試案例） |
 | HTML 轉出的 `.md` 還有大量 `<div`／`ix:` 標籤 | `html2md.py` 沒處理到新的 HTML 寫法 → 修 `scripts/html2md.py`，並在 `edgar.py selftest` 補案例 |
 | 任一腳本有 bug | 修 `scripts/` 下對應的檔。`.claude/skills/Convert2md/` 是唯一編輯來源，改完跑 `python .claude/skills/collectStk/scripts/selfcheck.py --fix` 同步到 `.agents/` 並做編譯檢查 |

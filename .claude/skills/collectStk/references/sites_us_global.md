@@ -15,9 +15,9 @@
 | American City Business Journals `bizjournals.com`（如 Washington Business Journal） | `WebFetch` 回「unable to fetch」；`firecrawl_scrape` 回 200 但正文在付費牆後，只有 metadata（`publish-date`、`description`、`ta:card-*` 社群摘要） | 取 metadata 當摘要並註明付費牆；正文改用 Exa `web_search_exa` 找同事件的地方電視台／校園報（FOX 5 DC、WJLA、GW Hatchet 可回全文）[2026-12] |
 | 美國地方媒體（中資美國廠，如福耀 FGA：Dayton Daily News `daytondailynews.com`、WHIO `whio.com`） | 中文媒體與 HKEX 不一定轉載；SSR，`curl -L` 可讀 | 用 `firecrawl_search` + `site:x.com {公司英文名}` 找地方媒體 X 貼文（訴訟、火災、勞資常只在這裡出現），再 `curl` 原文：Dayton Daily News（TNCMS）正文在 `<p>`、時間取 JSON-LD `datePublished`；WHIO（Arc）正文在 JSON `"content":"..."` 欄位 [2026-11] |
 | 美股分析師評級 | yfinance `get_recommendations`（`upgrades_downgrades`）可列出券商、評等、目標價與時間，但小型股常回空陣列，2026-11 對 CF、EVTC 回錯誤 `'GradeDate'` | 回空或錯誤時先用 `firecrawl_search`（query 寫 `site:x.com ${代號} {公司名}` 之類個股查詢時，回應 `answer` 欄會附 Benzinga news/search 結構化結果：券商、評等、目標價異動標題與 UTC 時間），或 Exa `web_search_exa`（query 寫「{公司名} {代號} stock news {月份年份}」）：會回 MarketBeat 共識稿、`ad-hoc-news.de` 目標價異動稿、TipRanks blurbs（含其他券商同週評等）全文（皆為自動稿，引用時註明），以及 Yahoo `research/stock-forecast/{代號}/` 的 Argus 評等／目標價異動列表與 `finabase.io/symbol/{代號}/analysts` 共識 EPS／營收預估（本季、下季、本年、明年）。細節（理由、EBITDA 預估）用 `WebSearch` 找 `goldesel.de` 德文轉述單篇，`WebFetch` 可讀（頁面自註為 AI 輔助撰寫）；Yahoo `research/reports/ARGUS_*_{毫秒時間戳}` 頁可見 Argus 目標價標題，網址內時間戳即報告日 [2026-11] |
-| Seeking Alpha | `firecrawl_scrape` 全引擎失敗 | `firecrawl_search` + `site:seekingalpha.com` + `tbs: qdr:m` 找文章；Firecrawl 沒額度時改用 `WebSearch` 搭 `allowed_domains: ["seekingalpha.com"]`（可排除仿冒 SA 的垃圾頁；不加 domain 限制會混入被入侵的 `.gov.my`、`.ca.gov`、`.edu.tw`，一律排除）。Bright Data `search_engine` 選 `bing` 會回原始 HTML、無法解析，不要用。Bright Data `web_fetch`（舊名 `scrape_as_markdown`）取標題/日期/摘要（第一次常空白，重試 1 次）；Bright Data 不可用時 Apify `apify/rag-web-browser`（`query` 填文章網址）回 200，`markdown` 含發布時間、作者、Summary 與 Quick Insights（`WebFetch` 回 403）[2026-10] |
+| Seeking Alpha | `firecrawl_scrape` 全引擎失敗 | `firecrawl_search` + `site:seekingalpha.com` + `tbs: qdr:m` 找文章；Firecrawl 沒額度時改用 `WebSearch` 搭 `allowed_domains: ["seekingalpha.com"]`（可排除仿冒 SA 的垃圾頁；不加 domain 限制會混入被入侵的 `.gov.my`、`.ca.gov`、`.edu.tw`，一律排除）。Bright Data `search_engine` 選 `bing` 會回原始 HTML、無法解析，所以不選 `bing`。Bright Data `web_fetch`（舊名 `scrape_as_markdown`）取標題/日期/摘要（第一次常空白，重試 1 次）；Bright Data 不可用時 Apify `apify/rag-web-browser`（`query` 填文章網址）回 200，`markdown` 含發布時間、作者、Summary 與 Quick Insights（`WebFetch` 回 403）[2026-10] |
 | MSCI 新聞稿 | `ir.msci.com` 回 Akamai Access Denied | 改抓 `msci.com/downloads/documents/press-releases/media-room/*.pdf`，`curl` + `pdftotext` 可讀全文；PDF 網址用 `WebSearch` 找 [2026-10] |
-| Yahoo Finance（美股新聞） | yfinance `get_yahoo_finance_news` 各市場都回「No news found」或誤配同名人物 | **不要用 yfinance 新聞**。改用 `WebFetch` 抓 `finance.yahoo.com/quote/{代號}/news/`（約 12 則標題），單篇文章頁也可讀 [2026-10] |
+| Yahoo Finance（美股新聞） | yfinance `get_yahoo_finance_news` 各市場都回「No news found」或誤配同名人物 | yfinance 新聞不可用，改用 `WebFetch` 抓 `finance.yahoo.com/quote/{代號}/news/`（約 12 則標題），單篇文章頁也可讀 [2026-10] |
 | `firecrawl_search` 本身 | 一個 query 放多個 `site:` 用 OR 連接會回 0 筆 | 一次只放一個 `site:`，分開查 [2026-10] |
 
 ## §4.5 印尼（美股 ADR 的母股，如 TLK ↔ IDX `TLKM`）
@@ -49,9 +49,9 @@
 ```
 
 - 原用的 `trudax/reddit-scraper-lite` 自 2026-11 起約 1.6 秒即 FAILED（exitCode 4，run log：「Actor is under maintainence. Runs are currently disabled.」），改用本 Actor（約 20 秒完成、約 0.003 CU）。看失敗原因用 `ReadMcpResourceTool` 讀 `https://api.apify.com/v2/actor-runs/{runId}/log` [2026-11]。
-- `callOptions.maxTotalChargeUsd` **必填**，低於 0.04 會報 `less than the allowed minimum`。
+- `callOptions.maxTotalChargeUsd` 必填，低於 0.04 會報 `less than the allowed minimum`。
 - 要限定版面時用 `withinCommunity`（依序試 `wallstreetbets`、`stocks`、`investing` 或產業版）；不限定時是全站搜尋。
-- **關鍵字不可用泛用詞**（如單獨的 `stock` 會抓到卡車避震、商品補貨）。短代號（如 `UHS`）也常誤配（`University Health Services` 等），公司全名要加引號精確比對，逐則核對是否真與該公司相關。
+- 關鍵字用公司專屬詞，避開泛用詞（如單獨的 `stock` 會抓到卡車避震、商品補貨）。短代號（如 `UHS`）也常誤配（`University Health Services` 等），公司全名要加引號精確比對，逐則核對是否真與該公司相關。
 - 取結果：`get-dataset-items`（`fields: "title,communityName,postUrl,createdAt,authorName,upVotes,commentsCount"`，需要內文再取 `body`）。
 - 排除 `AutoModerator` 制式文、純表情回覆、標題與內文都沒提到該公司的貼文；r/TickerWorth、r/EverHint 等是平台自動生成文，要標明。大型雇主（如 UHS）用公司全名搜尋會被 r/jobboardsearch 徵才機器人貼文洗版（2026-12 實測 15 筆有 10 筆），一律排除；無實質討論時用 Exa 查 `adanos.com/stocks/{代號}`、`chartexchange.com/symbol/nyse-{代號}/trends/reddit/` 取 Reddit 提及數與情緒統計佐證 ⭕ [2026-12]。
 - Actor 下架時，用 Apify `search-actors`（keywords `Reddit posts`）挑月用量高、有評分的替代品。
