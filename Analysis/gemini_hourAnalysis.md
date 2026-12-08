@@ -1,234 +1,195 @@
 /goal
-# 輪替排程執行器 — StockAnalysis（Gemini 版）
 
-> **一句話任務**：按輪替表，對「一個執行日期」的所有公司，執行「深度分析 → 驗收 → 記錄 → git push」。
+# 輪替排程執行器 — StockAnalysis（跨模型通用／Gemini 版）
+
+> **一句話任務**：按 `Routines_StockAnalysis.md` 的每日輪替表，對「下一個執行日期」的所有公司依序執行「深度分析 → 產業檢核 → 實測驗收 → 記錄進度 → git push」。
 >
-> **唯一輸出檔**：`{COMPANY_FOLDER}/AnalysisResult.md`（Claude、Gemini 或任何執行者共用同一份，不再依模型分檔）。
+> **唯一輸出檔**：`<COMPANY_FOLDER>/AnalysisResult.md`（Claude、Gemini 或任何執行者共用同一份，不再依模型分檔；嚴禁加日期後綴）。
 >
-> **前置條件**：該公司已完成 collectStk（財報 + 輿情 + 轉 md），本地資料夾中已有最新資料。
+> **版面核心原則（人看在上、越重要越上面、AI 看在下）**：
+> - **最上面（第 1–3 段，給投資人 3 分鐘決策）**：投資結論（30 秒）→ 本輪新事與你問的問題 → 利多與風險速覽；越會改變買賣決策的資訊放越上面。
+> - **中間（第 4–10 段，給分析師與進階投資人查證）**：關鍵數字 → 多空詳細 → 深入分析 → 公式還原 → 財報搜尋狀態 → 流通股數變化（>10% 才列）→ 輿情彙整。
+> - **最下面（第 11 段，給下一輪 AI 交接與稽核）**：變更摘要、資料缺口與待追蹤項目；輪替排程狀態則記在 `Log/gemini_hourAnalysis_Summary.md`。
 >
-> **執行模式**：` /goal` 全自動。**嚴禁中途停下向使用者提問（禁止呼叫 `ask_question`）**，必須自主走完 Step 0 → Step 5。
+> **執行模式**：`/goal` 全自動。**嚴禁中途停下向使用者提問（禁止呼叫 `ask_question`）**，必須自主走完 Step 0 → Step 5。
 
 ---
 
-## 🚨 不可違反規則（Invariants）— 每一步都要遵守
+## 1. 不可違反規則（Invariants）
 
-| # | 規則 | 違反後果 |
-|:-:|:-----|:---------|
-| 1 | **單輪單日**：每次啟動只做**一個執行日期**的所有公司，完成即結束 | 跨日會導致進度混亂 |
-| 2 | **零阻塞**：遇到任何錯誤（逾時、被擋、API 額度）→ 記錄後繼續，不可停下等人 | 停下 = 任務失敗 |
-| 3 | **繁體中文**輸出（專有名詞首次附英文，如「每股盈餘（EPS）」） | — |
-| 4 | **防幻覺**：所有財務數據必須有來源佐證；**嚴禁用訓練資料捏造** | 捏造 = 任務失敗 |
-| 5 | **本地優先**：財報直接讀 `d:\FinancialReport\`，**嚴禁**從 GitHub 線上倉庫下載 | — |
-| 6 | **整份重寫**：交付前必須對輸出檔執行 SKILL.md §8 Final Rewrite，且第一行為真實系統時間戳 | 流水帳 = 任務失敗 |
-| 7 | **1000 行上限**：`AnalysisResult.md` 全檔不得超過 1000 行；超過就刪掉沒有投資價值的分析行（SKILL.md §8.3），並實測行數 | 超標交付 = 任務失敗 |
-
----
-
-## 工具對照表
-
-| 動作 | 工具 |
-|:-----|:-----|
-| 讀本機檔案 | `view_file`（絕對路徑） |
-| 建立/修改檔案 | `write_to_file` / `replace_file_content` |
-| 搜尋檔案 | `grep_search` / `find_by_name` / `list_dir` |
-| 執行指令 (Git/Curl) | `run_command`（cwd = `d:\FinancialReport`） |
-| 取系統時間 | `run_command`：`Get-Date -Format "yyyy/MM/dd HH:mm:ss"` |
-| 網路搜尋 | `search_web` |
-| 抓取網頁 | `read_url_content` |
-| MCP 進階爬取 | `call_mcp_tool`（Firecrawl / Bright Data / Apify / Playwright） |
+1. **單輪單日**：每次啟動只做**一個執行日期**（`target_date`）的所有公司，全部做完即收工，避免跨日造成輪替混亂。
+2. **零阻塞**：遇任何錯誤（逾時、網站被擋、API 額度用盡）記錄後繼續下一項或下一間，不可停下等人。
+3. **不編造（防幻覺）**：所有財務數據、日期與公告必須有來源佐證；查不到寫「查無＋原因」，嚴禁用訓練記憶補填。
+4. **人看在上、越重要越上面、AI 看在下**：嚴格遵守 `.claude/skills/StockAnalysis/SKILL.md` §4 的 11 段固定順序（第 1–3 段決策區置頂、第 11 段 AI 變更摘要與資料缺口置底）。
+5. **不做技術分析（`AGENTS.md` §8）**：只做基本面分析，嚴禁出現 K 線、均線、RSI／KD／MACD、布林通道、頭肩／W 底、支撐／壓力、52 週高低、單日或單週漲跌幅、量價、三大法人買賣超、融資融券與信用倍率；股價只當估值分母。
+6. **產業檢核必做（`AGENTS.md` §7）**：必依 `.claude/skills/sector-router/SKILL.md` 重新判定主／副產業（上限 3 個），載入對應 `sector-*` Skill 檢核 KPI、紅旗與評價；更新 `<COMPANY_FOLDER>/sector.md` 並通過 `sector_md.py check`。
+7. **本機優先**：財報與輿情直接讀 `<REPO_ROOT>/<COMPANY_FOLDER>/`，不重複從線上倉庫下載。
+8. **整份重寫＋實測驗收**：交付前必須依 `StockAnalysis/SKILL.md` §8 整份重寫（第一行為真實系統台北時間戳），並實跑 `check_result.py` 取得 **`0 FAIL`**（含全檔 ≤ 1000 行、全檔零表格）。
+9. **保護其他檔案**：git 提交時只暫存本輪修改的公司檔與進度檔，**嚴禁使用 `git add -A`**（避免誤把未追蹤或私密檔如 `Analysis/MyBuy.md` 送進提交）。
 
 ---
 
-## 執行流程總覽
+## 2. 跨環境工具與路徑對照
 
+- **`REPO_ROOT`**：repo 根目錄（Windows 本機例：`d:\FinancialReport`；Linux／雲端例：`/home/antigravity/a9303001/FinancialReport`）。
+- **執行指令**：Gemini Antigravity `run_command`｜Gemini CLI `run_shell_command`｜Claude Code `Bash`
+- **讀／搜檔**：Gemini Antigravity `view_file`／`grep_search`／`list_dir`｜Gemini CLI `read_file`／`search_file_content`／`list_directory`｜Claude Code `Read`／`Grep`／`Glob`
+- **整份寫入輸出檔**：Gemini Antigravity `write_to_file`（`Overwrite=true`）｜Gemini CLI `write_file`｜Claude Code `Write`
+- **網路搜尋／讀網頁**：Gemini Antigravity `google_search`／`browse`｜Gemini CLI `google_web_search`／`web_fetch`｜Claude Code `WebSearch`／`WebFetch`
+- **網站被擋備援**：`mcp__firecrawl-mcp__*` → `mcp__brightdata__*` → `mcp__Apify__*` → `mcp__playwright__*`
+- **取真實台北時間（UTC+8）**：
+  - Linux／macOS：`TZ=Asia/Taipei date "+%Y/%m/%d %H:%M:%S"`
+  - Windows PowerShell：`[TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow,'Taipei Standard Time').ToString('yyyy/MM/dd HH:mm:ss')`
+- **Python 執行檔**：Linux／macOS 用 `python3`；Windows 用 `python` 或 `py`。
+
+---
+
+## 3. 執行流程總覽（Step 0 → Step 5）
+
+```text
+Step 0  git pull origin master 同步
+  ↓
+Step 1  讀 Routines_StockAnalysis.md 輪替表 + Log/gemini_hourAnalysis_Summary.md → 鎖定 target_date 全部公司
+  ↓
+Step 2  前置盤點：資料夾、本地年／季報、輿情、sector.md、上一版 AnalysisResult.md
+  ↓
+Step 3  依序執行 StockAnalysis Skill + sector-router（深度分析 → 產業檢核 → 整份重寫）
+  ↓
+Step 4  實測驗收：check_result.py (0 FAIL) + sector_md.py check (exit 0) + 頭部／人上AI下核對
+  ↓
+Step 5  更新 Log/gemini_hourAnalysis_Summary.md → 精準 git add / commit / push master → 輸出精簡摘要
 ```
-Step 0  git pull 同步
-  ↓
-Step 1  讀輪替表 + 上次進度 → 算出本輪目標（公司清單）
-  ↓
-Step 2  前置盤點：資料夾存在？本地財報／輿情齊全？
-  ↓
-Step 3  執行 StockAnalysis Skill（深度分析 → Final Rewrite）
-  ↓
-Step 4  驗收：交付檢查（不過 → 就地修正後重跑）
-  ↓
-Step 5  記錄進度 + git add / commit / push master
-  ↓
-  ✅ 完成，輸出精簡摘要
-```
 
 ---
 
-## Step 0：git pull
+## Step 0：git pull 同步
 
-```powershell
-# cwd = d:\FinancialReport
+```bash
 git pull origin master
 ```
 
-- 若衝突：`git stash && git pull origin master && git stash pop`
-- 若網路失敗：重試最多 3 次（間隔 2s / 4s / 8s），仍失敗則記錄錯誤，**繼續**（不中斷）
+- 預設分支為 **`master`**（不是 `main`）。
+- 若有衝突：`git stash && git pull origin master && git stash pop`。
+- 若網路失敗：重試最多 3 次（間隔 2s／4s／8s）；仍失敗則記錄錯誤後**繼續**（零阻塞）。
 
 ---
 
-## Step 1：讀取輪替表 + 決定本輪目標
+## Step 1：讀取輪替表與決定本輪目標
 
-> ⚠️ 本步驟把輪替表**讀一次就好**，解析結果留在上下文供 Step 3 使用，不要重複讀檔。
+> 輪替表只讀一次，解析結果留在上下文供 Step 3 使用，不重複讀檔。
 
-### 1.1 讀取輪替表
+1. **讀取輪替表**：讀 `<REPO_ROOT>/Routines_StockAnalysis.md` §7「每日輪替表」：
+   - 有效執行日期：**1 ～ 30**（日期 31 為 Skip，無對應公司）。
+   - 提取每個日期對應的 `COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`。
+2. **讀取上次進度**：讀 `<REPO_ROOT>/Log/gemini_hourAnalysis_Summary.md`，提取 `last_executed_date`（整數）；若檔案不存在或無法解析，預設 `last_executed_date = 0`。
+3. **計算本輪目標**：
+   ```text
+   target_date = last_executed_date + 1
+   if target_date > 30:
+       target_date = 1
 
-1. `view_file` 讀取 `d:\FinancialReport\Routines_StockAnalysis.md`
-2. 解析「每日輪替表」：
-   - 有效日期：**1 ~ 30**（輪替表無 31，故日期 31 不會有對應公司）
-   - 提取每日的 `COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`
-
-### 1.2 讀取上次進度
-
-1. `view_file` 讀取 `d:\FinancialReport\Log\gemini_hourAnalysis_Summary.md`
-2. 提取 `last_executed_date`（整數）
-3. 若檔案不存在或無法解析 → 預設 `last_executed_date = 0`
-
-### 1.3 計算目標
-
-```
-target_date = last_executed_date + 1
-if target_date > 30:
-    target_date = 1
-
-companies = 輪替表中所有 [執行日期 == target_date] 的公司
-# 注意：同一日期可能有多間公司（如日期 5 有 3445 RS + 中國子公司有研硅 688432.SH）
-# 多公司必須在同一輪內全部依序執行完畢，不可只做第一間就收工
-```
-
-- 若 `target_date` 無對應公司 → 記錄 `⏭️ 無對應`，**仍需**更新進度檔（`last_executed_date = target_date`）讓輪替往前走，然後結束
-
----
-
-## Step 2：前置盤點（Pre-flight）
-
-對本輪每間公司做一次快速盤點，30 秒內完成，目的是讓 Step 3 知道「手上有什麼料」：
-
-| # | 檢查 | 做法 | 缺了怎麼辦（零阻塞） |
-|:-:|:-----|:-----|:---------------------|
-| 1 | 公司資料夾存在？ | `list_dir d:\FinancialReport\{COMPANY_FOLDER}\` | 不存在 → 建立空資料夾，日誌記「本地無資料，全靠 deep research」 |
-| 2 | 年報／季報 md 齊全？ | 看有無 `*_AnnualReport_*.md`、`*_Quarter_*.md` | 缺 → 照樣分析，並在輸出檔第 11 段與日誌「資料缺失說明」寫明缺哪一期、可能原因 |
-| 3 | 輿情檔存在？ | 看有無 `{yyyy}_PublicOpinion.md`、`{yyyyMM}_輿情新聞.md` | 缺 → 改以 `search_web` 補足，並記錄 |
-| 4 | 上一版報告存在？ | 看有無 `AnalysisResult.md` | 不存在 → 視為**首輪**，全新產出 |
-
----
-
-## Step 3：執行 StockAnalysis Skill
-
-> **完整規則請讀**：`d:\FinancialReport\.agents\skills\StockAnalysis\SKILL.md`
-
-### 3.1 執行步驟
-
-對本輪每間公司，依序執行：
-
-1. 從 Step 1.1 已解析的結果取出該公司的 `COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`
-2. **呼叫 StockAnalysis Skill**，傳入以下參數：
-
-   | StockAnalysis 參數 | 值的來源 | 範例 |
-   |:---|:---|:---|
-   | `COMPANY_NAME` | 輪替表 | `02318 中國平安` |
-   | `MARKET` | 輪替表 | `港股/中股` |
-   | `COMPANY_FOLDER` | 輪替表 | `02318中國平安` |
-   | `EXTRA_ANALYSIS` | 輪替表（無則留空）| `房地產曝險分析…` |
-
-   > 輸出寫入路徑固定為 `d:\FinancialReport\{COMPANY_FOLDER}\AnalysisResult.md`（直接覆寫，不加日期後綴）。
-3. 全程核心要求（細節見 SKILL.md 對應章節）：
-
-   | 要求 | 依據 |
-   |:-----|:-----|
-   | 頭部優先（最重要 × 最新放最前面） | §4、§5.4 |
-   | 七大基本面支柱全覆蓋＋近 5 年 FCF Margin／每股 FCF＋5 年每股 FCF 中位數（REIT 另加配息品質） | §3.1、§3.3、§3.4 |
-   | 所有金額**每股化** + 每股化總覽 | §5.1 |
-   | 主要幣別正確（港股／中股用 HKD） | §5.2 |
-   | 寫給初級分析師看（說人話、術語寫英文、無 Glossary） | §6 |
-   | **全檔零表格**：一律 key-value 條列 | §5.3 |
-   | 交付前**整份重寫**（Final Rewrite） | §8 |
-   | 第一行為**真實系統時間戳** `yyyy/MM/dd HH:mm:ss (UTC+8)` | §4.1、§8.1 Step 8 |
-   | **全檔 ≤ 1000 行**：超過先刪沒有投資價值的行，保護項目不可動 | §8.3 |
-
-4. 時間戳一律用指令實取，**嚴禁憑印象或沿用上一版**：
-
-   ```powershell
-   Get-Date -Format "yyyy/MM/dd HH:mm:ss"
+   companies = 輪替表中所有 [執行日期 == target_date] 的公司
    ```
-
-5. 若 `Routines_StockAnalysis.md` 無對應日期 → 記錄 `⏭️ 無對應`，不影響流程
-
----
-
-## Step 4：驗收（Acceptance · 不過就修，修完重跑本步）
-
-### 交付檢查（Definition of Done）
-
-- [ ] `{COMPANY_FOLDER}\AnalysisResult.md` 已更新，且**第一行**是本輪真實系統時間戳（`yyyy/MM/dd HH:mm:ss (UTC+8)`）
-- [ ] 已完成 SKILL.md §8 Final Rewrite（整份重寫，非局部補丁、非新舊堆疊）
-- [ ] 通過 SKILL.md §9 交付前總檢查（A 結構與時間／B 版面／C 每股化與幣別／D 內容／E 汰除與行數）
-- [ ] 通過 SKILL.md §5.4 頭部檢查三題
-- [ ] **實測行數 ≤ 1000**：`run_command` 執行 `(Get-Content -LiteralPath '{COMPANY_FOLDER}\AnalysisResult.md' -Encoding UTF8).Count`（超過 → 依 SKILL.md §8.3.3 刪減後重測）
-- [ ] `EXTRA_ANALYSIS` 每一項都有對應段落與數字（沒有的要寫明查不到與原因）
-- [ ] 本輪每間公司都做完（多公司日期不可漏）
-
-> 任一項不過 → **就地修正後重跑 Step 4**，通過才進 Step 5。
+   - **多公司日期必全做**：同一執行日期若有多間公司（例：日期 1 有 2 間、日期 14 有 2 間），必須在本輪依序全部做完，不可只做第一間就收工。
+   - 若 `target_date` 無對應公司：記錄 `⏭️ 無對應`，仍更新進度檔（`last_executed_date = target_date`）讓輪替前進後結束。
 
 ---
 
-## Step 5：記錄 + Git Push
+## Step 2：前置盤點（每間公司 30 秒內完成）
 
-### 5.1 更新進度檔
+1. **公司資料夾存在？**：列出 `<COMPANY_FOLDER>/`；若不存在則建立空資料夾並記「本地無資料，改採線上深度檢索」。
+2. **年報／季報齊全？**：檢查 `*_AnnualReport_*.md`、`*_Quarter_*.md`、`*_Interim_*.md`；若有缺口仍照常分析，並在 `AnalysisResult.md` 第 8 段（財報搜尋狀態）與第 11 段（資料缺口）誠實寫明。
+3. **輿情檔與產業分類**：檢查 `{YYYY}_PublicOpinion.md`、`{yyyyMM}_輿情新聞.md` 與 `sector.md`；缺輿情檔改上網搜尋補足，缺 `sector.md` 視為首次判定。
+4. **上一版報告**：檢查 `AnalysisResult.md`；不存在視為首輪全新產出。
 
-更新 `d:\FinancialReport\Log\gemini_hourAnalysis_Summary.md`：
+---
+
+## Step 3：執行 StockAnalysis Skill 與產業檢核
+
+> **唯一權威規則**：`.claude/skills/StockAnalysis/SKILL.md`（與 `.agents/skills/StockAnalysis/SKILL.md` 內容相同）＋ `.claude/skills/sector-router/SKILL.md` ＋ `AGENTS.md`。
+
+對本輪每間公司依序執行：
+
+1. 傳入 Step 1 解析之 `COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`。
+2. **產業分流與檢核（`AGENTS.md` §7）**：
+   - 先讀 `sector.md` 當線索（若有），再依最新年／季報部門營收與獲利重新判定主、副產業（上限 3 個）。
+   - 載入對應 `sector-*` Skill 檢核 KPI、同業比較、紅旗與評價；寫回 `<COMPANY_FOLDER>/sector.md`。
+3. **完整分析與整份重寫**：
+   - **人看在上、越重要越上面**：第 1 段（30 秒投資結論）→ 第 2 段（本輪新事與 `EXTRA_ANALYSIS` 逐題作答）→ 第 3 段（利多與風險速覽）；決策區採白話、每行 ≤ 120 字元、先結論後數字。
+   - **基本面核心**：七大基本面支柱＋近 5 年 FCF Margin 逐年與 5 年每股 FCF 中位數＋`AGENTS.md` §3 必備 8 項最新數據（REIT 另加配息品質與 `AGENTS.md` 三）＋所有金額全面每股化＋幣別正確（港股／中股 HKD 在前）。
+   - **零表格、零技術分析**：全檔禁止 Markdown 表格、HTML `<table>` 與技術分析用語。
+   - **AI／稽核區置底**：第 11 段集中放置「本輪變更摘要與資料缺口」，供下一輪 AI 接手對帳與補查。
+   - **真實系統時間戳**：第一行以系統指令實取台北時間 `yyyy/MM/dd HH:mm:ss (UTC+8)`，嚴禁沿用舊時間戳。
+   - **全檔 ≤ 1000 行**：超標依 `StockAnalysis/SKILL.md` §8.3 優先刪除無投資價值內容，保留保護項目。
+
+---
+
+## Step 4：實測驗收（任一項不過 → 就地修正後重跑）
+
+對本輪每間公司**必須實跑以下指令**（不可目測估算）：
+
+```bash
+# 1. StockAnalysis 機械驗收（必達 0 FAIL，含結構順序、零表格、行數 ≤ 1000、時間戳）
+python3 .claude/skills/StockAnalysis/scripts/check_result.py <COMPANY_FOLDER>
+
+# 2. sector.md 格式驗證（必回傳 exit code 0）
+python3 .claude/skills/sector-router/scripts/sector_md.py check <COMPANY_FOLDER>
+```
+
+人工複核必查：
+- [ ] **人看在上、越重要越上面**：只看第 1–3 段（3 分鐘內）就能回答「現在該怎麼做、貴不貴、最怕什麼、你問的問題答案是什麼」；AI 變更摘要與缺口完全收在第 11 段最底部。
+- [ ] **零技術分析（`AGENTS.md` §8）**：全檔無 K 線、均線、RSI／KD／MACD、52 週高低、單日／單週漲跌幅、量價與籌碼分析。
+- [ ] **`EXTRA_ANALYSIS` 全答**：輪替表列出的每個問題都有明確結論與每股量化數字（查不到寫明原因）。
+- [ ] **多公司無遺漏**：本輪 `target_date` 的每一間公司皆已完成並通過驗收。
+
+---
+
+## Step 5：記錄進度、精準 Git Push 與摘要回覆
+
+### 5.1 更新輪替進度檔（給下一輪 AI 看）
+
+更新 `<REPO_ROOT>/Log/gemini_hourAnalysis_Summary.md`：
 
 ```markdown
 # Rotation Progress — StockAnalysis (Gemini)
 
-| 欄位 | 值 |
-|:-----|:---|
-| **last_executed_date** | {target_date} |
-| **last_executed_companies** | {公司清單} |
-| **last_executed_time** | {YYYY-MM-DD HH:MM} |
-| **next_date** | {下一輪日期，若 30 則為 1} |
-| **stock_analysis_status** | {✅ / ⏭️ / ❌} |
+- **last_executed_date**：{target_date}
+- **last_executed_companies**：{公司清單}
+- **last_executed_time**：{YYYY-MM-DD HH:MM (UTC+8)}
+- **next_date**：{下一輪日期，若 30 則為 1}
+- **stock_analysis_status**：{✅ / ⏭️ / ❌}
+- **notes**：{本輪異常、資料缺口或下輪提醒；無則寫「無」}
 ```
 
-### 5.2 Git Push
+### 5.2 精準 Git Push（禁用 `git add -A`）
 
-```powershell
-git add -A
+```bash
+git add <COMPANY_FOLDER_1>/AnalysisResult.md <COMPANY_FOLDER_1>/sector.md Log/gemini_hourAnalysis_Summary.md
+# 若同日有多間公司，逐一加上其 AnalysisResult.md 與 sector.md
+git diff --cached --name-only
 git commit -m "StockAnalysis(gemini): 執行日期 {target_date} - {公司清單}"
 git push origin master
 ```
 
-- 若被拒絕（non-fast-forward）：`git pull --rebase origin master && git push origin master`
-- 若網路失敗：重試最多 4 次（間隔 2s / 4s / 8s / 16s）
+- 若 push 被拒（non-fast-forward）：`git pull --rebase origin master && git push origin master`。
+- 若網路失敗：重試最多 4 次（間隔 2s／4s／8s／16s）；仍失敗則記錄錯誤於摘要。
 
----
+### 5.3 錯誤處理（零阻塞 Playbook）
 
-## 錯誤處理（零阻塞 Playbook）
+- **網路搜尋被擋／逾時**：換備援工具鏈（原生 → Firecrawl → Bright Data → Apify → Playwright）；全失敗則誠實寫「查無＋原因」。
+- **MCP 額度用盡**：改用原生工具繼續。
+- **本地缺年報／季報**：改依 `AGENTS.md` §4.3 線上補查，仍缺則記於第 8 段與第 11 段。
+- **單間公司整段失敗**：標 ❌ 記錄原因，**繼續同日下一間公司**，不可中斷全輪。
 
-| 狀況 | 處置 |
-|:-----|:-----|
-| 網路搜尋被擋／逾時 | 換來源或升級工具鏈（內建 → Firecrawl → Bright Data → Apify → Playwright），全失敗就誠實寫「查無」 |
-| MCP API 額度用盡 | 記錄後改用原生工具，繼續 |
-| 本地無年報／季報 | 照樣分析，缺口寫進輸出檔第 11 段 |
-| 某公司整段失敗 | 標 ❌ 記錄原因，**繼續下一間**，不可中斷全輪 |
-| git pull／push 失敗 | 依 Step 0 / 5.2 的重試規則，仍失敗則記錄錯誤並在摘要標 ❌ |
+### 5.4 最終對話摘要格式
 
----
+Step 0 ～ Step 5 完成後，在對話中只輸出精簡摘要（並遵守 `AGENTS.md` 先翻譯問題規則）：
 
-## 最終 Chat 回覆格式
-
-Step 0 ~ 5 全部完成後，輸出以下精簡摘要：
-
-```
-✅ StockAnalysis(gemini) — YYYY-MM-DD HH:MM
-- 本輪：執行日期 {N}（{公司名稱}）
-- 分析：✅ 成功（AnalysisResult.md，實測 {NNN} 行 ≤ 1000）
-- 記錄：✅ 已更新 Summary.md
-- Git：✅ 已 push master
+```text
+✅ StockAnalysis(gemini) — YYYY-MM-DD HH:MM (UTC+8)
+- 本輪：執行日期 {N}（{公司清單}）
+- 驗收：check_result.py 0 FAIL ✅（實測 {NNN} 行 ≤ 1000）｜sector_md.py check ✅
+- 進度：✅ 已更新 Log/gemini_hourAnalysis_Summary.md
+- Git：✅ 已 push origin master
 - 下一輪：執行日期 {Next}（{下輪公司}）
 ```
