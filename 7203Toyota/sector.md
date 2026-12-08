@@ -1,6 +1,6 @@
 ---
 company_folder: 7203Toyota
-updated: 2026-12-08
+updated: 2026-12-09
 basis_period: FY2026 有報＋FY2027 半期報告書
 special: [captive-finance]
 sectors:
@@ -21,5 +21,5 @@ sectors:
 - **特殊結構**：專屬融資（captive-finance）
 - **未載入業務**：其他業務（1H 分部營業利益 1,290 億 JPY、佔比 5.9%，低於 20% 門檻）
 - **判定依據**：FY2027 上半期財報部門資訊，汽車本業營業利益 15,982 億 JPY（72.7%）、金融服務 4,723 億 JPY（21.5%）、其他業務 1,290 億 JPY（5.9%），合計 21,995 億 JPY（調整前）
-- **資料來源**：`7203Toyota/7203_Quarter_2027H1.md`（半期報告書）、`7203Toyota/7203_Quarter_2027Q2.md`（Segment Information）、`7203Toyota/7203_AnnualReport_2026.md`
-- **與上次差異**：2026-12-08 滾動追蹤複核維持主產業 `sector-autos` 與副產業 `sector-banks`（§10）不變；補註 12-03 SEC 6-K 零回購確認、12-07 自己株 TOB 屆滿與 12-14 美加 G20 關稅檢核
+- **資料來源**：`7203Toyota/7203_Quarter_2027H1.md`（半期報告書）、`7203Toyota/7203_Quarter_2027Q2.md`（Segment Information）、`7203Toyota/7203_AnnualReport_2026.md`、2026-12-08 自己株式 TOB 結果公告（TDnet／SEC 6-K）
+- **與上次差異**：2026-12-09 滾動追蹤複核維持主產業 `sector-autos` 與副產業 `sector-banks`（§10）不變；納入 12-08 自己株 TOB 買付 108,750,800 股（2,963.46 億 JPY、12-29 交割）與 12-07～12-08 豐田加拿大廠 RAV4 輸美虧損及 12-14～15 G20 關稅檢核
