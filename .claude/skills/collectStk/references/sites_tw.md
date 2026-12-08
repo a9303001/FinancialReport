@@ -8,7 +8,7 @@
 
 | 站點 / 網址 | 狀況 | 做法 |
 | :--- | :--- | :--- |
-| 鉅亨網 | 有官方關鍵字 API | **台股新聞與 MOPS 重訊全文第一站**，照 §5.1。「營收速報」自動稿的年增率可能錯（2832 2026-10：速報寫 56.04%，MOPS 公告 5.53%；財報狗同源），月營收年增率一律以 `台股公告` 類 MOPS 轉載為準 [2026-12] |
+| 鉅亨網 | 有官方關鍵字 API | **台股新聞與 MOPS 重訊全文第一站**，照 §5.1。「營收速報」自動稿的年增率可能錯（2832 2026-10：速報寫 56.04%，MOPS 公告 5.53%；財報狗同源），月營收年增率一律以 `台股公告` 類 MOPS 轉載為準。2026-12-09 關鍵字 API 對所有查詢（含 `q=台積電`）回 HTTP 500 `statusCode 1001 未知的錯誤`，Firecrawl／Apify／Playwright 同樣 500、Bright Data 逾時 → 屬 API 端故障，不必跑完整條 MCP 鏈；先用 `q=台積電` 測 1 次確認，故障時改用 MoneyDJ（同為 MOPS 轉載）。`api.cnyes.com/media/api/v1/search` 回 500（4008）、`www.cnyes.com/search/news` 是 JS 外殼，皆不可替代 [2026-12] |
 | 股市爆料同學會 `cmoney.tw/forum/stock/{代號}` | 頁面是空殼，貼文由 API 載入 | **直接打官方 API**，照 §5.2。`curl` 無法出站時改 `firecrawl_scrape`（`waitFor: 4000`、`formats: ["query"]` directQuote）可取首屏約 8 則（作者、時間、內文、`forum/article/{id}` 網址），無法翻頁；確切時間取單篇頁 meta `publishedTime`（+08:00）[2026-11] |
 | CMoney Readmo `cmoney.tw/forum/readmo/{uuid}` | SSR，`curl` 可讀，正文在 Nuxt state `content`，JSON-LD 有 `datePublished` | **屬平台 AI 自動生成文章**，引用時標為 AI 內容，不可當網友輿情 [2026-10] |
 | MOPS／TWSE 電子書／法說會簡報 PDF／官網 IR 財報 | **已移到 mops skill** | 台股年報、季報、法說簡報一律用 mops skill（`.claude/skills/mops/SKILL.md`；站點行為在 `.claude/skills/mops/references/sources.md`、路徑成敗在 `learned.json`），本檔不再維護 [2026-11] |
