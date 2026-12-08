@@ -1,24 +1,24 @@
 ---
 name: hkexnews
-description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（含港股 REIT、A+H 股、GEM）的年報（Annual Report）、中期報告（Interim Report）與最新季度／全年／中期業績公告 PDF，**一律英文版優先**（既有檔只有中文版時自動補抓英文版，驗證後可刪中文重複檔；英文沒有的期別才用中文版補），存進 repo 的公司資料夾（沿用 collectStk 命名、自動認得舊檔名、HKEX 原始編號檔名與中文原檔名），再呼叫 Convert2md 轉 Markdown 並驗證。輸入 5 碼股份代號（如 02318、01426、87001）。另提供 search／fetch 給 collectState 抓任意公告。每次執行完必須依 §9 把學到的經驗寫回本 skill（learn 子指令）並自我修正。
+description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（含港股 REIT、A+H 股、GEM）的年報（Annual Report）、中期報告（Interim Report）與最新季度／全年／中期業績公告 PDF，一律英文版優先（既有檔只有中文版時自動補抓英文版，驗證後可刪中文重複檔；英文沒有的期別才用中文版補），存進 repo 的公司資料夾（沿用 collectStk 命名、自動認得舊檔名、HKEX 原始編號檔名與中文原檔名），再呼叫 Convert2md 轉 Markdown 並驗證。輸入 5 碼股份代號（如 02318、01426、87001）。另提供 search／fetch 給 collectState 抓任意公告。每次執行完必須依 §9 把學到的經驗寫回本 skill（learn 子指令）並自我修正。
 ---
 # hkexnews — 港股年報／中報／業績下載（英文版優先）→ Markdown
 
-本 Skill 從港交所披露易（HKEXnews）下載港股的完整版年報、中期報告與最新業績公告 PDF（英文版優先），轉成 Markdown 存進公司資料夾。collectStk 的港股財報（§7.5）一律先用本 Skill；collectState 用 `search`／`fetch` 抓任意公告。
-- **輸入**：5 碼股份代號（如 `02318`；4 碼會自動補 0），也可用英文名或中文名。**產出**：公司資料夾內的 `.md`（命名見 §5）、執行報告 `Log/hkexnews_Summary_{YYYYMMDD}.md`、錯誤報告 `Log/hkexnews_error.md`。
-- **流程**：股份代號 → `stockId`（港交所完整股票清單）→ 2 次群組搜尋拿到 6 類文件 → 推算決算月、期末、FY → 選 2 份年報 + 1 份中期報告 + 1 份比報告更新的業績公告 → 下載英文版 PDF（既有中文版 → 補抓英文版）→ `Convert2md` → `verify --prune-zh`（驗證並刪被取代的中文檔）→ 回報 → §9。
-- **腳本**：`.claude/skills/hkexnews/scripts/hkexnews.py`（只用 Python 標準函式庫；Windows／macOS／Linux／雲端皆可；不需要 API key）。`.agents/skills/hkexnews/` 是給 Gemini 的鏡像，內容必須與 `.claude` 版完全相同（`selftest` 會檢查；`learn` 會自動同步）。下文 `H` = `python .claude/skills/hkexnews/scripts/hkexnews.py`。
+本 Skill 從港交所披露易（HKEXnews）下載港股的完整版年報、中期報告與最新業績公告 PDF（英文版優先），轉成 Markdown 存進公司資料夾。collectStk 的港股財報（collectStk §7.5）一律先用本 Skill；collectState 用 `search`／`fetch` 抓任意公告。
+- **輸入**：5 碼股份代號（如 `02318`；4 碼會自動補 0），也可用英文名或中文名。**產出**：公司資料夾內的 `.md`（命名見 §5）、執行報告 `Log/hkexnews_Summary_{YYYYMMDD}.md`、錯誤報告 `Log/hkexnews_error.md`（§4）。
+- **流程**：股份代號 → `stockId`（港交所完整股票清單）→ 2 次群組搜尋拿到 6 類文件 → 推算決算月、期末、FY → 選 2 份年報 + 1 份中期報告 + 1 份比報告更新的業績公告 → 既有檔略過 → 下載英文版 PDF（既有中文版 → 補抓英文版）→ `Convert2md` → `verify --prune-zh`（驗證並刪被取代的中文檔）→ 回報 → §9。
+- **腳本**：`.claude/skills/hkexnews/scripts/hkexnews.py`（只用 Python 標準函式庫，Windows／macOS／Linux／雲端都能跑；不需要 API key）。`.agents/skills/hkexnews/` 是給 Gemini 的鏡像，內容必須與 `.claude` 版完全相同（`selftest` 會檢查；`learn` 會自動同步）。下文 `H` = `python .claude/skills/hkexnews/scripts/hkexnews.py`（macOS／Linux 可用 `python3`）。
 
-## 1. 執行流程（照順序做，不跳步）
+## 1. 執行流程（依序執行）
 
-1. **讀經驗庫、自檢**：先讀 §8 經驗庫，再跑 `H selftest --offline`（約 1 秒）。有 FAIL → 先照 §9 修好再繼續。
-2. **列清單**：`H list --code {5碼代號}`。核對公司、決算月、期別、語言與最後的「download 預定動作」（略過／下載／補抓英文版）；印出的 `LEARN?` 先記下來（§9）。
+1. **讀經驗庫、自檢**：先讀 §8 經驗庫，再跑 `H selftest --offline`（約 1 秒）。如果有 FAIL，就先依 §9 修好再繼續。
+2. **列清單**：`H list --code {5碼代號}`，核對公司、決算月、期別、語言與最後的「download 預定動作」（略過／下載／補抓英文版）；印出的 `LEARN?` 先記下來（§9）。
 3. **下載**：`H download --code {5碼代號}`。已有英文（或雙語）版的期別自動略過；只有中文版 → 補抓英文版（§5.4）；找不到公司資料夾會自動建 `{代號}{中文名}`；網路錯誤見 §4。
-4. **轉檔**：如果步驟 3 印出 `CONVERT2MD_SCOPE=...`，就執行 `Convert2md` skill，`<SCOPE>` 填該資料夾的絕對路徑；沒印 = 沒有新 PDF，跳過步驟 4、5。Convert2md 成功後會刪掉來源 PDF、只留 `.md`，下次 `download` 看到英文 `.md` 就略過該期別。年報常 150～300 頁：`convert_pdf_to_markdown` 回「timed out after 60s」時伺服器仍在背景寫檔，不要重送，等 `.md` 大小連續 30 秒不變（見 Convert2md 錯誤處理表）。
-5. **驗證**：`H verify --code {5碼代號} --prune-zh`。❌ 的檔：CID 亂碼 → 刪 PDF，加 `--lang zh` 重抓；「應是英文卻是中文」→ 查 FILE_LINK；公司名對不上 → 刪掉後重查 `list`。`--prune-zh` 只刪「英文版已驗證通過」那一期的中文檔。
+4. **轉檔**：如果步驟 3 印出 `CONVERT2MD_SCOPE=...`，就執行 `Convert2md` skill，`<SCOPE>` 填該資料夾的絕對路徑；否則（沒有新 PDF）跳過步驟 4、5。Convert2md 成功後會刪掉來源 PDF、只留 `.md`，所以下次 `download` 看到英文 `.md` 就略過該期別。年報常 150～300 頁：如果 `convert_pdf_to_markdown` 回「timed out after 60s」，伺服器仍在背景寫檔，不要重送，等 `.md` 大小連續 30 秒不變（見 Convert2md 錯誤處理表）。
+5. **驗證**：`H verify --code {5碼代號} --prune-zh`。如果有 ❌：CID 亂碼 → 刪 PDF，加 `--lang zh` 重抓；「應是英文卻是中文」→ 查 FILE_LINK；公司名對不上 → 刪掉後重查 `list`。`--prune-zh` 只刪「英文版已驗證通過」那一期的中文檔。
 6. **回報**：讀執行報告，寫明期別、語言、文件編號、刊發日、略過／下載／補抓英文版／刪除的中文檔、缺口與推測原因（未刊發、新上市等）。
-7. **§9 經驗回寫與自我修正**：每次都做。
-8. **提交**：`git add -A` 公司資料夾（含被刪的中文檔）、`Log/hkexnews_*`、（有修正或 learn 時）skill 檔與 `.agents` 鏡像 → commit → push（被 collectStk 呼叫時由 collectStk 統一 push）。
+7. **經驗回寫與自我修正**：每次都依 §9 做。
+8. **提交**：`git add -A` 公司資料夾（含被刪的中文檔）、`Log/hkexnews_*`、（有修正或 learn 時）skill 檔與 `.agents` 鏡像 → commit → push。被 collectStk 呼叫時，由 collectStk 統一 push。
 
 ### 1.1 不可違反規則
 
@@ -30,7 +30,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 
 | 子指令 | 用途 | 範例 |
 | :--- | :--- | :--- |
-| `selftest` | 自我檢查：中英文標題解析、LONG_TEXT 分類、決算月／FY／命名、選檔、語言判定、既有檔與英文優先、代號解析、SKILL.md↔CLI 一致、`.agents` 鏡像；不加 `--offline` 再測線上 API | `hkexnews.py selftest` |
+| `selftest` | 自我檢查：中英文標題解析、LONG_TEXT 分類、決算月／FY／命名、選檔、語言判定、既有檔與英文優先、代號解析、SKILL.md↔CLI 一致、`.agents` 鏡像；不加 `--offline` 時另測線上 API | `hkexnews.py selftest` |
 | `lookup` | 股份代號／英文名／中文名 → `stockId`（含已除牌） | `hkexnews.py lookup 02318` |
 | `list` | 列出近 N 天的年報／中報／業績、期末、語言、預定檔名與 download 預定動作，不下載 | `hkexnews.py list --code 02633` |
 | `download` | 選檔 + 下載 + 寫執行報告 | `hkexnews.py download --code 01426` |
@@ -43,8 +43,8 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 - `--annual N`（預設 2）／`--periodic M`（預設 1，中期或季度「報告」）；`--days N`：往回幾天（預設 1000，涵蓋 2 份年報）。
 - `--no-latest`：不額外抓「期末比所有報告都新」的業績公告（預設會抓 1 份，例如 Q3 業績、報告還沒出的中期／全年業績）。
 - `--fye-month M`：決算月（1～12）。預設自動推估（§5.1），推錯時才指定。
-- `--lang en|zh`：預設 `en`（英文版優先，§5.4）。`zh` 只在英文版轉檔 CID 亂碼時用。`--accept-zh`：既有中文版視為已涵蓋，不補抓英文版（使用者明確要中文時才用）。
-- `--out DIR`：輸出資料夾。不填 → repo 根目錄下「代號開頭、下一字不是數字」的唯一資料夾（如 `02318中國平安`）；`download` 找不到就自動建。
+- `--lang en|zh`：預設 `en`（英文版優先，§5.4）；`zh` 只在英文版轉檔 CID 亂碼時用。`--accept-zh`：既有中文版視為已涵蓋，不補抓英文版（使用者明確要中文時才用）。
+- `--out DIR`：輸出資料夾。不填時用 repo 根目錄下「代號開頭、下一字不是數字」的唯一資料夾（如 `02318中國平安`）；`download` 找不到就自動建。
 - 只有 `download`：`--no-create`（找不到資料夾時報錯）、`--force`（已存在也重抓）。
 
 `search` 參數：`--code`、`--from`／`--to`（YYYY-MM-DD，預設最近 30 天）、`--keyword`（標題正規表示式，不分大小寫）、`--lang`、`--json`（給程式讀，含完整 `url` 與 `lang`）、`--type`：
@@ -81,9 +81,9 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 | :--- | :--- | :--- |
 | `PROXY_BLOCKED` | 雲端代理沒放行 `www1.hkexnews.hk` | 讀 `/root/.ccr/README.md`；本次改走 collectStk §7.3 港股 ②③（富途、官網 IR），並在回報寫明 |
 | `NETWORK`／`HTTP_ERROR` | 連線失敗、403/429/5xx 已退避重試 4 次 | 重跑一次；仍失敗 → 替代來源 |
-| `API_ERROR` | 回應不是預期 JSON／股票清單壞掉（HKEXnews 改版） | `curl` 看實際回應 → §9 修腳本並補 selftest |
-| `NOT_FOUND`／`AMBIGUOUS` | 代號找不到／名稱對到多檔／多個同代號資料夾 | `lookup` 確認，用 5 碼代號；資料夾用 `--out` |
-| `SCRIPT_BUG`（結束碼 3，附 traceback）／`SELFTEST_FAIL` | 腳本本身有錯／selftest 失敗 | §9 自我修正 |
+| `API_ERROR` | 回應不是預期 JSON／股票清單壞掉（HKEXnews 改版） | 用 `curl` 看實際回應 → 依 §9 修腳本並補 selftest |
+| `NOT_FOUND`／`AMBIGUOUS` | 代號找不到／名稱對到多檔／多個同代號資料夾 | 用 `lookup` 確認，用 5 碼代號；資料夾用 `--out` 指定 |
+| `SCRIPT_BUG`（結束碼 3，附 traceback）／`SELFTEST_FAIL` | 腳本本身有錯／selftest 失敗 | 依 §9 自我修正 |
 
 ## 5. 期別推算、命名、既有檔與英文優先
 
@@ -108,7 +108,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 
 ### 5.3 已涵蓋就略過（不重複下載）
 
-同資料夾有下列任一 `.pdf`／`.md` 就視為「有這一期」（再依 §5.4 看語言）：
+同資料夾有下列任一 `.pdf`／`.md`，就視為「有這一期」（再依 §5.4 看語言）：
 - 新命名與舊命名（各含 `_EN`／`_HKEX`）：年報 `{代號}_annual_{FY}`、`{代號}_Annual_{FY}`；中報 `{代號}_Quarter_{FY}Q2`、`{代號}_interim_{FY}`、`{代號}_Interim_{FY}`、`{代號}_InterimReport_{FY}`、`{代號}_QuarterlyReport_{FY}Q2`；季度 `{代號}_quarter_{FY}Q{N}`；業績公告另認 `{代號}_AnnualResults_{FY}`、`{代號}_InterimResults_{FY}`。
 - HKEX 原始編號檔名（`FILE_LINK` 檔名，如 `2026042200516.md`）；中文原檔名：含「年報／年度報告／中期報告…」且年份相符（如 `20260423_2025年年報.md`、`20250828二零二五年中期報告.md`；開頭的 `yyyyMMdd` 刊發日不算年份，中文數字年份會轉成阿拉伯數字）。
 - `.md` 還要看內容：前 4000 字有港交所免責聲明（「contents of this announcement」）= 業績公告，不能頂替完整的年報／中期報告（例：`02318_Interim_2026.md` 其實是中期業績公告 → 仍會下載真正的 Interim Report）；業績公告則可被完整報告頂替。
@@ -129,9 +129,9 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 
 ## 6. 選檔規則
 
-1. 同一（分類、期末）有多份 → 先排除附屬文件（標題含 debt／bond／presentation／ORA／supplement／clarification／correction／revised／dividend／ESG／債券／簡報／補充／更正／股息…），再英文優先，再取最早刊發的原始版（例：02318 Q1 業績另有「for 5131 debt stock」「致5131債券持有人」版本）。
+1. 同一（分類、期末）有多份時：先排除附屬文件（標題含 debt／bond／presentation／ORA／supplement／clarification／correction／revised／dividend／ESG／債券／簡報／補充／更正／股息…），再英文優先，再取最早刊發的原始版（例：02318 Q1 業績另有「for 5131 debt stock」「致5131債券持有人」版本）。
 2. 年報取最新 `--annual` 份；中期／季度報告取最新 `--periodic` 份。
-3. 業績公告只取 1 份：期末比所有已刊發報告都新的最新一份（Q3 業績、或年報／中報刊發前的全年／中期業績）。期末相同的業績公告不抓（報告已涵蓋）。
+3. 業績公告只取 1 份：期末比所有已刊發報告都新的最新一份（Q3 業績、或年報／中報刊發前的全年／中期業績）。期末相同的業績公告不抓，因為報告已涵蓋。
 
 ## 7. 速度與限制
 
@@ -141,7 +141,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 
 ## 8. 經驗庫（每次執行後由 §9 更新；`learn` 只寫在兩個標記之間）
 
-> 一行一條：`[yyyy-mm] 情況 → 做法／結果`。同一主題已有一行時直接改寫那一行（`Edit`），不追加重複的；失效的刪掉。兩個 `LEARN` 標記由 `hkexnews.py` 讀取，不可刪改。
+> 一行一條：`[yyyy-mm] 情況 → 做法／結果`。同一主題已有一行時直接改寫那一行（`Edit`），不追加重複的；失效的刪掉。兩個 `LEARN` 標記由 `hkexnews.py` 讀取，必須原樣保留。
 
 <!-- LEARN:START -->
 - [2026-11] `titleSearchServlet.do` 帶 `t1code=40000&t2Gcode=-2&t2code=-2`（報告）與 `t1code=10000&t2Gcode=3&t2code=-2`（財務資料公告）各 1 次即可拿齊 6 類，再用 `LONG_TEXT`「[Interim Results / Dividend or Distribution]」分類；00941 1000 天財務公告 31 筆，遠低於 rowRange 200。
@@ -156,7 +156,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 
 ## 9. 執行後經驗回寫與自我修正（每次執行完都要做）
 
-### 9.1 經驗回寫（collectStk 稱 §9A）
+### 9.1 經驗回寫
 
 1. 收集本次的「意外」：腳本印出的 `LEARN?` 行（也在執行報告）、手動補救過的步驟（換語言、指定 `--fye-month`、改用替代來源）、新發現的標題寫法／分類名／檔名慣例、只有中文版的公司、HKEXnews 行為改變。
 2. 逐條判斷，放到對的地方：
@@ -164,19 +164,19 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
    - 只能靠人判斷的知識（某公司特殊慣例、站點暫時異常、替代來源）→ `hkexnews.py learn --note "[代號] 情況 → 做法／結果"`；一次性雜訊（單次逾時、當天沒新文件）不寫。
 3. 沒有任何意外 → 在回報寫「本次無新經驗」。
 
-### 9.2 自我修正（collectStk 稱 §9B）
+### 9.2 自我修正
 
 觸發條件（任一成立就要修）：`Log/hkexnews_error.md` 本次新增 `SCRIPT_BUG` 或 `SELFTEST_FAIL`；`selftest` 有 FAIL；實際行為與本文件不符（API 欄位、分類代碼、期別或檔名算錯、既有檔沒被認出而重複下載、英文版被當成中文而重抓、文件寫的參數不存在）；使用者指出錯誤。修正流程：
 
 1. 找出根因，直接改 `scripts/hkexnews.py` 和／或 `SKILL.md`。
-2. 新發現的行為在 `selftest` 補一個案例鎖住。
-3. 跑 `H selftest`（線上）→ 全部 PASS。
-4. 把 `.claude/skills/hkexnews/` 整個複製到 `.agents/skills/hkexnews/`（`learn` 會自動做；手動改檔後要自己複製），再跑一次 `selftest` 確認鏡像一致。
-5. 在 §10 變更紀錄加一行：日期、問題、修法（改腳本行為時順便升 `VERSION`，selftest 會檢查 §10 有寫本版）。
-6. 重跑剛才失敗的步驟確認修好；commit 訊息以 `fix(hkexnews):`（經驗回寫用 `docs(hkexnews):`）開頭並 push。
-7. 修不好（例：HKEXnews 故障、代理擋 host）→ 停止修改，回報使用者，並在 `Log/hkexnews_error.md` 留紀錄。
+2. 在 `selftest` 補一個案例，鎖住新發現的行為。
+3. 跑 `H selftest`（線上）→ 預期全部 PASS。
+4. 把 `.claude/skills/hkexnews/` 整個複製到 `.agents/skills/hkexnews/`（`learn` 會自動做；手動改檔後要自己複製，或用 collectStk 的 `selfcheck.py` 修正模式，見 collectStk §10），再跑一次 `H selftest --offline` 確認鏡像一致。
+5. 在 §10 變更紀錄加一行：日期、問題、修法（改腳本行為時順便升 `VERSION`，因為 selftest 會檢查 §10 有寫本版）。
+6. 重跑剛才失敗的步驟確認修好；commit 訊息以 `fix(hkexnews):`（經驗回寫用 `docs(hkexnews):`）開頭並 push（被 collectStk 呼叫時由 collectStk 統一 push）。
+7. 如果修不好（例：HKEXnews 故障、代理擋 host），就停止修改，回報使用者，並在 `Log/hkexnews_error.md` 留紀錄。
 
-問題出在 `Convert2md` 時，同樣修 `.claude/skills/Convert2md/SKILL.md` 與 `.agents/skills/Convert2md/SKILL.md`（兩份保持相同）。
+如果問題出在 `Convert2md`，同樣修 `.claude/skills/Convert2md/` 並同步到 `.agents/skills/Convert2md/`（兩份保持相同）。
 
 ## 10. 變更紀錄
 
