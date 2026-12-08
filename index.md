@@ -13,7 +13,7 @@ content_type: "plain Markdown (UTF-8), no PDF parsing required"
 active_companies: 32
 archived_companies: 29
 ai_crawlers_allowed: true
-last_updated: "2026-12-01"
+last_updated: "2026-12-08"
 schema_version: "3.0"
 ---
 
@@ -31,7 +31,7 @@ schema_version: "3.0"
   "encodingFormat": "text/markdown",
   "isAccessibleForFree": true,
   "keywords": "annual report, quarterly report, 10-K, 10-Q, fundamental analysis, REIT, Taiwan stocks, US stocks, Japan stocks, Hong Kong stocks, LLM context, AI readable",
-  "dateModified": "2026-12-01",
+  "dateModified": "2026-12-08",
   "dataset": {
     "@type": "Dataset",
     "name": "Per-company filing and analysis folders",
@@ -81,7 +81,7 @@ archived_folders: 29               # History/
 markets:         [TW, US, JP, HK]
 best_first_read: <FOLDER>/AnalysisResult.md   # 最新結論，比整包年報省約 90% token
 url_template:    {raw_base}/{FOLDER_percent_encoded}/{FILE}.md
-last_updated:    2026-12-01
+last_updated:    2026-12-08
 ```
 
 ---
@@ -410,6 +410,6 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 
 ---
 
-© Financial Report Analysis · Last updated 2026-12-01
+© Financial Report Analysis · Last updated 2026-12-08
 **免責聲明**：本資料庫內容為公開資訊整理與研究筆記，非投資建議。資料可能延遲或有誤，投資有風險，請自行查證。
 **Disclaimer**: Research notes compiled from public filings. Not investment advice. Data may be delayed or inaccurate — verify independently.
