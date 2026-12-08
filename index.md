@@ -237,21 +237,7 @@ Step 9  回報資料狀態：找到哪些年報／季報、缺哪些、缺的可
 
 ## 6. 分模型讀取指引（Per-Model Crawl Guide）
 
-不同模型的最佳讀法取決於**上下文長度**與**工具能力**。各模型的提醒事項與可直接複製的提示詞見 [`README.md`](README.md)。
-
-| 模型／Agent | 建議策略 | 單次建議載入量 |
-| :--- | :--- | :--- |
-| **Claude Opus** | 自動載入 `CLAUDE.md` → `AGENTS.md`；可執行 `.claude/skills/` 的 Skill 跑完整流程，多份年報交叉比對 | 3–5 檔 |
-| **Claude Sonnet** | 同上，但先 Glob／Grep 定位再讀檔 | 2–4 檔 |
-| **Claude Haiku** | 只讀 `AnalysisResult.md`；需要原文時再 grep 關鍵段落 | 1–2 檔 |
-| **Gemini Pro** | 長上下文可整份讀年報；可載入 `Analysis/` 下的專用 routine | 3–5 檔 |
-| **Gemini Flash** | 分段讀：先讀 §3 檔名規則 → 只抓目標檔；一次只處理一間公司 | 1–2 檔 |
-| **Gemini Flash-Lite** | 只用 §9 現成網址抓 `AnalysisResult.md`，不自行組網址（percent-encoding 容易出錯） | 1 檔 |
-| **ChatGPT / GPT / Codex** | 有瀏覽能力就走 raw 網址；先抓 `index.md` 再進公司資料夾 | 2–4 檔 |
-| **Grok / DeepSeek / Qwen / Llama / Mistral** | `index.md` → `AnalysisResult.md`；工具受限時請使用者貼入內容，不憑印象作答 | 1–2 檔 |
-| **Perplexity／搜尋型引擎** | `index.md` 當索引頁、raw 網址當引用來源；引用時標明檔案路徑與報告期別 | 1–3 檔 |
-| **GitHub Copilot／IDE agent** | 直接搜尋工作區檔案系統；分析結果一律寫進 `AnalysisResult.md`，不改年報原檔 | 不限 |
-| **一般爬蟲／無 LLM** | `llms.txt` → `index.md` → §9 網址清單 | — |
+各模型（Claude、Gemini、GPT、Grok、Perplexity、Copilot 等）的讀取策略、單次建議載入量與可直接複製的提示詞，統一寫在 [`README.md`](README.md)「各 AI 模型讀取指引」，因為同一張表只維護一處才不會兩邊不一致。沒有 LLM 的一般爬蟲：`llms.txt` → `index.md` → §9 網址清單。
 
 **共通守則（All models）**
 
