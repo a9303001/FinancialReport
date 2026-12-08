@@ -4,9 +4,9 @@
   "blocked_ip": {
    "list.direct": {
     "ok": 0,
-    "fail": 3,
-    "streak_fail": 3,
-    "last_fail": "2026-12-07",
+    "fail": 4,
+    "streak_fail": 4,
+    "last_fail": "2026-12-08",
     "note": "雲端容器（Google Cloud 美國 IP）：doc.twse、mops、mopsov、isin.twse 一律回 947 bytes 安全性封鎖頁；改 header／cookie 無效",
     "last_msg": "947 bytes 安全性封鎖頁（依來源 IP）"
    },
@@ -125,5 +125,5 @@
    "market": "上櫃"
   }
  },
- "updated": "2026-12-07"
+ "updated": "2026-12-08"
 }
