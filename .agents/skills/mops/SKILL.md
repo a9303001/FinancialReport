@@ -106,7 +106,7 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 
 1. **連結**：`firecrawl_scrape` 腳本印出的 step=9 網址（stealth、html）→ 取 `https://doc.twse.com.tw/pdf/…_{yyyyMMdd_HHmmss}.pdf`。連結有時效，拿到就馬上做第 2 步。
 2. **PDF**：Apify `call-actor`：`actor: "apify/web-fetch"`、`input: {"url": "<連結>", "formats": ["raw"]}`、`waitSecs: 45`、`callOptions: {"timeout": 300}`；未完成就 `get-actor-run`（`waitSecs: 45`）等到 `SUCCEEDED`（1.6 MB 約 80～95 秒）。actor 抓檔上限 120 秒、input 沒有逾時參數：`FAILED`「Timed out after 120s」→ `M learn --route pdf.apify_raw_mcp --fail --note "…"`，用同一個連結再跑一次（算第 2 次；1264 Q3 第 2 次 79 秒成功）。
-3. **取回**：`get-dataset-items`（`datasetId`、`fields: "raw,fetch.contentLengthBytes"`、`limit: 1`）。結果是 base64、通常超過上限而被自動存成檔案（訊息會給路徑）→ 直接用路徑，不要讀進對話。如果你的環境不會自動存檔、會把整段 base64 塞進對話，就改走 `pdf.apify_markdown_mcp` 或 `pdf.company_ir`。
+3. **取回**：`get-dataset-items`（`datasetId`、`fields: "raw,fetch.contentLengthBytes"`、`limit: 1`）。結果是 base64、通常超過上限而被自動存成檔案（訊息會給路徑）→ 直接用路徑，不要讀進對話。如果你的環境不會自動存檔、會把整段 base64 塞進對話：先試 `curl` 下載 `call-actor`／`get-actor-run` 回傳的 `output.dataset` 簽名網址並加 `&fields=raw,fetch.contentLengthBytes&limit=1`（`curl -sS -m 60 -o <SCRATCH>/apify_{代號}.json "<簽名網址>&fields=raw,fetch.contentLengthBytes&limit=1"`；4417 Q3 1.77 MB JSON 直接落地、`ingest` 位元組相符 [2026-12]），不行再改走 `pdf.apify_markdown_mcp` 或 `pdf.company_ir`。
 4. **落地**：`M ingest --code {代號} --file {清單原始檔名} --from <第 3 步檔案路徑> --link <第 1 步連結>`。腳本會解 base64、核對位元組數＝清單大小、存成正確檔名、記錄路徑成功。
 5. 全部落地後回到 §1 步驟 8（Convert2md）。
 
@@ -173,6 +173,8 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 如果問題出在 `Convert2md`，同樣修 `.claude/skills/Convert2md/` 並同步到 `.agents/skills/Convert2md/`（兩份保持相同）。
 
 ## 10. 變更紀錄
+
+- 2026-12-10：§4.2 第 3 步補「curl 下載 Apify `output.dataset` 簽名網址」取回 PDF base64 的做法（4417 Q3 實測：get-dataset-items 單頁上限 262 KB，簽名網址 curl 直接得 1.77 MB JSON，`ingest` 1,328,920 bytes 與清單相同）。
 
 - 2026-11-26 v1.0.0：新建。從 collectStk 搬入 MOPS／TWSE 電子書／法說簡報／台股官網 IR 知識（collectStk `sites_tw.md` §4.2 三列與 §7.3-TW）。
   - 實測：雲端 IP 對 doc.twse、mops、mopsov、isin 一律 947 bytes 封鎖；TWSE／TPEx OpenAPI 可直連。
