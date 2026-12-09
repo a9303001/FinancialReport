@@ -87,12 +87,12 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - 日銀 `boj.or.jp`：金融政策會合（年 8 次）、短觀（4/7/10/12 月）
 - 10 年 JGB：財務省 `mof.go.jp/jgbs/reference/interest_rate/jgbcm.csv`（當月）、`…/data/jgbcm_all.csv`（歷史），cp932（每營業日）[2026-11]
 - CPI（含民営家賃）：`stat.go.jp/data/cpi/sokuhou/tsuki/pdf/zenkoku.pdf` 固定網址每月覆寫（20 日前後）[2026-11]
-- 國交省 `mlit.go.jp`：不動產價格指數（月底）、地價公示／基準地價（3/9 月）、建築著工 `mlit.go.jp/report/press/content/kencha{令和年}{月2碼}.pdf`（月底）[2026-11]
+- 國交省 `mlit.go.jp`：不動產價格指數（月底；2026-11-30 恢復公布 4 月分，5 月分以後官方稱 12 月上旬補發）、地價公示／基準地價（3/9 月）、建築著工 `mlit.go.jp/report/press/content/kencha{令和年}{月2碼}.pdf`（月底）[2026-12]
 - 不動產經濟研究所新築公寓：列表 `fudousankeizai.co.jp/mansion`，PDF 在 `/share/mansion/{id}/…pdf`（中旬）[2026-11]
 - 東日本 REINS 月例速報：`reins.or.jp` 用 curl／Exa／Firecrawl 都失敗（憑證鏈不完整；TLS 驗證保持開啟）→ 改用 `jutaku-s.com`＋`prbase-realestate.com` 交叉核對（10 日前後）[2026-11]
 - 毎月勤労統計 `mhlw.go.jp/toukei/itiran/roudou/monthly/…/houdou*.pdf`（上旬）、內閣府 GDP `esri.cao.go.jp/…/gaiyou*.pdf`（季後中旬）；經產省商業動態 curl 403 → 改 e-Stat／Exa [2026-11]
 - 東京 Kantei：`kantei.ne.jp/report/`，租金 `report/rent/{id}/`（月中）、70㎡ 價格 `report/70m2/{id}/`（下旬）[2026-11]
-- 三鬼商事都心 5 區辦公室 ⭐：`e-miki.com/rent/assets/prt/21_{yyyyMM}.pdf`（號數月＝內容前月；月初）[2026-11]
+- 三鬼商事都心 5 區辦公室 ⭐：`e-miki.com/rent/assets/prt/21_{yyyyMM}.pdf`（號數月＝內容前月；官網預告更新日，2026-12 號為 12/10 13:00）[2026-12]；同期可補オフィスビル総研、ザイマックス總研空室月報（月初，PDF 可 curl）[2026-12]
 - JNTO 訪日外客：curl 403，用 Exa `web_fetch_exa` 讀 `jnto.go.jp/news/press/{yyyyMMdd}_monthly.html`（中旬）[2026-11]
 - 稅制大綱（12 月）、金融廳法規（不定期）
 
@@ -104,7 +104,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - 指數日次：日經頁是 JS → 用 Exa 搜「東証REIT指数 {日期} 終値」取 `stock-marketdata.com/reit.html`，並交叉核對 [2026-11]。
 - 個別：株探 `kabutan.jp/stock/?code={代碼}`；開示列表 `stock/news?code={代碼}&nmode=3`，真實發布日看連結路徑 `/disclosures/pdf/{yyyymmdd}/` [2026-11]。
 
-**E 輿情**：5ch（`mao.5ch.io/test/read.cgi/stockb/` 的「J-REIT総合」串，cp932，以討論串 ID＝Unix 秒過濾窗口）、X、Yahoo JP 掲示板、note、みんかぶ、Reddit（r/JapanFinance，經 Apify）、PTT／Dcard／Mobile01。PTT 日本 REIT 文停在 2024；X 經 Exa site 限制無結果 [2026-11]。
+**E 輿情**：5ch（`mao.5ch.io/test/read.cgi/stockb/` 的「J-REIT総合」串，cp932，以討論串 ID＝Unix 秒過濾窗口；`find.5ch.io` 已搜不到此串 → 直接沿用上一串網址，看最後幾樓找新串連結）、X（Yahoo 株つぶやき J-REIT／1343 頁 404 → `firecrawl_search site:x.com` 找帖，再 scrape 或 Alexandria `x-com posts/lookup` 取全文）、Yahoo JP 掲示板、note（firecrawl 偶遇障害頁，`maxAge:0` 重抓）、Reddit（r/JapanFinance 經 arctic-shift API）、PTT／Dcard／Mobile01。みんかぶ J-REIT 掲示板 404（不提供）；PTT 日本 REIT 文停在 2024 [2026-12]。
 
 ### 4.2 香港（hk）— 另跑 §5
 
