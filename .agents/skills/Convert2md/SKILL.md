@@ -1,6 +1,6 @@
 ---
 name: Convert2md
-description: 掃描 FinancialReport 內公司資料夾，用 MCP 工具 convert_pdf_to_markdown 將 PDF 轉 Markdown；加 `--html` 時另用 scripts/html2md.py 把 SEC EDGAR 的 HTML／iXBRL（edgar skill 下載的 .htm）轉 Markdown。檢查 CID 亂碼並刪除失敗檔案，產生報告。
+description: 掃描 FinancialReport 內公司資料夾，用 MCP 工具 convert_pdf_to_markdown 將 PDF 轉 Markdown；加 `--html` 時另用 scripts/html2md.py 把 SEC EDGAR 的 HTML／iXBRL（edgar skill 下載的 .htm）轉 Markdown。檢查 CID 亂碼並刪除失敗檔案，產生報告。collectStk、collectState 與 edinet、hkexnews、edgar、mops 下載新檔後呼叫；輸入 REPO、SCRATCH、選填 SCOPE（公司資料夾）與 --html，產出同名 .md 與 Log/conversion_summary.md。
 ---
 
 # Convert2md — PDF／HTML 轉 Markdown
@@ -47,7 +47,7 @@ python <SKILL>/scripts/scan_pending.py <REPO> <SCRATCH> [<SCOPE>] [--html]
 
 - 只想轉某個資料夾時必須加 `<SCOPE>`（例：`collectState` 填 `<REPO>/jp_state`、`collectStk` 填公司資料夾），因為不填會把 `History/`、`Prompt/` 等不相干資料夾的 PDF 也轉掉並刪除。`<SCOPE>` 不在 `<REPO>` 內或不存在時，腳本印 `[錯誤]` 並結束。
 - `--html`：一併列出 `.htm`／`.html`。`edgar` skill 印出 `CONVERT2MD_HTML=1` 時要加。
-- 輸出 `<SCRATCH>/convert_tasks.json`（每筆有 `company`、`type`、`src`、`md`、`save_path`），並逐筆印出待轉換清單。略過的資料夾：`.git`、`.github`、`.claude`、`.agents`、`Log`、`node_modules`、`__pycache__`、`.venv`。
+- 輸出 `<SCRATCH>/convert_tasks.json`（每筆有 `company`、`type`、`src`、`md`、`save_path`；其中 `save_path` 欄位是資料夾，步驟 3b 不用它），並逐筆印出待轉換清單。略過的資料夾：`.git`、`.github`、`.claude`、`.agents`、`Log`、`node_modules`、`__pycache__`、`.venv`。
 - 如果待轉換為 0，就跳過步驟 2、3，直接做步驟 4。
 - 多個子代理人平行轉檔時，每家公司用自己的 `<SCRATCH>/c2m_{TICKER}/` 當 `<SCRATCH>`，因為共用同一份 `convert_tasks.json` 會處理到別家的任務 [2026-12]。
 
@@ -69,7 +69,7 @@ python <SKILL>/scripts/html2md.py --tasks <SCRATCH>/convert_tasks.json
 | 參數 | 值 |
 | :--- | :--- |
 | `file_path` | 清單的 `src` 欄位（PDF 絕對路徑） |
-| `save_path` | 清單的 `md` 欄位，也就是輸出 `.md` 的完整檔案路徑。工具說明寫 directory，但實測（2026-09、2026-11）填資料夾會回 `[Errno 21] Is a directory` |
+| `save_path` | 清單的 `md` 欄位（輸出 `.md` 的完整檔案路徑），不是清單的 `save_path` 欄位（資料夾）。工具說明寫 directory，但實測（2026-09、2026-11）填資料夾會回 `[Errno 21] Is a directory` |
 | `image_path` | `<SCRATCH>/pdf_images`（固定值） |
 
 - `save_path` 必填，因為不填時工具會把整份 Markdown 回傳到對話裡，塞爆 context。

@@ -22,7 +22,7 @@ description: 收集個股「最新財務報告（2 年報 + 1 季報）」與「
 
 | 參數 | 說明 | 範例 | 缺少時 |
 | :--- | :--- | :--- | :--- |
-| `COMPANY_TICKER` | 股票代碼（港股補齊 5 碼） | `2881`、`UHS`、`3445`、`02318` | 必填，立刻詢問 |
+| `COMPANY_TICKER` | 股票代碼（港股補齊 5 碼） | `2881`、`UHS`、`3445`、`02318` | 必填；排程由 `Routines_collectStk.md` 輪替表帶入，互動執行缺少時詢問使用者 |
 | `COMPANY_NAME` | 公司名稱 | `富邦金`、`Universal Health Services` | 用代碼搜尋查出 |
 
 下表的工具名代表「動作」；用你手上對應的工具完成，名字對不上就找功能相同的工具。
@@ -73,7 +73,7 @@ MCP 分兩類，故障原因與修法不同：
 | 5 | 自我檢查並修正 Skill／腳本（`selfcheck.py --fix` + 修 issues 清單） | §10 |
 | 6 | 寫執行報告、commit、push | §11 |
 
-多家公司同日執行：每家一個子代理人做 Phase 1～4，主代理人統一做 Phase 0、5、6。子代理人呼叫 `Convert2md` 時把 `<SCRATCH>` 設成 `<SCRATCH>/c2m_{TICKER}/`，因為共用的 `convert_tasks.json` 會被另一家覆寫、刪錯公司的 PDF；`Log/conversion_summary.md` 只會留下最後一家，報告 §6 以各子代理人的回報為準 [2026-12]。
+多家公司同日執行：每家一個子代理人做 Phase 1～4，主代理人統一做 Phase 0、5、6。子代理人呼叫 `Convert2md` 時照該 skill 步驟 1 改用自己的 `<SCRATCH>/c2m_{TICKER}/`，否則共用的 `convert_tasks.json` 會被另一家覆寫、刪錯公司的 PDF；`Log/conversion_summary.md` 只會留下最後一家，所以報告 §6 以各子代理人的回報為準 [2026-12]。
 
 ## 3. 通用抓取規則（Phase 2、3 共用，全篇唯一的抓取標準）
 
@@ -106,7 +106,7 @@ MCP 分兩類，故障原因與修法不同：
 | Apify `Monthly usage hard limit exceeded` | 月額度用盡 | 停用所有 Actor |
 | Bright Data `Residential Failed (bad_endpoint)` | 帳號未完成 KYC | 只停用需要 residential 的站（雪球、LIHKG），其他照用 |
 | Bright Data `502 origin_bad_gateway` | 閘道暫時故障，不算帳號級 | 照 §3.1 試 2 次即換，不空等 `retry_after` |
-| Bright Data 預檢 `Page timed out ... did not load within 45 s`（連 `example.com` 也逾時） | 暫時性逾時，不是帳號級（2026-12-05 預檢逾時，同輪稍後抓雪球單篇成功） | 列為「可用（預檢逾時）」，本輪照用；個別站點再失敗才照 §3.1 換工具 [2026-12] |
+| Bright Data 預檢 `Page timed out ... did not load within 45 s`（連 `example.com` 也逾時） | 暫時性逾時，不是帳號級（2026-12-05 預檢逾時後，同輪仍成功抓到雪球單篇） | 列為「可用（預檢逾時）」，本輪照用；個別站點再失敗才照 §3.1 換工具 [2026-12] |
 | 雲端代理回 `connect_rejected`（`curl` rc=56，host 未放行） | 環境網路政策擋直連，不是網站封鎖 | 本輪 `curl` 直連改走 MCP；新聞與公告頁用 `firecrawl_scrape` 搭 `formats: ["query"]` + `queryOptions.mode: directQuote` 只取正文；財報 PDF 無法落地時，報告列出檔名與下載網址供下次補抓 |
 
 預檢結果寫成一行並寫進報告 §5，例：`可用：Firecrawl、Bright Data、Exa、Playwright、yfinance、curl｜停用：Apify（Monthly usage hard limit exceeded）`。
@@ -223,7 +223,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 | :--- | :--- |
 | 檔案 < 10KB | 刪除，換來源 |
 | 前 4 頁沒有公司名稱或代碼 | 刪除，換來源 |
-| `(cid:` ≥ 50 次或佔比 ≥ 5% | 字型缺字無法修復 → 刪除，改抓英文版或換來源 |
+| `(cid:` ≥ 50 次或佔比 ≥ 5%（與 `Convert2md` 同門檻） | 字型缺字無法修復 → 刪除，改抓英文版或換來源 |
 | PDF 開頭不是 `%PDF`（封鎖頁 HTML） | 刪除，照 §3 換工具或來源 |
 | 網路錯誤 | 照 §3.3 |
 
@@ -235,7 +235,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 
 | 市場 | 順序 | 細節 |
 | :--- | :--- | :--- |
-| 台股 | mops skill（§7.7）：TWSE 電子書 → 官網 IR，路徑順序由 mops 經驗庫決定；「是否已公告」用 §5.1 鉅亨確認。興櫃只有半年報與年報 | 本檔 §7.7；`.claude/skills/mops/SKILL.md` |
+| 台股 | mops skill（§7.7）：TWSE 電子書 → 官網 IR，路徑順序由 mops 經驗庫決定；「是否已公告」用 §5.1 鉅亨確認，鉅亨索引落後時改查 MoneyDJ（`references/sites_tw.md` §4.2）。興櫃只有半年報與年報 | 本檔 §7.7；`.claude/skills/mops/SKILL.md` |
 | 美股 | ① SEC EDGAR（§7.6，edgar skill：10-K／10-Q；ADR 20-F／6-K）② 官網 IR（SEC Filings 頁）③ 財報狗 ④ 富途 `{代號}-US/announcement`；未在 SEC 註冊的 ADR（如 HEGIY）走母國市場 | 本檔 §7.6；`references/sites_us_global.md` §7.3-US |
 | 港股 | ① hkexnews skill（§7.5，年報、中期報告與最新業績公告）② 富途 `{5碼}-HK/announcement` ③ 官網 IR | 本檔 §7.5；`references/sites_hk_cn.md` §7.3-HK |
 | 日股 | ① EDINET（§7.4，年報與半期報的詳細版）② 株探開示清單（決算短信：EDINET 沒有的 Q1/Q3 與最新一期速報）③ 官網 IR ④ IR Bank `irbank.net/{代碼}/ir` ⑤ 富途 `{代碼}-JP/announcement` | 本檔 §7.4；`references/sites_jp.md` §4.4、§7.3-JP |
@@ -278,7 +278,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 
 ### 8.1 存檔規則
 
-1. 檔名：`FinancialReport/{資料夾}/{yyyyMM}_輿情新聞.md`（`yyyyMM` = 執行當月），一個月一檔、所有來源合併。
+1. 檔名：`<資料夾>/{yyyyMM}_輿情新聞.md`（`yyyyMM` = 執行當月，例：`2881富邦金/202612_輿情新聞.md`），一個月一檔、所有來源合併。
 2. 開始前先看 `inventory.py` 列出的輿情檔「最新日期」，再讀公司資料夾內的 `{YYYY}_PublicOpinion.md`（`ArrangePublicOpinionMd` 合併的年度檔）與當月檔，確認上次收集到哪一天，只補新內容。
 3. 用 append 模式寫入：如果檔案不存在，就建立並寫標頭；如果來源章節不存在，就在末尾新增 `## [來源名稱]`；如果章節已存在，就補在該章節末尾。舊內容一律保留。每抓完一個來源立刻寫入。
 
@@ -368,7 +368,7 @@ Phase 0 開 `<SCRATCH>/collectStk_issues.md`，每遇到下列狀況就立刻記
 
 ### 10.2 收工前：修正流程
 
-1. 跑 `python <SK>/scripts/selfcheck.py --fix`：自動同步 `.claude/skills` → `.agents/skills`、刪 `.playwright-mcp/`，並列出 ERROR（缺檔、§ 引用斷掉、腳本語法錯、`.env` 被追蹤、`edinet.py`、`hkexnews.py`、`edgar.py`、`mops.py` 的 `selftest --offline` 失敗）與 WARN（超過 6 個月的 `[yyyy-mm]`、檔案過長）。
+1. 跑 `python <SK>/scripts/selfcheck.py --fix`：自動同步 `.claude/skills` → `.agents/skills`、刪 `.playwright-mcp/`，並列出 ERROR（E1 缺檔、E2 § 引用斷掉、E3 腳本語法錯、E4 鏡像不同、E5 `.env` 被追蹤、E6～E9 `edinet.py`、`hkexnews.py`、`edgar.py`、`mops.py` 的 `selftest --offline` 失敗）與 WARN（W1 超過 6 個月的 `[yyyy-mm]`、W2 SKILL.md > 450 行或 references 單檔 > 150 行、W3 留有 `.playwright-mcp/`）。
    - 改到 edinet／hkexnews／edgar／mops 時，另照各自的 §9 做（補 selftest 案例、更新其 §10 變更紀錄）。
    - 經驗寫到各自的經驗庫：hkexnews 寫進它的 §8、美股寫進 `.claude/skills/edgar/references/lessons.md`、台股財報用 `mops.py learn` 與 `.claude/skills/mops/references/sources.md`，不寫在本 skill。
 2. 逐條處理 issues 清單與 selfcheck 的 ERROR：

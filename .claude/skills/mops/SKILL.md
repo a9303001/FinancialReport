@@ -5,9 +5,11 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 # mops — 台股年報／季報下載 → Markdown
 
 本 Skill 從 TWSE 電子書下載台股的股東會年報與財務報告書 PDF，轉成 Markdown 存進公司資料夾。collectStk 的台股財報（collectStk §7.7）一律呼叫本 Skill。
-- **輸入**：股票代號（如 `6279`），也可用簡稱或英文簡稱。**產出**：公司資料夾內的 `.md`（命名見 §3）、執行報告 `Log/mops_Summary_{YYYYMMDD}.md`、錯誤報告 `Log/mops_error.md`（§6）。
+
+- **輸入**：股票代號（如 `6279`），也可用簡稱或英文簡稱。
+- **產出**：公司資料夾內的 `.md`（命名見 §3）、執行報告 `Log/mops_Summary_{YYYYMMDD}.md`、錯誤報告 `Log/mops_error.md`（§6）。
 - **流程**：代號 → OpenAPI 查公司 → TWSE 電子書清單（`t57sb01`）→ 選 2 份年報 + 1 份季報 → 既有檔略過 → 下載／MCP 落地 → `Convert2md` → `verify` → 回報 → §7 寫回經驗 → §9。
-- **腳本**：`.claude/skills/mops/scripts/mops.py`（只用 Python 標準函式庫，Windows／macOS／Linux／雲端都能跑）；路徑成敗統計 `learned.json`；站點知識 `references/sources.md`。`.agents/skills/mops/` 是給 Gemini 的鏡像，內容必須與 `.claude` 版完全相同（`selftest` 會檢查）。下文 `M` = `python .claude/skills/mops/scripts/mops.py`（macOS／Linux 可用 `python3`；Gemini 用 `.agents/...`）。
+- **腳本**：`.claude/skills/mops/scripts/mops.py`（只用 Python 標準函式庫，Windows／macOS／Linux／雲端都能跑）；路徑成敗統計 `learned.json`；站點知識 `references/sources.md`。`.agents/skills/mops/` 是給 Gemini、Codex 的鏡像，內容必須與 `.claude` 版完全相同（`selftest` 會檢查）。下文 `M` = `python .claude/skills/mops/scripts/mops.py`（macOS／Linux 用 `python3`；Gemini、Codex 用 `.agents/...`）。
 
 ## 0. 背景：為什麼這樣設計
 
@@ -24,23 +26,24 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 5. **看計畫**：plan 輸出每份是「已有」還是「待下載」。如果全部已有，就跳到步驟 9。缺口（年報不足、興櫃無 Q1/Q3、英文版未出）照抄進報告。
 6. **下載**：`M download --code {代號}`。如果結束碼 0，就到步驟 8；如果結束碼 4（`NEED_MCP=pdf`），就做步驟 7。
 7. **MCP 取 PDF**：照腳本印出的 ①②③ 逐份做（§4.2），最後 `M ingest …` 落地。如果某路徑失敗，就 `M learn --route … --fail --note "…"` → 換下一條（§4.3）。
-8. **轉檔**：如果有新 PDF（印出 `CONVERT2MD_SCOPE=`），就執行 `Convert2md` skill，`<SCOPE>` 填該資料夾；用 `pdf.apify_markdown_mcp` 直接拿到 `.md` 的不必轉。Convert2md 成功後會刪掉來源 PDF、只留 `.md`，所以下次 `plan` 看到 `.md` 就判定已有。
-9. **驗證**：`M verify --code {代號}`。如果有 ❌：CID 亂碼 → `M plan --code {代號} --lang en` 重來；公司名對不上 → 刪檔重抓。
+8. **轉檔**：如果印出 `CONVERT2MD_SCOPE=...`（有新 PDF），就執行 `Convert2md` skill，`<SCOPE>` 填該公司資料夾的絕對路徑；否則（沒有新檔，或用 `pdf.apify_markdown_mcp` 直接拿到 `.md`）跳過本步驟。Convert2md 成功後會刪掉來源 PDF、只留 `.md`，所以下次 `plan` 看到 `.md` 就判定已有。
+9. **驗證**：`M verify --code {代號}`。如果有 ❌：CID 亂碼 → 依 §4.3 改抓英文版（`M plan --code {代號} --lang en`）；公司名對不上 → 刪檔重抓。
 10. **回報**：讀執行報告，寫明找到哪些期別、原始檔名、上傳日、略過／下載／缺口與推測原因（未上傳、興櫃無 Q1/Q3 等）。
 11. **經驗回寫與自我修正**：每次都依 §7、§9 做。
-12. **提交**：`git add` 公司資料夾的新 `.md`、`Log/mops_*`、`.claude/skills/mops/` 與 `.agents/skills/mops/` → commit → push。被 collectStk 呼叫時，由 collectStk 統一 push。
+12. **提交**：`git add` 公司資料夾的新 `.md`、`Log/mops_*`、`.claude/skills/mops/` 與 `.agents/skills/mops/`（`learned.json` 每次執行都會更新）→ commit → push。被 collectStk 呼叫時，由 collectStk 統一 push。
 
 ### 1.1 不可違反規則
 
 - Apify token 必須放在環境變數、`.env` 或 network secret（§4 路徑表），不可寫進任何會 commit 的檔案；錯誤報告也不含 token。
 - 被 IP 封鎖時改走 MCP 路徑，不可嘗試繞過封鎖（`references/sources.md` §S1）。財報檔只能是 TWSE 電子書或官網 IR 的原始 PDF；MoneyDJ 轉載或搜尋摘要不可存成財報檔（§4.3）。
 - 既有檔不覆蓋：檔名對上但不合格時，新檔加 `_MOPS` 並存（§3.2）。
-- 修錯時必須修根因，不可刪掉或放寬 `selftest` 檢查來求綠燈；只編輯 `.claude/skills/mops/`，改完同步到 `.agents/skills/mops/`（§9.2）。
+- 修錯時必須修根因，不可刪掉或放寬 `selftest` 檢查來求綠燈；只編輯 `.claude/skills/mops/`，改完同步到 `.agents/skills/mops/`（§9.2 步驟 4）。
 
 ## 2. 指令參考
 
 | 子指令 | 用途 | 範例 |
 | :--- | :--- | :--- |
+| `selftest` | 自我檢查（解析、命名、既有檔判定、SKILL.md↔CLI、鏡像、learned.json）；不加 `--offline` 另測 OpenAPI 與直連 | `mops.py selftest` |
 | `lookup` | 用代號／簡稱／英文簡稱找公司（上市、上櫃、興櫃），印出市場別、已發行股數（每股化用）、官網 | `mops.py lookup 胡連` |
 | `plan` | 取清單、選檔、比對既有檔、存計畫（`~/.cache/mops/plan_{代號}.json`） | `mops.py plan --code 6279` |
 | `download` | 依計畫下載；做不到就印 MCP 步驟，結束碼 4 | `mops.py download --code 6279` |
@@ -48,7 +51,6 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 | `verify` | Convert2md 後驗證 `.md`（≥10KB、CID < 50、前 3 萬字有公司名／代號、季報期別字樣）；本次 mops 落地的檔自動在檔頭補「來源」註解（原始 PDF 網址、清單大小、上傳日、路徑） | `mops.py verify --code 6279` |
 | `learn` | 記錄路徑成敗或公司經驗 | `mops.py learn --route pdf.apify_raw_mcp --ok` |
 | `lessons` | 顯示經驗庫與建議路徑順序 | `mops.py lessons --code 6279` |
-| `selftest` | 自我檢查（解析、命名、既有檔判定、SKILL.md↔CLI、鏡像、learned.json）；不加 `--offline` 另測 OpenAPI 與直連 | `mops.py selftest` |
 
 參數：
 - `plan`：`--code`（代號或簡稱）、`--html F…`（MCP 清單檔，可多個；接受 HTML、Firecrawl／Apify 回傳 JSON、文字）、`--route`（搭配 `--html`，預設 `list.firecrawl_stealth`）、`--annual N`（預設 2）、`--quarter M`（預設 1）、`--lang zh|en`（預設 zh；英文版當備援）、`--out DIR`、`--env blocked_ip|open_ip`（強制環境）、`--name`（OpenAPI 查不到時的簡稱）。
@@ -107,8 +109,7 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 1. **連結**：`firecrawl_scrape` 腳本印出的 step=9 網址（stealth、html）→ 取 `https://doc.twse.com.tw/pdf/…_{yyyyMMdd_HHmmss}.pdf`。連結有時效，拿到就馬上做第 2 步。
 2. **PDF**：Apify `call-actor`：`actor: "apify/web-fetch"`、`input: {"url": "<連結>", "formats": ["raw"]}`、`waitSecs: 45`、`callOptions: {"timeout": 300}`；未完成就 `get-actor-run`（`waitSecs: 45`）等到 `SUCCEEDED`（1.6 MB 約 80～95 秒）。actor 抓檔上限 120 秒、input 沒有逾時參數：`FAILED`「Timed out after 120s」→ `M learn --route pdf.apify_raw_mcp --fail --note "…"`，用同一個連結再跑一次（算第 2 次；1264 Q3 第 2 次 79 秒成功）。
 3. **取回**：`get-dataset-items`（`datasetId`、`fields: "raw,fetch.contentLengthBytes"`、`limit: 1`）。結果是 base64、通常超過上限而被自動存成檔案（訊息會給路徑）→ 直接用路徑，不要讀進對話。如果你的環境不會自動存檔、會把整段 base64 塞進對話：先試 `curl` 下載 `call-actor`／`get-actor-run` 回傳的 `output.dataset` 簽名網址並加 `&fields=raw,fetch.contentLengthBytes&limit=1`（`curl -sS -m 60 -o <SCRATCH>/apify_{代號}.json "<簽名網址>&fields=raw,fetch.contentLengthBytes&limit=1"`；4417 Q3 1.77 MB JSON 直接落地、`ingest` 位元組相符 [2026-12]），不行再改走 `pdf.apify_markdown_mcp` 或 `pdf.company_ir`。
-4. **落地**：`M ingest --code {代號} --file {清單原始檔名} --from <第 3 步檔案路徑> --link <第 1 步連結>`。腳本會解 base64、核對位元組數＝清單大小、存成正確檔名、記錄路徑成功。
-5. 全部落地後回到 §1 步驟 8（Convert2md）。
+4. **落地**：`M ingest --code {代號} --file {清單原始檔名} --from <第 3 步檔案路徑> --link <第 1 步連結>`。腳本會解 base64、核對位元組數＝清單大小、存成正確檔名、記錄路徑成功。全部落地後回到 §1 步驟 8（Convert2md）。
 
 ### 4.3 失敗處理（固定上限，避免卡死）
 
@@ -125,8 +126,13 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 
 ## 6. 錯誤報告 `Log/mops_error.md` 與執行報告
 
-- 錯誤報告：腳本自動寫入所有錯誤（最新在最上面、保留 50 筆、不含 token）。種類：`NETWORK`、`NOT_FOUND`、`AMBIGUOUS`、`PARSE_ERROR`、`SIZE_MISMATCH`、`APIFY_AUTH`／`APIFY_ERROR`、`NO_PLAN`、`BAD_ARGS`、`LEARNED_CORRUPT`、`SCRIPT_BUG`、`SELFTEST_FAIL`。其中 `PARSE_ERROR`、`LEARNED_CORRUPT`、`SCRIPT_BUG`、`SELFTEST_FAIL` → §9 自我修正。
-- 執行報告：plan／download／ingest／verify 的紀錄（同日 append）。被 IP 封鎖不是錯誤，只寫進執行報告與經驗庫。
+腳本自動寫入所有錯誤（最新在最上面、保留 50 筆、不含 token）。被 IP 封鎖不是錯誤，只寫進執行報告 `Log/mops_Summary_{YYYYMMDD}.md`（plan／download／ingest／verify 的紀錄，同日 append）與經驗庫。依種類處理：
+
+| 種類 | 意義 | 要做的事 |
+| :--- | :--- | :--- |
+| `NETWORK`／`APIFY_ERROR`／`APIFY_AUTH`／`SIZE_MISMATCH` | 連線失敗／Apify 回錯誤／Apify 拒絕 token／落地檔大小與清單不同 | 依 §4.3 重試或換下一條路徑，並 `M learn --route … --fail`；`APIFY_AUTH` 的 token 由使用者處理（§4 路徑表），本次改走 AI 執行的 MCP 路徑 |
+| `NOT_FOUND`／`AMBIGUOUS`／`NO_PLAN`／`BAD_ARGS` | 公司或資料夾找不到／對到多家／沒先跑 `plan`／參數組合錯 | 照錯誤訊息處理：`lookup` 確認代號、`--out` 指定資料夾、先跑 `plan`、修正參數 |
+| `PARSE_ERROR`／`LEARNED_CORRUPT`／`SCRIPT_BUG`（結束碼 3）／`SELFTEST_FAIL` | 清單解析不到檔案／`learned.json` 壞掉／腳本有錯／selftest 失敗 | 依 §9 自我修正 |
 
 ## 7. 寫回經驗（每次執行完都要做，讓下次直接用、不重踩坑）
 
@@ -142,41 +148,35 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 
 ### 7.3 寫法規則
 1. **放對位置**：統計 → `learned.json`（只用 `learn` 指令寫，不手改）；站點行為 → `references/sources.md` §S1～S3（一站一列）；官網 IR → §S4；流程與路徑 → 本檔 §1、§4；制度 → §5。
-2. **合併不追加**：同一站點已有一列就改寫那一列，不新增「補充」列。
-3. **刪除無用資料**：失效做法、改版前網址、一次性除錯流水帳（某天幾秒幾 KB）→ 刪除，只留結論與一個代表性實例。
-4. **有證據才寫**：推測不寫進 skill；無法驗證就標 `[未驗證]`。
+2. **合併不追加、刪除無用資料**：同一站點已有一列就改寫那一列，不新增「補充」列；失效做法、改版前網址、一次性除錯流水帳（某天幾秒幾 KB）→ 刪除，只留結論與一個代表性實例。
+3. **有證據才寫**：推測不寫進 skill；無法驗證就標 `[未驗證]`。
 
 ## 8. 與其他 skill 的關係
 
 - **collectStk**：台股財報（Phase 2）一律呼叫本 skill（collectStk §7.7）；輿情、重訊仍歸 collectStk（鉅亨、MoneyDJ 等在 collectStk 的 `references/sites_tw.md`）。
 - **Convert2md**：只轉 PDF → `.md`；`<SCOPE>` 一定要填公司資料夾，`save_path` 填完整 `.md` 檔案路徑。
-- **鏡像**：`.claude/skills/mops/` 是唯一編輯來源；collectStk 的 `selfcheck.py --fix` 會整份同步到 `.agents/skills/mops/`（`learned.json` 由腳本兩邊同時寫）。
 
 ## 9. 執行後經驗回寫與自我修正（每次執行完都要做）
 
 ### 9.1 經驗回寫
 
-依 §7 做（路徑成敗、公司專屬經驗、站點行為）。如果沒有新發現，就在回報寫「本次無新經驗」。
+依 §7 做（路徑成敗、公司專屬經驗、站點行為）。沒有新發現 → 在回報寫「本次無新經驗」。
 
 ### 9.2 自我修正
 
 觸發條件（任一成立就要修）：`Log/mops_error.md` 本次新增 `SCRIPT_BUG`、`SELFTEST_FAIL`、`PARSE_ERROR` 或 `LEARNED_CORRUPT`；`selftest` 有 FAIL；實際行為與本文件不符（清單格式改了、檔名代碼新出現、既有檔沒認出而重複下載、期別或命名算錯、MCP 參數失效、Convert2md 介面變了）；使用者指出錯誤。修正流程：
 
-1. 找出根因，直接改 `scripts/mops.py` 和／或 `SKILL.md`、`references/sources.md`。
+1. 找出根因，直接改 `scripts/mops.py` 和／或 `SKILL.md`、`references/sources.md`；問題出在 `Convert2md` 時，改 `.claude/skills/Convert2md/`，步驟 4 一併同步到 `.agents/skills/Convert2md/`。
 2. 在 `selftest` 補一個案例，鎖住新發現的行為（新檔名代碼、新舊檔名格式）。
 3. 跑 `M selftest`（線上）→ 預期全部 PASS。
-4. 把 `.claude/skills/mops/` 整個複製到 `.agents/skills/mops/`（`.env` 除外；或跑 `python .claude/skills/collectStk/scripts/selfcheck.py --fix`），再跑一次 `M selftest --offline` 確認鏡像一致。
+4. 把 `.claude/skills/mops/` 整個複製到 `.agents/skills/mops/`（`.env` 除外；也可用 collectStk 的 `python .claude/skills/collectStk/scripts/selfcheck.py --fix`，見 collectStk §10），再跑一次 `M selftest --offline` 確認鏡像一致。`.claude/skills/mops/` 是唯一編輯來源；`learned.json` 由腳本兩邊同時寫。
 5. 在 §10 變更紀錄加一行：日期、問題、修法。
 6. 重跑剛才失敗的步驟確認修好；commit 訊息以 `fix(mops):`（純經驗更新用 `docs(mops):`）開頭並 push（被 collectStk 呼叫時由 collectStk 統一 push）。
 7. 如果修不好（例：TWSE 端故障、需要使用者的 token），就停止修改，回報使用者，並在 `Log/mops_error.md` 留紀錄。
 
-如果問題出在 `Convert2md`，同樣修 `.claude/skills/Convert2md/` 並同步到 `.agents/skills/Convert2md/`（兩份保持相同）。
-
 ## 10. 變更紀錄
 
 - 2026-12-10：§4.2 第 3 步補「curl 下載 Apify `output.dataset` 簽名網址」取回 PDF base64 的做法（4417 Q3 實測：get-dataset-items 單頁上限 262 KB，簽名網址 curl 直接得 1.77 MB JSON，`ingest` 1,328,920 bytes 與清單相同）。
-- 2026-11-26 v1.0.0：新建。從 collectStk 搬入 MOPS／TWSE 電子書／法說簡報／台股官網 IR 知識（collectStk `sites_tw.md` §4.2 三列與 §7.3-TW）。
-  - 實測：雲端 IP 對 doc.twse、mops、mopsov、isin 一律 947 bytes 封鎖；TWSE／TPEx OpenAPI 可直連。
-  - 新路徑 `pdf.apify_raw_mcp`：Apify raw → 結果自動存檔 → `ingest` 解 base64，6279 Q3 1,586,330 bytes 與清單相同、56 頁、Convert2md 0 CID（取代舊的「PDF 無法落地到容器」限制）。
-  - 經驗庫 `learned.json`：路徑成敗自動排序、公司專屬經驗、英文版時差。
+- 2026-11-26 v1.0.0：新建。從 collectStk 搬入 MOPS／TWSE 電子書／法說簡報／台股官網 IR 知識（collectStk `sites_tw.md` §4.2 三列與 §7.3-TW）；經驗庫 `learned.json`：路徑成敗自動排序、公司專屬經驗、英文版時差。
+  - 實測：雲端 IP 對 doc.twse、mops、mopsov、isin 一律 947 bytes 封鎖；TWSE／TPEx OpenAPI 可直連。新路徑 `pdf.apify_raw_mcp`：Apify raw → 結果自動存檔 → `ingest` 解 base64，6279 Q3 1,586,330 bytes 與清單相同、56 頁、Convert2md 0 CID（取代舊的「PDF 無法落地到容器」限制）。
   - 首次實跑 1264 德麥 Q3（雲端）：清單 4 頁 Firecrawl 全成功；Apify raw 第 1 次 120 秒逾時、同連結第 2 次 79 秒成功 → `ingest` 1,558,406 bytes 與清單相同 → Convert2md 0 CID → verify 3/3。依此修正：自動記錄改寫 `last_msg` 不再覆蓋人工 `note`；`learn` 可只寫說明不重複計數；F 前年清單改為選抓；verify 只替本次落地的檔補來源標頭（既有檔不可冒標來源）；MCP 指示的連結編號筆誤。
