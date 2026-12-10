@@ -398,7 +398,7 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | `.claude/skills/Convert2md/SKILL.md` | PDF／SEC HTML → Markdown 轉換（腳本 `scripts/scan_pending.py`、`verify_and_report.py`、`html2md.py`） |
 | `.claude/skills/ArrangePublicOpinionMd/SKILL.md` | 輿情月檔依年份合併成 `{YYYY}_PublicOpinion.md` |
 | `.claude/skills/collectState/SKILL.md` | 國家層級 REIT 情報收集，只收集不分析（`jp /collectState`、`hk /collectState`） |
-| `.claude/skills/stateAnalysis/SKILL.md` | 國家層級房地產景氣 × REIT 深度分析（`jp /stateAnalysis`、`hk /stateAnalysis`，產出 `<cc>_state/AnalysisResult.md`） |
+| `.claude/skills/stateAnalysis/SKILL.md` | 國家層級房地產景氣 → REIT 整體進場判斷（`jp /stateAnalysis`、`hk /stateAnalysis`，不分析個別 REIT，產出 `<cc>_state/AnalysisResult.md`） |
 | `.claude/skills/stateAnalysis/references/` | stateAnalysis 輸出樣板 `output_template.md` 與國家模組 `jp.md`、`hk.md` |
 | `.claude/skills/stateAnalysis/scripts/state_analysis_tools.py` | stateAnalysis 輔助腳本：`skeleton`、`series`、`budget`、`check`、`selftest` |
 | `.claude/skills/sector-router/SKILL.md` | 產業分流：分析任何個股時判定產業（可多個）、載入 `sector-*` Skill、套用共通框架、寫回 `sector.md`（腳本 `scripts/sector_md.py`：`check`、`list`、`missing`） |

@@ -171,7 +171,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `Convert2md` | 用 MCP `convert_pdf_to_markdown` 把 PDF 轉 Markdown；加 `--html` 時用 `scripts/html2md.py` 轉 SEC HTML／iXBRL；檢查 CID 亂碼、刪除失敗檔並產生報告（可帶掃描範圍只轉指定資料夾，如 `collectState` 只轉 `<cc>_state/`） |
 | `ArrangePublicOpinionMd` | 把零散的輿情／新聞 `.md` 依年份合併成 `{YYYY}_PublicOpinion.md`，驗證完整併入後刪除原檔（年報、季報、公司公告不動） |
 | `collectState` | `jp /collectState`、`hk /collectState`：先刪 `<cc>_state/` 發布日超過 1 個月的資料，再收集該國最近 1 個月的總經／房地產／REIT 官方數據、報告、新聞、公告與輿情（hk 加中國房地產；已收過的不重抓），轉 Markdown、重建 `0.Index.md` 並 push；只收集不分析 |
-| `stateAnalysis` | `jp /stateAnalysis`、`hk /stateAnalysis`：讀 `<cc>_state/`、上一版分析與本機 REIT 資料夾＋deep research，依景氣溫度計、五盞燈、景氣四階段、房價 40 個月／租金 60 個月規則、政策情境判斷 REIT 進場時點與逐檔燈號，整份重寫 `<cc>_state/AnalysisResult.md`（越重要越上面、零表格、≤ 1000 行） |
+| `stateAnalysis` | `jp /stateAnalysis`、`hk /stateAnalysis`：讀 `<cc>_state/` 與上一版分析＋deep research，以房地產景氣為主（景氣溫度計、景氣四階段、五盞燈、房價 40 個月／租金 60 個月規則、利率與資金、政策情境），只對 REIT 整體市場給燈號與進場時點（不分析個別 REIT，個股用 `StockAnalysis`），整份重寫 `<cc>_state/AnalysisResult.md`（越重要越上面、零表格、≤ 800 行） |
 | `sector-router` | 產業分流：分析任何個股時載入；讀 `sector.md` 當線索、依最新財報重新判定產業（可多個），載入對應 `sector-*` 並套用共通框架（護城河、10 分鐘快篩、財報警訊、評價原則），再寫回 `sector.md`（`scripts/sector_md.py` 的 `check`／`list`／`missing`） |
 | `sector-*`（18 個） | `healthcare`、`consumer-services`、`business-services`、`banks`、`insurance`、`software`、`hardware`、`semiconductors`、`media`、`telecom`、`consumer-goods`、`materials`、`industrials`、`autos`、`energy`、`utilities`、`reits`、`real-estate`；每個含產業本質、護城河、必看 KPI、財報科目、附註必讀、紅旗、評價方法 |
 | `rg` | ripgrep 執行檔選用規範（PATH／內建 Grep → `D:\Prog_install\ripgrep\rg.exe` → 其他搜尋方式） |

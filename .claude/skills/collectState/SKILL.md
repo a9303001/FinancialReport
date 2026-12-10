@@ -28,7 +28,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - 窗口長度只在 `state_tools.py` 的 `WINDOW_MONTHS = 1` 設定；改它要同步改本節與 §7 第 4 條。
 
 ### `{cc}_state/` 內容
-- **單篇資料**：`{yyyyMMdd}_{類型}_{來源}_{短標題}.md`，`yyyyMMdd`＝原文發布日。類型：`Data`（官方統計）、`Policy`（政策／央行）、`Report`（研究報告）、`News`、`REIT`（個別 REIT 公告）、`Sentiment`（長文輿情）。短標題 ≤ 30 字，不含空白與 `\/:*?"<>|`；不建子資料夾。範例：`20261115_Report_CBRE_JapanOfficeQ3.md`。
+- **單篇資料**：`{yyyyMMdd}_{類型}_{來源}_{短標題}.md`，`yyyyMMdd`＝原文發布日。類型：`Data`（官方統計）、`Policy`（政策／央行）、`Report`（研究報告）、`News`、`REIT`（REIT 市場數據與影響整體市場的 REIT 事件）、`Sentiment`（長文輿情）。短標題 ≤ 30 字，不含空白與 `\/:*?"<>|`；不建子資料夾。範例：`20261115_Report_CBRE_JapanOfficeQ3.md`。
 - **月度彙整檔（下稱月檔）**：`{yyyyMM}_{CC}_輿情新聞.md`（格式見 §3.3）。
 - **`0.Index.md`**：由 `finalize` 自動產生，不手改。
 - **`AnalysisResult.md`**：`stateAnalysis` 的輸出，受保護。本 Skill 只在 §2 第 3 步盤點時讀它，不改、不刪。
@@ -45,7 +45,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 2. **窗口與清理**（必須在收集前做，因為窗口外的檔不該被拿來去重或盤點）：
    - `python <TOOLS> window --folder <FOLDER> --scratch <SCRATCH>` → 印出窗口與月檔檔名，並輸出 `<SCRATCH>/state_known_urls.txt`。
    - `python <TOOLS> purge --folder <FOLDER>`（預設 dry-run，只列出）→ 確認清單都是窗口外的檔 → 加 `--apply` 實際刪除。判斷依據是檔名日期前綴（不看 mtime）；`0.Index.md`、`AnalysisResult.md` 受保護；舊版遺留的 `StateAnalysis.md` 一律刪除。
-3. **盤點**（決定這次補什麼）：已收 URL 清單；`AnalysisResult.md` 第十四章「資料缺口、待辦與行事曆」（優先補）；當月（或上月）月檔中每個來源最後收到的日期；標的池見 §4。
+3. **盤點**（決定這次補什麼）：已收 URL 清單；`AnalysisResult.md` 第十四章「資料缺口、待辦與行事曆」（優先補）；當月（或上月）月檔中每個來源最後收到的日期；REIT 市場口徑見 §4 與 `stateAnalysis/references/{cc}.md`。
 4. **收集**（§3、§4、§5）：可分 2～3 個子代理人平行：A＝官方＋報告、B＝新聞＋REIT、C＝輿情。這裡的 A、B、C 只用來區分檔名，與 §3.2 的資料類別 A～F 無關。各子代理人寫單篇檔、manifest 與 `<SCRATCH>/digest_{A|B|C}.md`；月檔只由主代理人寫，避免互相覆蓋。
 5. **轉 Markdown**：
    - PDF → 呼叫 `Convert2md` Skill。掃描指令必須帶第 3 個參數 `<FOLDER>`，因為不帶會轉到 repo 其他 PDF：`python <REPO>/.claude/skills/Convert2md/scripts/scan_pending.py <REPO> <SCRATCH> <FOLDER>`。如果出現 CID 亂碼，就換英文版、HTML 版或換來源；都沒有就保留 PDF。
@@ -67,7 +67,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - **A 官方數據／政策**：§4 清單逐項確認，有新一期就存單篇（`Data`／`Policy`）。
 - **B 研究報告**：≥ 3 份公開報告（PDF 優先），存單篇（`Report`）。
 - **C 新聞**：≥ 10 則房地產／利率／REIT 相關，摘要進月檔，重要的 3～5 則存全文（`News`）。
-- **D REIT 市場**：REIT 指數、平均殖利率；標的池每一檔查窗口內公告（決算、增資、收購、配息、評級），公告存單篇（`REIT`）。
+- **D REIT 市場**：只收市場層級（stateAnalysis 只判 REIT 整體，不做個股）：REIT 指數與用途別子指數、市場平均殖利率、平均 NAV 倍率／LTV／出租率（協會、指數公司或研究機構月報）、資金流（央行、外資、指數納入剔除）；個別 REIT 只收會影響整體市場的事件（新上市、除牌、合併、TOB、大型增資），存單篇（`REIT`）。不逐檔追決算與配息公告（個股由 `collectStk` 負責）。
 - **E 輿情**：§4 列的平台每個都試，成功 ≥ 5 個，寫進月檔。每則標 🟢 利多／🔴 利空／⚪ 中性；與官方數據矛盾標「⚠️ 與 {來源} 不符」；內容農場或 AI 稿要標明或排除；轉載數字互相矛盾標 `⚠️ 未經證實`。
 - **F 中國房地產**（僅 hk）：§5 逐項。
 
@@ -75,7 +75,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - 標題 `# [{CC} 國家層級] REIT／房地產輿情與新聞整理 ({YYYY}/{MM})`，下一行 `> 資料窗口：WINDOW_START ～ TODAY`。
 - 章節固定：`## 一、官方數據與政策` → `## 二、研究報告摘要` → `## 三、新聞` → `## 四、REIT 市場與個別 REIT` → `## 五、中國房地產`（僅 hk）→ `## 六、輿情（依平台）`。
 - 每個來源一個 `### [來源名稱]`：抓取時間、方式、結果（✅／⚠️ 僅索引／❌／⭕）。每則寫連結、發布日、核心內容摘錄、🟢🔴⚪。只記錄事實與原文觀點，不寫自己的投資結論。
-- 用 Append 模式：已存在的章節只補在末尾。REIT 相關金額附每單位金額（÷ 最新已發行單位數，註明日期）。
+- 用 Append 模式：已存在的章節只補在末尾。REIT 市場金額附年增率或占市場市值比例。
 
 ## 4. 各國來源清單
 
@@ -100,9 +100,9 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 
 **C 新聞**：日經、Reuters／Bloomberg、東洋経済、住宅新報 `jutaku-s.com`、株探 J-REIT 市況、Yahoo JP ニュース。
 
-**D REIT 市場**：東證 REIT 指數與平均殖利率、增資／新上市／合併／TOB（TDnet 經株探、JAPAN-REIT.COM）。標的池＝`stateAnalysis/references/jp.md` 的本機追蹤組＋板塊代表組＋`JpReitScreenerResult/` 前 10。
+**D REIT 市場**：東證 REIT 指數（含用途別子指數）與市場平均殖利率、NAV 倍率（JAPAN-REIT.COM）、ARES J-REIT 月報（市場平均 LTV、出租率、增資額）、JPX 投資部門別 REIT 売買（外資、銀行、投信）、日銀持有與賣出、指數納入剔除、增資／新上市／合併／TOB。口徑見 `stateAnalysis/references/jp.md`「REIT 市場口徑」。
 - 指數日次：日經頁是 JS → 用 Exa 搜「東証REIT指数 {日期} 終値」取 `stock-marketdata.com/reit.html`，並交叉核對 [2026-11]。
-- 個別：株探 `kabutan.jp/stock/?code={代碼}`；開示列表 `stock/news?code={代碼}&nmode=3`，真實發布日看連結路徑 `/disclosures/pdf/{yyyymmdd}/` [2026-11]。
+- 市場事件（增資、合併、TOB）：株探開示列表 `kabutan.jp/stock/news?code={代碼}&nmode=3`，真實發布日看連結路徑 `/disclosures/pdf/{yyyymmdd}/` [2026-11]。
 
 **E 輿情**：5ch（`mao.5ch.io/test/read.cgi/stockb/` 的「J-REIT総合」串，cp932，以討論串 ID＝Unix 秒過濾窗口；`find.5ch.io` 已搜不到此串 → 直接沿用上一串網址，看最後幾樓找新串連結）、X（Yahoo 株つぶやき J-REIT／1343 頁 404 → `firecrawl_search site:x.com` 找帖，再 scrape 或 Alexandria `x-com posts/lookup` 取全文）、Yahoo JP 掲示板、note（firecrawl 偶遇障害頁，`maxAge:0` 重抓）、Reddit（r/JapanFinance 經 arctic-shift API）、PTT／Dcard／Mobile01。みんかぶ J-REIT 掲示板 404（不提供）；PTT 日本 REIT 文停在 2024 [2026-12]。
 
@@ -121,9 +121,9 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 
 **C 新聞**：香港經濟日報、信報、明報、AAStocks、新浪港股、Reuters／Bloomberg、智通財經、KPMG 稅務快訊。AAStocks 冷門 REIT 列表常停在數月前 → 改用 Exa [2026-11]。
 
-**D REIT 市場**：全部港股 REIT 的窗口內 HKEXnews 公告（`hkexnews` skill：`hkexnews.py search --code {代號} --from {WINDOW_START} --type all --json`，PDF 用 `hkexnews.py fetch --url {search 回傳的 url} --dest {路徑} --code {代號}`）。網址一律用 `search` 回傳的 `url`，因為中文版編號＝英文 +1 且多 `_c`，自己組會 404（見 hkexnews §4.1）。上市 REIT 11 檔 [2026-11-20 核對]：00823 領展、02778 冠君、00778 置富、00435 陽光、00808 泓富、00405 越秀、01881 富豪、87001 匯賢（RMB）、01426 春泉、01503 招商局商業、02191 順豐（2026-10-29 公布出售全部物業後清盤除牌，完成後刪除）。每次執行都核對新上市／除牌並改寫本列，因為 `stateAnalysis/references/hk.md` 的觀察名單以本列為準。
+**D REIT 市場**：只收市場層級（口徑見 `stateAnalysis/references/hk.md`「REIT 市場口徑」）：全名單收盤、殖利率、市值；新上市、除牌、合併、大型增資等影響整體市場的 HKEXnews 公告（`hkexnews` skill：`hkexnews.py search --code {代號} --from {WINDOW_START} --type all --json`，PDF 用 `hkexnews.py fetch --url {search 回傳的 url} --dest {路徑} --code {代號}`）。網址一律用 `search` 回傳的 `url`，因為中文版編號＝英文 +1 且多 `_c`，自己組會 404（見 hkexnews §4.1）。上市 REIT 11 檔 [2026-11-20 核對]：00823 領展、02778 冠君、00778 置富、00435 陽光、00808 泓富、00405 越秀、01881 富豪、87001 匯賢（RMB）、01426 春泉、01503 招商局商業、02191 順豐（2026-10-29 公布出售全部物業後清盤除牌，完成後刪除）。每次執行都核對新上市／除牌並改寫本列，因為 `stateAnalysis/references/hk.md` 的市場範圍以本列為準。
 - 名單＋收盤＋殖利率＋市值：curl `hkex.com.hk/market-data/securities-prices/real-estate-investment-trusts`，grep `return "evL…"` 取 token → `www1.hkex.com.hk/hkexwidget/data/getreitfilter?lang=eng&token={token}&sort=5&order=0&all=1&qid=1&callback=cb`（Referer `hkex.com.hk`）[2026-11]
-- 單位數：HKEXnews「單位變動月報表」：`hkexnews.py search --code {代號} --type monthly-return --json` → 用回傳的英文版 `url` 跑 `fetch --code {代號}`，pdftotext 後找 `Balance at close of the month`（中文版是「本月底結存」）[2026-12]。2026-12-09 自組網址（中文編號漏 `_c`）11 檔全部 404 → `Log/hkexnews_error.md` 出現 `URL_FIXED` 就代表網址來源錯了 [2026-12]
+- `Log/hkexnews_error.md` 出現 `URL_FIXED` 就代表呼叫端自己組了網址（2026-12-09 中文編號漏 `_c`，11 檔全部 404）→ 改用 `search` 回傳的 `url` [2026-12]
 - 恒生 REIT 指數沒有免授權來源，以 HKEX 殖利率表代替 [2026-11]
 
 **E 輿情**：LIHKG（地產台、財經台）、香港討論區 `discuss.com.hk`、高登、雪球、東方財富股吧（`hk00823` 等）、moomoo／長橋社區、X、Reddit（r/HongKong，經 Apify）、Mobile01。需要授權時，Exa 可取 `discuss.com.hk/archiver/?tid-{id}.html`、LIHKG `lihkg.com/category/37` 標題快照、雪球 `/S/{代號}/news`。港 REIT 討論基本不在 PTT [2026-11]。
