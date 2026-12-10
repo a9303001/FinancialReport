@@ -5,10 +5,11 @@ description: 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人�
 # edgar — 美股年報／季報下載 → Markdown
 
 本 Skill 從 SEC EDGAR 下載美股（含 ADR／外國發行人）的完整版年報與季報 HTML，轉成 Markdown 存進公司資料夾。collectStk 的美股財報（collectStk §7.6）一律先用本 Skill。
+
 - **輸入**：ticker（如 `UHS`），也可用 CIK 或公司名。
 - **產出**：公司資料夾內的 `.md`（命名見 §5）、執行報告 `Log/edgar_Summary_{YYYYMMDD}.md`、錯誤報告 `Log/edgar_error.md`（§4）。
 - **流程**：ticker → CIK → submissions 申報清單 → 選最新 2 份年報 + 1 份季報（外國發行人：從大型 6-K 的附件找最新一期財報）→ 既有檔略過 → 下載 HTML → `Convert2md --html` → `verify`（補來源標頭）→ 回報 → §9。
-- **腳本**：`.claude/skills/edgar/scripts/edgar.py`（只用 Python 標準函式庫，Windows／macOS／Linux／雲端都能跑）；HTML→MD 轉換器在 `.claude/skills/Convert2md/scripts/html2md.py`；經驗庫 `references/lessons.md`、公司特例 `references/company_hints.json`。`.agents/skills/edgar/` 是給 Gemini 的鏡像，內容必須與 `.claude` 版完全相同（`selftest` 會檢查）。下文 `G` = `python .claude/skills/edgar/scripts/edgar.py`（macOS／Linux 可用 `python3`）。
+- **腳本**：`.claude/skills/edgar/scripts/edgar.py`（只用 Python 標準函式庫，Windows／macOS／Linux／雲端都能跑）；HTML→MD 轉換器在 `.claude/skills/Convert2md/scripts/html2md.py`；經驗庫 `references/lessons.md`、公司特例 `references/company_hints.json`。`.agents/skills/edgar/` 是給 Gemini、Codex 的鏡像，內容必須與 `.claude` 版完全相同（`selftest` 會檢查）。下文 `G` = `python .claude/skills/edgar/scripts/edgar.py`（macOS／Linux 用 `python3`）。
 
 ## 1. 執行流程（依序執行）
 
@@ -17,18 +18,18 @@ description: 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人�
 3. **檢查連線**：`G checkua`。如果結束碼是 2（被 SEC 擋 `BLOCKED`，已寫 `Log/edgar_error.md`），就把修法（§3）告訴使用者，本次改走 collectStk §7.3 美股的其他來源。
 4. **列清單**：`G list --code {TICKER}`，核對公司、期別、預定檔名、`[本機已有 …]`。如果對到多家，就改用 CIK；查無就 `G lookup 公司名`。
 5. **下載**：`G download --code {TICKER}`。已有的期別自動略過（§5.3）；找不到公司資料夾會自動建 `{TICKER}/`。
-6. **轉檔**：如果步驟 5 印出 `CONVERT2MD_SCOPE=...`，就執行 `Convert2md` skill，`<SCOPE>` 填該資料夾，`scan_pending.py` 加 `--html`（有印 `CONVERT2MD_HTML=1` 時必加）；否則（沒有新檔）跳過步驟 6、7。Convert2md 成功後會刪掉來源 `.htm`、只留 `.md`，所以下次 `download` 看到 `.md` 就略過該期別。
+6. **轉檔**：如果步驟 5 印出 `CONVERT2MD_SCOPE=...`，就執行 `Convert2md` skill，`<SCOPE>` 填該公司資料夾的絕對路徑，`scan_pending.py` 加 `--html`（有印 `CONVERT2MD_HTML=1` 時必加）；否則（沒有新檔）跳過步驟 6、7。Convert2md 成功後會刪掉來源 `.htm`、只留 `.md`，所以下次 `download` 看到 `.md` 就略過該期別。
 7. **驗證**：`G verify --code {TICKER}`。如果有 ❌：殘留標籤 → 修 html2md（§9）；表單／期末日不符 → 刪掉後加 `--force` 重抓。
 8. **回報**：讀執行報告，寫明期別、accession、提交日、略過／下載／缺口與推測原因（未申報、未在 SEC 註冊等）、最新流通股數。
 9. **經驗回寫與自我修正**：每次都依 §9 做，依據是報告的「本次觀察」與印出的 `LEARN:` 行。
-10. **提交**：`git add` 公司資料夾的新 `.md`、`Log/edgar_*`、skill 變更（含 `.agents` 鏡像）→ commit → push。被 collectStk 呼叫時，由 collectStk 統一 push。
+10. **提交**：`git add` 公司資料夾的新 `.md`、`Log/edgar_*`、（有修正或經驗回寫時）skill 檔與 `.agents` 鏡像 → commit → push。被 collectStk 呼叫時，由 collectStk 統一 push。
 
 ### 1.1 不可違反規則
 
 - 含個人 email 的 User-Agent 必須放在環境變數或 `.env`（§3），不可寫進會 commit 的檔案。
 - 被 SEC 擋（`BLOCKED`）時不連續重試，本次改走其他來源（§4），因為封鎖約 10 分鐘，期間重試都會失敗。
 - 既有檔不覆蓋：已有的期別略過；同名檔其實是別種文件時，新檔加 `_EDGAR` 並存（§5.3）。
-- 修錯時必須修根因，不可刪掉或放寬 `selftest` 檢查來求綠燈；只編輯 `.claude/skills/edgar/`，改完同步到 `.agents/skills/edgar/`（§9.2）。
+- 修錯時必須修根因，不可刪掉或放寬 `selftest` 檢查來求綠燈；只編輯 `.claude/skills/edgar/`，改完同步到 `.agents/skills/edgar/`（§9.2 步驟 4）。
 
 ## 2. 指令參考
 
@@ -44,8 +45,7 @@ description: 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人�
 | `hint` | 設定公司特例（`company_hints.json`，`download` 自動套用） | `edgar.py hint --code TM --set folder=7203Toyota` |
 
 `list`／`download` 參數：
-- `--annual N`／`--periodic M`：年報、季報份數（預設 2／1）。
-- `--days N`：年報／10-Q 往回幾天（預設 800）；6-K 固定看最近 400 天。
+- `--annual N`／`--periodic M`：年報、季報份數（預設 2／1）；`--days N`：年報／10-Q 往回幾天（預設 800），6-K 固定看最近 400 天。
 - `--out DIR`：輸出資料夾。不填時依序找 `company_hints.json` 的 `folder` → repo 根目錄名稱 = ticker（或 ticker 後接中文，如 `TLK印尼電信`）的唯一資料夾；都沒有就自動建 `{TICKER}`。
 - `--ticker T`：檔名用的代碼（預設 SEC ticker；`BRK-B` 這類照 SEC 寫法）。
 - `--include-amendments`：一併下載 10-K/A、10-Q/A、20-F/A（檔名加 `_Amend{accession}`）。
@@ -65,11 +65,11 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 
 ## 4. 錯誤報告 `Log/edgar_error.md`
 
-腳本自動寫入所有錯誤（最新在最上面）。依種類處理：
+腳本自動寫入所有錯誤（最新在最上面、保留 50 筆）。依種類處理：
 
 | 種類 | 意義 | 要做的事 |
 | :--- | :--- | :--- |
-| `BLOCKED`（HTTP 403 或 SEC 封鎖頁） | UA 沒宣告／被判定超速（封鎖約 10 分鐘） | 把報告的修正步驟轉告使用者；本次改走其他來源，不連續重試 |
+| `BLOCKED`（HTTP 403 或 SEC 封鎖頁） | UA 沒宣告／被判定超速（封鎖約 10 分鐘） | 把報告的修正步驟轉告使用者；本次改走其他來源（§1 步驟 3），不連續重試 |
 | `RATE_LIMIT`／`NETWORK`／`API_ERROR` | 限流、連線、SEC 端異常 | 重跑一次（清單有快取）；仍失敗 → 其他來源，並在回報寫明 |
 | `NOT_FOUND`／`AMBIGUOUS` | 代碼找不到（未在 SEC 註冊的 ADR，如 HEGIY）／對到多家 | 用 `lookup` 確認，或改用 CIK |
 | `SCRIPT_BUG`（結束碼 3，附 traceback）／`SELFTEST_FAIL` | 腳本本身有錯／selftest 失敗 | 依 §9 自我修正 |
@@ -133,9 +133,9 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 
 ## 9. 執行後經驗回寫與自我修正（每次執行完都要做）
 
-### 9.1 經驗回寫：學什麼、寫到哪
+### 9.1 經驗回寫
 
-把學到的事寫回本 Skill，下次直接用、不再重踩。`download`／`list` 會把異常印成 `LEARN: …` 行，並寫在執行報告的「本次觀察」。逐條判斷：
+把學到的事寫回本 Skill，下次直接用、不再重踩。`download`／`list` 會把異常印成 `LEARN: …` 行，並寫在執行報告的「本次觀察」。逐條判斷寫到哪：
 
 | 觀察種類 | 寫到哪 | 指令 |
 | :--- | :--- | :--- |
@@ -145,16 +145,16 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 | html2md 轉壞（殘留標籤、表格亂、標題錯） | 修 `Convert2md/scripts/html2md.py` + selftest 案例；lessons「D.」 | `G lesson --section convert …` |
 | 腳本或本文件寫錯 | 直接修（§9.2） | — |
 
-寫法：一條一事實、附證據（accession、檔名、HTTP 狀態）；同一件事用同一個 `--key` 改寫舊條目（合併不追加）；已被腳本處理掉的觀察（例如 DEI 修正 FY 已自動採用）只在第一次遇到新型態時記一次。沒有新東西就不寫，並在回報寫「本次無新經驗」。
+寫法：一條一事實、附證據（accession、檔名、HTTP 狀態）；同一件事用同一個 `--key` 改寫舊條目（合併不追加）；已被腳本處理掉的觀察（例如 DEI 修正 FY 已自動採用）只在第一次遇到新型態時記一次。沒有新發現就不寫，並在回報寫「本次無新經驗」。
 
 ### 9.2 自我修正
 
-觸發條件（任一成立就要修）：`Log/edgar_error.md` 本次新增 `SCRIPT_BUG` 或 `SELFTEST_FAIL`；`selftest` 有 FAIL；實際行為與本文件不符（欄位變了、命名算錯、既有檔沒被認出而重複下載、參數不存在、Convert2md 介面變了）；使用者指出錯誤。修正流程：
+觸發條件（任一成立就要修）：`Log/edgar_error.md` 本次新增 `SCRIPT_BUG` 或 `SELFTEST_FAIL`；`selftest` 有 FAIL；實際行為與本文件不符（欄位變了、命名算錯、既有檔沒被認出而重複下載、文件寫的參數不存在、Convert2md 介面變了）；使用者指出錯誤。修正流程：
 
-1. 找出根因，直接改 `scripts/edgar.py`、`SKILL.md`、`Convert2md/scripts/html2md.py`。
+1. 找出根因，直接改 `scripts/edgar.py` 和／或 `SKILL.md`；問題出在 `Convert2md`（含 `scripts/html2md.py`）時，改 `.claude/skills/Convert2md/`，步驟 4 一併同步到 `.agents/skills/Convert2md/`。
 2. 在 `selftest` 補一個案例，鎖住新發現的行為。
 3. 跑 `G selftest`（線上）→ 預期全部 PASS。
-4. 把 `.claude/skills/edgar/` 整個複製到 `.agents/skills/edgar/`（`.env` 除外；改到 Convert2md 也同步 `.agents/skills/Convert2md/`；collectStk 的 `selfcheck.py` 修正模式也會同步，見 collectStk §10），再跑一次 `G selftest --offline`。`lesson`／`hint`／`verify` 寫的檔案會自動兩邊同步。
+4. 把 `.claude/skills/edgar/` 整個複製到 `.agents/skills/edgar/`（`.env` 除外；也可用 collectStk 的 `selfcheck.py` 修正模式，見 collectStk §10），再跑一次 `G selftest --offline` 確認鏡像一致。`lesson`／`hint`／`verify` 寫的檔案會自動兩邊同步。
 5. 在 §10 變更紀錄加一行：日期、問題、修法。
 6. 重跑剛才失敗的步驟確認修好；commit 訊息以 `fix(edgar):`（純經驗更新用 `docs(edgar):`）開頭並 push（被 collectStk 呼叫時由 collectStk 統一 push）。
 7. 如果修不好（例：SEC 端故障、需要使用者設定 UA），就停止修改，回報使用者，並在 `Log/edgar_error.md` 留紀錄。

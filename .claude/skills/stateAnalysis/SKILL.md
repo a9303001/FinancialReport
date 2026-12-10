@@ -7,7 +7,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 # stateAnalysis — 國家層級房地產景氣 × REIT 深度分析
 
 - **目的**：回答一般人最想知道的四件事——「{國家}的房地產信託現在該買、該等還是避開？哪幾檔？為什麼？要等到什麼時候、看什麼訊號？」——整份重寫 `{cc}_state/AnalysisResult.md`。
-- **輸入**：`$ARGUMENTS`＝國家代碼。如果空白或不像國家代碼，就從使用者訊息解析；仍沒有就詢問使用者，不要猜。**產出**：`{cc}_state/AnalysisResult.md`、`Log/stateAnalysis_{CC}_{yyyyMMdd}.md`。
+- **何時用與輸入**：使用者下 `{cc} /stateAnalysis`，或根目錄 `Routines_jp_state.md`／`Routines_hk_state.md` 排程觸發。`$ARGUMENTS`＝國家代碼；如果空白或不像國家代碼，就從使用者訊息解析；仍沒有就詢問使用者，不要猜。**產出**：`{cc}_state/AnalysisResult.md`、`Log/stateAnalysis_{CC}_{yyyyMMdd}.md`。
 - **讀者**：沒有財經背景、用手機看的台灣投資人。只看〇章（30 秒）就知道要不要動作；看完〇～四章（約 3 分鐘）就知道買哪幾檔、為什麼、等什麼；第五章以後是給想查證的人看的佐證。
 - **分工**：`collectState` 只收原始資料到 `{cc}_state/` → 本 Skill 是唯一做判斷與寫結論的地方 → 單一 REIT 的完整分析交給 `StockAnalysis`。
 - **檔案**：`references/output_template.md`（版面的唯一來源）｜`references/{cc}.md`（該國門檻、標的池、錨點、行事曆；只讀當次國家）｜`scripts/state_analysis_tools.py`（子命令 `skeleton`／`series`／`budget`／`check`／`selftest`）。
@@ -15,7 +15,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 ## 0. 不可違反規則
 
 1. **越重要越上面**：章節順序照 §4.1；每章第一行就是結論；章內條目依重要性（對配息影響大小）由高到低排，因為讀者常只看開頭。
-2. **一般人看得懂**：〇～四章零術語（§5.8 與 `<REF>` 禁用詞改白話）；五～十四章術語第一次出現寫「白話（英文）」並收進名詞小辭典。每個數字後接 👍／➖／👎 與一句白話。
+2. **一般人看得懂**：〇～四章零術語（§5.8 與 `<REF>` 禁用詞改白話）；五～十四章術語第一次出現寫「白話（英文）」並收進名詞小辭典。每個數字都附好壞符號（👍／➖／👎）與一句白話（寫法見 §4.2、§4.3）。
 3. **時間戳**：第一行 `> **更新時間（Last Updated）：yyyy/MM/dd HH:mm:ss (UTC+8)**`，全檔寫完才取真實系統時間（`TZ=Asia/Taipei date "+%Y/%m/%d %H:%M:%S"`），因為雲端容器預設 UTC，會差 8 小時甚至差一天。
 4. **防幻覺**：每個數字附來源＋資料日期；查不到寫 `N/A（原因）`；自算的附公式或標 `(估)`。數字、連結、日期只能來自實際查到的來源，不用訓練記憶補。
 5. **依規則判定**：溫度計、五盞燈、階段、4／5 個月規則、逐檔燈號照 §5 與 `<REF>`；長序列用 `series` 算。
@@ -49,15 +49,15 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - **collectState 原始資料**：`<FOLDER>/0.Index.md` → 挑讀單篇（`Data`、`Policy` 優先，再 `Report`、`REIT`、`News`、`Sentiment`；上一版已引用且沒更新的不重讀）；`{yyyyMM}_{CC}_輿情新聞.md`（當月與上月）。這些是事實素材，結論由本 Skill 自己判斷。
 - **本機 REIT 資料夾**（`<REF>` 本機追蹤組）的 `AnalysisResult.md`：DPU、NAV、LTV、單位數。
 - **篩選結果**：`JpReitScreenerResult/0.JpReitScreenerResult.md`、`HkReitScreenerResult/0.HkReitScreenerResult.md`。
-- **Gemini 版**（`Analysis/JpStateResult.md`、`Analysis/HkStateResult.md`）：只作交叉驗證與序列種子；沒回一手核對的標 `(種子)`，只能放佐證區、不進燈號判定。如果判斷細節本檔與 `<REF>` 都沒寫到，就以 `<OUT>` 第十一章（長期記憶）為準；原框架檔 `Analysis/gemini_JPState.md`／`gemini_HkState.md` 已於 2026-12-09 刪除，需要時查 git 歷史。衝突時 `<REF>` ＞ 本檔 ＞ Gemini 版。
-- **網路**：抓取技術依 `collectStk` §3／§4，國家站點見 `collectState` §4／§5。優先序：官方 ＞ 投行／評級 ＞ 顧問行 ＞ 媒體 ＞ 論壇（只作情緒）。如果轉載數字互相矛盾，就標 `⚠️ 未經證實`，核對前不進結論。
+- **沒有 Gemini 版**：`Analysis/JpStateResult.md`、`Analysis/HkStateResult.md` 已於 2026-12-10 退役，原框架檔 `Analysis/gemini_JPState.md`／`gemini_HkState.md` 已於 2026-12-09 刪除，歷史內容只在 git 歷史。長期序列與判斷細節的記憶就是 `<OUT>` 本身（§3.2；政策錨點與里程碑在第十一章），本檔與 `<REF>` 都沒寫到的細節以 `<OUT>` 為準；衝突時 `<REF>` ＞ 本檔 ＞ `<OUT>`。`<OUT>` 裡已沿用的 `(種子)` 數字保留標記，直到回一手來源核對後才拿掉，核對前只能放佐證區、不進燈號判定；不再匯入新的種子數字。
+- **網路**：抓取技術依 `collectStk` §3、§4，國家站點見 `collectState` §4、§5。優先序：官方 ＞ 投行／評級 ＞ 顧問行 ＞ 媒體 ＞ 論壇（只作情緒）。如果轉載數字互相矛盾，就標 `⚠️ 未經證實`，核對前不進結論。
 - **每輪必抓**：標的池全部現價（同一取價日）、政策利率、10 年公債、匯率（對 TWD、USD；hk 加 HKD／RMB）。個別 REIT 財報先讀本機 REIT 資料夾，缺的用 `edinet`（jp）／`hkexnews`（hk）skill 或官網 IR 補，找到即止。hk 單位數與公告 PDF 一律照 collectState §4 hk D 的指令：先 `search --json` 取 `url` 再 `fetch --code`，不可自己組 HKEXnews 網址，因為組錯會 404（hkexnews §4.1）。
 - 如果發現 collectState 檔的數字有錯，就記在第十四章，不改它的檔（檔案隔離見 §0 第 10 條）。
 
 ### 3.2 長期記憶（collectState 只留 1 個月，所以 `<OUT>` 是唯一長期存放處）
 - 必須帶下去：40／60 個月序列、季度與年度指標最新一期、逐檔 DPU／NAV／LTV／單位數、政策錨點與里程碑、未結待辦、仍用得到的辭典詞。
 - 沿用寫 `數值（原文發布日 yyyy-mm-dd，來源）＝（自 yyyy-mm-dd 起未更新）`；有新一期就換掉標 🔄。如果原檔已刪，就回一手來源核對；查不到又超過 12 個月，就刪除或標 `(舊)`。
-- 標記：🆕 新增｜🔄 更新（寫「從 X 變成 Y」）｜⏸ 沿用｜🔧 改口｜`(估)`｜`(舊)` 逾 6 個月｜`⚠️` 未證實。時效：≤ 90 天可進一般人區；91 天～12 個月只放佐證區；> 12 個月只當背景。
+- 標記：🆕 新增｜🔄 更新（寫「從 X 變成 Y」）｜⏸ 沿用｜🔧 改口｜`(估)`｜`(舊)` 逾 6 個月｜`⚠️` 未證實｜`(種子)` 未回一手核對的沿用數字（§3.1）。時效：≤ 90 天可進一般人區；91 天～12 個月只放佐證區；> 12 個月只當背景。
 
 ### 3.3 輪次與深挖焦點
 - N＝上一版＋1（首輪 1）。焦點＝N ÷ 4 餘數：0＝A 利率 × 政策制度｜1＝B 長序列｜2＝C REIT 財務估值與利率防禦｜3＝D 商業地產供需 × 輿情 × 匯率。

@@ -1,7 +1,7 @@
 # edgar 經驗庫（執行前先讀；執行後依 SKILL.md §9 更新）
 
-> 用途：記錄 SEC EDGAR 的站點行為、公司特例、命名與轉檔經驗，讓下次直接套用。格式：一條一事實，`- [yyyy-mm] **key**：內容（證據）`，`[yyyy-mm]` 是最後驗證月份；用 `edgar.py lesson --section {sec|company|naming|convert} --key … --text …`（分別對應 A～D 節）；同 key 會改寫舊條目，並自動同步 `.claude`／`.agents` 兩份。
-> 維護：過時、或已被腳本處理掉而不再需要人注意的條目直接刪除。A～D 四節標題由 `edgar.py` 讀取，必須保持原文。
+> 用途：記錄 SEC EDGAR 的站點行為、公司特例、命名與轉檔經驗，讓下次直接套用。格式：一條一事實，`- [yyyy-mm] **key**：內容（證據）`，`[yyyy-mm]` 是最後驗證月份。新增或改寫一律用 `edgar.py lesson --section {sec|company|naming|convert} --key … --text …`（依序對應 A～D 節）：同 key 會改寫舊條目（合併不追加），並自動同步 `.claude`／`.agents` 兩份。
+> 維護：過時、或已被腳本處理掉而不再需要人注意的條目直接刪除。A～D 四節標題由 `edgar.py` 讀取，必須保持原文，因為 `lesson` 靠標題找到要寫入的那一節。
 
 ## A. SEC／EDGAR 行為
 

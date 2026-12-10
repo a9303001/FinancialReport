@@ -6,14 +6,15 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 /goal
 # collectState — 國家層級 REIT 情報收集（只收最近 1 個月）
 
-- **目的**：替指定國家 ① 刪掉窗口外的舊資料 ② 只收最近 1 個月發布的原始資料（官方數據、研究報告、新聞、REIT 公告、輿情）③ 全部轉 Markdown ④ 寫執行報告並 push。
-- **輸入**：`$ARGUMENTS`＝國家代碼。如果空白或不像國家代碼，就從使用者訊息解析；仍沒有就詢問使用者，不要猜。**產出**：`{cc}_state/` 內的單篇 `.md`、月檔、`0.Index.md`，以及 `Log/collectState_{CC}_Summary_{yyyyMMdd}.md`。
-- **分工**：本 Skill 只「收」，不寫分析或結論；判斷由 `stateAnalysis` 讀這些檔後寫 `{cc}_state/AnalysisResult.md`。
-- **抓取技術**沿用 `collectStk`（§3 抓取規則、§4 站點知識庫、§5 API／SOP、§8.3 過濾、§8.5 失敗寫法；§4、§5 依市場放在 `collectStk/references/sites_*.md`）；本檔只寫國家層級的差異。
+- **做什麼**：替指定國家 ① 刪掉窗口外的舊資料 ② 只收最近 1 個月發布的原始資料（官方數據、研究報告、新聞、REIT 公告、輿情）③ 全部轉 Markdown ④ 寫執行報告並 push。
+- **什麼時候用**：使用者下 `{cc} /collectState`，或 `stateAnalysis` 發現 `{cc}_state/` 沒資料、最新月檔早於 1 個月前時。
+- **輸入**：`$ARGUMENTS`＝國家代碼。如果空白或不像國家代碼，就從使用者訊息解析；仍沒有就詢問使用者，不要猜。
+- **產出**：`{cc}_state/` 內的單篇 `.md`、月檔、`0.Index.md`，以及 `Log/collectState_{CC}_Summary_{yyyyMMdd}.md`。
+- **分工**：本 Skill 只「收」，不寫分析或結論；判斷由 `stateAnalysis` 讀這些檔後寫 `{cc}_state/AnalysisResult.md`。抓取技術沿用 `collectStk`（§3 抓取規則、§4 站點知識庫、§5 API／SOP、§8.3 過濾、§8.5 失敗寫法；§4、§5 依市場放在 `collectStk/references/sites_*.md`），本檔只寫國家層級的差異。
 
 ## 0. 不可違反規則
 
-1. **窗口**：只收「原文發布日」落在 `WINDOW_START ～ TODAY` 的內容（`WINDOW_START`＝TODAY − 1 個月，由 `window` 子命令算）。查不到發布日就視為窗口外，不收。
+1. **窗口**：只收「原文發布日」落在 `WINDOW_START ～ TODAY` 的內容。`TODAY` 用台北時間（UTC+8），因為雲端容器預設 UTC，會差一天；`WINDOW_START`＝TODAY − 1 個月，由 `window` 子命令算。查不到發布日就視為窗口外，不收。
 2. **防幻覺**：只記錄真實抓到的內容，附真實 URL 與發布日；抓不到就寫失敗原因，不用訓練記憶補。
 3. **先清後收、不重抓**：先跑 `window` → `purge`，再收集；`state_known_urls.txt` 裡的 URL 不再下載。
 4. **全轉 Markdown**：結束時 `{cc}_state/` 只剩 `.md`；轉不了的原檔保留，並寫進報告。
@@ -23,8 +24,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 ## 1. 參數與路徑
 
 - `cc`：2～3 個小寫字母（`jp`、`hk`、`tw`…；別名 japan→jp、hong kong→hk、taiwan→tw）。如果是 `hk`（或「hk and china」），就加跑 §5 中國房地產。資料夾用小寫 `{cc}`，檔名與標題用大寫 `{CC}`。
-- `<REPO>`：repo 根目錄｜`<SCRATCH>`：暫存目錄（必須在 repo 外）｜`<FOLDER>`＝`<REPO>/{cc}_state`（不存在就建立）
-- `<TOOLS>`＝`<REPO>/.claude/skills/collectState/scripts/state_tools.py`（Gemini 用 `.agents/` 同名檔）
+- `<REPO>`：repo 根目錄。`<SCRATCH>`：暫存目錄（必須在 repo 外）。`<FOLDER>`＝`<REPO>/{cc}_state`（不存在就建立）。`<TOOLS>`＝`<REPO>/.claude/skills/collectState/scripts/state_tools.py`（Gemini 用 `.agents/` 同名檔）。
 - 窗口長度只在 `state_tools.py` 的 `WINDOW_MONTHS = 1` 設定；改它要同步改本節與 §7 第 4 條。
 
 ### `{cc}_state/` 內容
@@ -37,7 +37,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 ### manifest
 每存一檔，就追加一筆到 `<SCRATCH>/state_manifest.jsonl`（平行子代理人各寫 `state_manifest_{A|B|C}.jsonl`）：
 `{"file": "20261115_Report_CBRE_JapanOfficeQ3.pdf", "url": "https://...", "title": "...", "publisher": "CBRE Japan", "published": "2026-11-15", "type": "Report", "note": "付費牆僅摘要"}`
-`file`＝存檔時的原始檔名；`published` 必填，且必須等於檔名的日期前綴（`finalize` 用它補來源標頭與比對窗口）。
+`file`＝存檔時的原始檔名；`published` 必填，且必須等於檔名的日期前綴，因為 `finalize` 用它補來源標頭與比對窗口。
 
 ## 2. 流程
 
@@ -46,12 +46,12 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
    - `python <TOOLS> window --folder <FOLDER> --scratch <SCRATCH>` → 印出窗口與月檔檔名，並輸出 `<SCRATCH>/state_known_urls.txt`。
    - `python <TOOLS> purge --folder <FOLDER>`（預設 dry-run，只列出）→ 確認清單都是窗口外的檔 → 加 `--apply` 實際刪除。判斷依據是檔名日期前綴（不看 mtime）；`0.Index.md`、`AnalysisResult.md` 受保護；舊版遺留的 `StateAnalysis.md` 一律刪除。
 3. **盤點**（決定這次補什麼）：已收 URL 清單；`AnalysisResult.md` 第十四章「資料缺口、待辦與行事曆」（優先補）；當月（或上月）月檔中每個來源最後收到的日期；標的池見 §4。
-4. **收集**（§3、§4、§5）：可分 2～3 個子代理人平行，代號 A、B、C 只用來區分檔名，與 §3.2 的資料類別 A～F 無關：A＝官方＋報告、B＝新聞＋REIT、C＝輿情。各自寫單篇檔、manifest 與 `<SCRATCH>/digest_{A|B|C}.md`；月檔只由主代理人寫，避免互相覆蓋。
+4. **收集**（§3、§4、§5）：可分 2～3 個子代理人平行：A＝官方＋報告、B＝新聞＋REIT、C＝輿情。這裡的 A、B、C 只用來區分檔名，與 §3.2 的資料類別 A～F 無關。各子代理人寫單篇檔、manifest 與 `<SCRATCH>/digest_{A|B|C}.md`；月檔只由主代理人寫，避免互相覆蓋。
 5. **轉 Markdown**：
    - PDF → 呼叫 `Convert2md` Skill。掃描指令必須帶第 3 個參數 `<FOLDER>`，因為不帶會轉到 repo 其他 PDF：`python <REPO>/.claude/skills/Convert2md/scripts/scan_pending.py <REPO> <SCRATCH> <FOLDER>`。如果出現 CID 亂碼，就換英文版、HTML 版或換來源；都沒有就保留 PDF。
    - 其他格式 → `python <TOOLS> convert --folder <FOLDER> --scratch <SCRATCH>`（依序試 markitdown → pandoc → BeautifulSoup；封鎖頁、過短、CID 亂碼判失敗並保留原檔）。圖片要先把數字寫進 `.md`，再手動刪圖。缺套件時跑 `pip install "markitdown[all]" beautifulsoup4 markdownify`。
    - `python <TOOLS> finalize --folder <FOLDER> --manifest "<SCRATCH>/state_manifest*.json*"` → 補來源標頭、重建 `0.Index.md`。它列出的警告都要處理完：如果沒有 manifest 紀錄，就補記後重跑；如果發布日在窗口外，就刪檔；如果檔名前綴 ≠ 發布日，就改檔名。
-6. **自檢**：`python <TOOLS> check --folder <FOLDER>` 必須通過（結束碼 0：只剩 `.md`、日期在窗口內、有來源標頭、非空檔、無封鎖頁／CID、當月月檔存在）。
+6. **自檢**：`python <TOOLS> check --folder <FOLDER>` 必須結束碼 0（只剩 `.md`、日期在窗口內、有來源標頭、非空檔、無封鎖頁／CID、當月月檔存在）；如果不是 0，就依列出的問題修正後重跑。
 7. **報告與 push**：見 §6。
 
 ## 3. 收集規則
@@ -75,7 +75,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - 標題 `# [{CC} 國家層級] REIT／房地產輿情與新聞整理 ({YYYY}/{MM})`，下一行 `> 資料窗口：WINDOW_START ～ TODAY`。
 - 章節固定：`## 一、官方數據與政策` → `## 二、研究報告摘要` → `## 三、新聞` → `## 四、REIT 市場與個別 REIT` → `## 五、中國房地產`（僅 hk）→ `## 六、輿情（依平台）`。
 - 每個來源一個 `### [來源名稱]`：抓取時間、方式、結果（✅／⚠️ 僅索引／❌／⭕）。每則寫連結、發布日、核心內容摘錄、🟢🔴⚪。只記錄事實與原文觀點，不寫自己的投資結論。
-- Append 模式：已存在的章節只補在末尾。REIT 相關金額附每單位金額（÷ 最新已發行單位數，註明日期）。
+- 用 Append 模式：已存在的章節只補在末尾。REIT 相關金額附每單位金額（÷ 最新已發行單位數，註明日期）。
 
 ## 4. 各國來源清單
 
@@ -121,9 +121,9 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 
 **C 新聞**：香港經濟日報、信報、明報、AAStocks、新浪港股、Reuters／Bloomberg、智通財經、KPMG 稅務快訊。AAStocks 冷門 REIT 列表常停在數月前 → 改用 Exa [2026-11]。
 
-**D REIT 市場**：全部港股 REIT 的窗口內 HKEXnews 公告（`hkexnews` skill：`hkexnews.py search --code {代號} --from {WINDOW_START} --type all --json`，PDF 用 `hkexnews.py fetch --url {search 回傳的 url} --dest {路徑} --code {代號}`；網址不可自己組，因為中文版編號 = 英文 +1 且多 `_c`，組錯會 404，見 hkexnews §4.1）。上市 REIT 11 檔 [2026-11-20 核對]：00823 領展、02778 冠君、00778 置富、00435 陽光、00808 泓富、00405 越秀、01881 富豪、87001 匯賢（RMB）、01426 春泉、01503 招商局商業、02191 順豐（2026-10-29 公布出售全部物業後清盤除牌，完成後刪除）。每次執行都核對新上市／除牌並改寫本列，因為 `stateAnalysis/references/hk.md` 的觀察名單以本列為準。
+**D REIT 市場**：全部港股 REIT 的窗口內 HKEXnews 公告（`hkexnews` skill：`hkexnews.py search --code {代號} --from {WINDOW_START} --type all --json`，PDF 用 `hkexnews.py fetch --url {search 回傳的 url} --dest {路徑} --code {代號}`）。網址一律用 `search` 回傳的 `url`，因為中文版編號＝英文 +1 且多 `_c`，自己組會 404（見 hkexnews §4.1）。上市 REIT 11 檔 [2026-11-20 核對]：00823 領展、02778 冠君、00778 置富、00435 陽光、00808 泓富、00405 越秀、01881 富豪、87001 匯賢（RMB）、01426 春泉、01503 招商局商業、02191 順豐（2026-10-29 公布出售全部物業後清盤除牌，完成後刪除）。每次執行都核對新上市／除牌並改寫本列，因為 `stateAnalysis/references/hk.md` 的觀察名單以本列為準。
 - 名單＋收盤＋殖利率＋市值：curl `hkex.com.hk/market-data/securities-prices/real-estate-investment-trusts`，grep `return "evL…"` 取 token → `www1.hkex.com.hk/hkexwidget/data/getreitfilter?lang=eng&token={token}&sort=5&order=0&all=1&qid=1&callback=cb`（Referer `hkex.com.hk`）[2026-11]
-- 單位數：HKEXnews「單位變動月報表」：`hkexnews.py search --code {代號} --type monthly-return --json` → 用回傳的英文版 `url` 跑 `fetch --code {代號}`，pdftotext 後找 `Balance at close of the month`（中文版是「本月底結存」）[2026-12]。2026-12-09 自組網址（中文編號漏 `_c`）11 檔全部 404 → `Log/hkexnews_error.md` 出現 `URL_FIXED` 就是網址來源錯了 [2026-12]
+- 單位數：HKEXnews「單位變動月報表」：`hkexnews.py search --code {代號} --type monthly-return --json` → 用回傳的英文版 `url` 跑 `fetch --code {代號}`，pdftotext 後找 `Balance at close of the month`（中文版是「本月底結存」）[2026-12]。2026-12-09 自組網址（中文編號漏 `_c`）11 檔全部 404 → `Log/hkexnews_error.md` 出現 `URL_FIXED` 就代表網址來源錯了 [2026-12]
 - 恒生 REIT 指數沒有免授權來源，以 HKEX 殖利率表代替 [2026-11]
 
 **E 輿情**：LIHKG（地產台、財經台）、香港討論區 `discuss.com.hk`、高登、雪球、東方財富股吧（`hk00823` 等）、moomoo／長橋社區、X、Reddit（r/HongKong，經 Apify）、Mobile01。需要授權時，Exa 可取 `discuss.com.hk/archiver/?tid-{id}.html`、LIHKG `lihkg.com/category/37` 標題快照、雪球 `/S/{代號}/news`。港 REIT 討論基本不在 PTT [2026-11]。

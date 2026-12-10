@@ -6,7 +6,7 @@ description: REIT 產業分析 Skill。涵蓋 J-REIT 投資法人、港股 REIT�
 # sector-reits — 不動產投資信託（REIT）
 
 > **目的與用法**：分析個別不動產投資信託（REIT，含 J-REIT 投資法人、港股產業信託）時，由 `sector-router` 判定後載入；先過 `sector-router` §5 共通框架，再用本檔檢查物業與資本結構，輸出依 `sector-router` §6。
-> **分工**：配息來源拆解與 `每單位配息（DPU）÷ 調整後營運現金流（AFFO）` 等配息品質算法見 `StockAnalysis` §3.4；REIT 5 項必備數據見 `AGENTS.md` 三、§2（並依三、§1 同時執行「二、個股分析規則」）；國家層級房市景氣與進場時點見 `stateAnalysis`（有對應 `jp_state/AnalysisResult.md` 或 `hk_state/AnalysisResult.md` 時一併讀取）。
+> **相關**：配息來源拆解與 `每單位配息（DPU）÷ 調整後營運現金流（AFFO）` 等配息品質算法見 `StockAnalysis` §3.4；REIT 5 項必備數據見 `AGENTS.md` 三、§2（並依三、§1 同時執行「二、個股分析規則」）；國家層級房市景氣與進場時點見 `stateAnalysis`（有對應 `jp_state/AnalysisResult.md` 或 `hk_state/AnalysisResult.md` 時一併讀取）。
 
 ---
 
