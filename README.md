@@ -83,7 +83,7 @@ FinancialReport/
 │   └── <yyyyMMdd>_<類型>_<來源>_<標題>.md  # 單篇新聞／報告／官方數據（已轉 Markdown）
 ├── Log/                           # 排程執行紀錄與彙總
 ├── Prompt/                        # 維護規則（prompt.md：兩張輪替表必須同步）與參考文件
-├── Analysis/                      # 總經／REIT／新聞分析 routine、prompt 與結果檔（原 gemini/），含 Reit_Hk.md、Reit_Jp.md
+├── Analysis/                      # 選股、REIT 殖利率篩選（Reit_Hk.md、Reit_Jp.md）、持股追蹤與新聞掃描的 routine 與結果檔（原 gemini/）
 │
 ├── Routines_collectStk.md         # 每日輪替表（唯一真實依據）＋收集排程
 ├── Routines_StockAnalysis.md      # 每日深度分析排程
@@ -102,7 +102,7 @@ FinancialReport/
 - **檔名規則**：看 [`index.md` §3](index.md#s3)。先讀 `AnalysisResult.md` 與 `sector.md`，再讀 `*_PublicOpinion.md`，最後才讀年報、季報全文。
 - **取檔順序**（本機 → GitHub MCP → Contents API → raw → 網頁）：見 [`index.md`](index.md) §2；API 回 `403` 就改用 raw 網址。
 - **檢索與分析流程**（找公司資料夾 → 讀分析檔 → 讀年報季報 → 讀輿情 → deep research → 判定產業並載入 `sector-*` Skill → 產出分析 → 回報資料狀態）：見 [`index.md`](index.md) §5。
-- **分析必備項目與公式**：見 [`AGENTS.md`](AGENTS.md)「二、個股分析規則」（§3 必備數據、§3.1～§3.3 公式、§4 年報季報、§5 股數變化、§6 輿情平台、§7 產業 Skill）與「三、REIT 分析規則」；摘要在 [`index.md`](index.md) §7。`StockAnalysis` Skill 另在 `AnalysisResult.md` 加列近五年營業利益率中位數、近 5 年逐年 FCF Margin 與每股 FCF、5 年每股 FCF 中位數。
+- **分析必備項目與公式**：見 [`AGENTS.md`](AGENTS.md)「二、個股分析規則」（§3 必備數據、§3.1～§3.3 公式、§4 年報季報、§5 股數變化、§6 輿情平台、§7 產業 Skill、§8 不做技術分析）與「三、REIT 分析規則」；摘要在 [`index.md`](index.md) §7。`StockAnalysis` Skill 另在 `AnalysisResult.md` 加列近五年營業利益率中位數、近 5 年逐年 FCF Margin 與每股 FCF、5 年每股 FCF 中位數。
 - **共通守則**（幣別、期別、語言、時效、不編造）：見 [`index.md`](index.md) §6。
 
 ---

@@ -13,7 +13,7 @@ content_type: "plain Markdown (UTF-8), no PDF parsing required"
 active_companies: 32
 archived_companies: 29
 ai_crawlers_allowed: true
-last_updated: "2026-12-08"
+last_updated: "2026-12-10"
 schema_version: "3.0"
 ---
 
@@ -31,7 +31,7 @@ schema_version: "3.0"
   "encodingFormat": "text/markdown",
   "isAccessibleForFree": true,
   "keywords": "annual report, quarterly report, 10-K, 10-Q, fundamental analysis, REIT, Taiwan stocks, US stocks, Japan stocks, Hong Kong stocks, LLM context, AI readable",
-  "dateModified": "2026-12-08",
+  "dateModified": "2026-12-10",
   "dataset": {
     "@type": "Dataset",
     "name": "Per-company filing and analysis folders",
@@ -81,7 +81,7 @@ archived_folders: 29               # History/
 markets:         [TW, US, JP, HK]
 best_first_read: <FOLDER>/AnalysisResult.md   # 最新結論，比整包年報省約 90% token
 url_template:    {raw_base}/{FOLDER_percent_encoded}/{FILE}.md
-last_updated:    2026-12-08
+last_updated:    2026-12-10
 ```
 
 ---
@@ -92,7 +92,6 @@ last_updated:    2026-12-08
 
 | 項目 | 內容 |
 | :--- | :--- |
-| Repository | `a9303001/FinancialReport` |
 | Default branch | **`master`** |
 | 涵蓋市場 | 台股 TW／美股 US／日股 JP／港股 HK（含 REIT） |
 | 現役公司資料夾 | 32 個（根目錄） |
@@ -145,7 +144,7 @@ last_updated:    2026-12-08
 | `sector.md` | 產業分類：屬於哪些 `sector-*` 產業 Skill（可多個）與判定依據（由 `sector-router` 寫入） | ★★ 分析前讀，決定載入哪些產業 Skill |
 | `orange.md`／`Orange.md` | 補充筆記 | ☆ |
 
-- **沒有 `AnalysisResult.md` 時**：直接從年報與季報讀起，並在回覆註明「本資料庫尚無該公司分析檔」。2026-12-01 實測：現役 32 家都有；封存公司有 7 家沒有（§9.2 標 *無分析檔* 者）。
+- **沒有 `AnalysisResult.md` 時**：直接從年報與季報讀起，並在回覆註明「本資料庫尚無該公司分析檔」。2026-12-10 實測：現役 32 家都有；封存公司有 7 家沒有（§9.2 標 *無分析檔* 者）。
 - **年份判讀**：檔名的 4 位數字是會計年度或報告年度（例：`02318_AnnualReport_2025.md` = 2025 年報）。日股會計年度跨年，所以 `7203_Quarter_2027Q1.md` 是 FY2027 第一季，不是未來資料。
 
 ---
@@ -210,7 +209,7 @@ last_updated:    2026-12-08
 | `<cc>_state/`（如 `jp_state/`、`hk_state/`） | 國家層級房地產 × REIT 情報：`AnalysisResult.md`（深度分析，由 `stateAnalysis` Skill 產出，有就先讀）、月度輿情新聞、已轉 Markdown 的新聞／報告；單篇資料只收、只留最近 1 個月發布的（由 `collectState` Skill 收集） |
 | `Log/` | 排程執行紀錄與彙總報告 |
 | `Prompt/` | 維護規則（`prompt.md`：兩張輪替表必須同步）與參考文件 |
-| `Analysis/` | 總經／REIT／新聞分析 routine、prompt 與結果檔（原 `gemini/`） |
+| `Analysis/` | 選股（`gemini_StkScreener.md`）、REIT 殖利率篩選（`Reit_Hk.md`、`Reit_Jp.md`）、持股追蹤（`MyBuy*`）、持股新聞掃描（`LatestNews*`）的 routine 與結果檔（原 `gemini/`） |
 | `.claude/skills/`、`.agents/skills/` | Skill 定義（兩份內容相同，供不同 agent 載入） |
 
 ---
@@ -262,6 +261,7 @@ Step 9  回報資料狀態：找到哪些年報／季報、缺哪些、缺的可
 | 5 | **產業檢核** | 載入哪些 `sector-*` Skill 與依據、產業 KPI、紅旗、評價結論、`sector.md` 狀態（二、§7） |
 | 6 | **資料狀態回報** | 找到／沒找到哪些報告、資料到哪一期、缺漏原因（二、§4.4） |
 | 7 | **時間戳** | 分析檔第一行標明更新日期時間 |
+| 8 | **只做基本面** | 不寫線型、技術指標、量價與短線籌碼；股價只當 PE、PB、殖利率的分母（二、§8） |
 
 ---
 
@@ -385,7 +385,7 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | 檔案 | 內容 |
 | :--- | :--- |
 | [`README.md`](README.md) | 給人看的總覽、快速上手、各 AI 模型讀取指引與提示詞 |
-| [`AGENTS.md`](AGENTS.md) | **規則主檔**：個股分析規則（利多與風險、每股化、必備數據與公式、年報季報分析與取得順序、搜尋狀態回報、股數變化、輿情平台、產業 Skill）、REIT 分析規則、回應語言與翻譯規則 |
+| [`AGENTS.md`](AGENTS.md) | **規則主檔**：個股分析規則（利多與風險、每股化、必備數據與公式、年報季報分析與取得順序、搜尋狀態回報、股數變化、輿情平台、產業 Skill、不做技術分析）、REIT 分析規則、回應語言與翻譯規則 |
 | [`llms.txt`](llms.txt) | LLM／AI 爬蟲的極簡入口（llms.txt 慣例） |
 | [`robots.txt`](robots.txt) | 爬蟲政策：AI 爬蟲全面開放 |
 | `CLAUDE.md` | Claude Code 進入點（內容只有一行 `@AGENTS.md`） |
@@ -410,6 +410,6 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 
 ---
 
-© Financial Report Analysis · Last updated 2026-12-08
+© Financial Report Analysis · Last updated 2026-12-10
 **免責聲明**：本資料庫內容為公開資訊整理與研究筆記，非投資建議。資料可能延遲或有誤，投資有風險，請自行查證。
 **Disclaimer**: Research notes compiled from public filings. Not investment advice. Data may be delayed or inaccurate — verify independently.
