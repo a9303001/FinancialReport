@@ -35,7 +35,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 | `list` | 列出近 N 天的年報／中報／業績、期末、語言、預定檔名與 download 預定動作，不下載 | `hkexnews.py list --code 02633` |
 | `download` | 選檔 + 下載 + 寫執行報告 | `hkexnews.py download --code 01426` |
 | `verify` | Convert2md 後驗證 `.md`（存在、≥10KB、CID < 50、前 3 萬字有公司名／代號、下載英文版就必須是英文）；`--code` 預設上次 download 的公司；加 `--prune-zh` 刪被英文版取代的中文檔 | `hkexnews.py verify --code 01426 --prune-zh` |
-| `search` | 任意公告清單（collectState 收 REIT 公告、查單位數用） | `hkexnews.py search --code 00405 --from 2026-10-26 --type all` |
+| `search` | 任意公告清單（collectState 收 REIT 公告、查單位數用） | `hkexnews.py search --code 00405 --from 2026-10-26 --type all --json` |
 | `fetch` | 下載單一公告 PDF（驗證 `%PDF` 檔頭、≥10KB，只收 hkexnews.hk 網址）；`--url` 一律用 `search --json` 回傳的 `url`，不可自己組；404 會自動修正網址（§4.1），建議加 `--code` | `hkexnews.py fetch --url /listedco/listconews/sehk/2026/1123/2026112301695.pdf --dest <完整路徑>.pdf --code 00823` |
 | `learn` | 把一條經驗寫進本檔 §8 經驗庫並同步 `.agents` 鏡像 | `hkexnews.py learn --note "情況 → 做法／結果"` |
 

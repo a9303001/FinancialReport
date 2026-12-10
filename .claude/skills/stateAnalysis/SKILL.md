@@ -49,7 +49,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - **collectState 原始資料**：`<FOLDER>/0.Index.md` → 挑讀單篇（`Data`、`Policy` 優先，再 `Report`、`REIT`、`News`、`Sentiment`；上一版已引用且沒更新的不重讀）；`{yyyyMM}_{CC}_輿情新聞.md`（當月與上月）。這些是事實素材，結論由本 Skill 自己判斷。
 - **本機 REIT 資料夾**（`<REF>` 本機追蹤組）的 `AnalysisResult.md`：DPU、NAV、LTV、單位數。
 - **篩選結果**：`JpReitScreenerResult/0.JpReitScreenerResult.md`、`HkReitScreenerResult/0.HkReitScreenerResult.md`。
-- **Gemini 版**（`Analysis/JpStateResult.md`、`Analysis/HkStateResult.md`）：只作交叉驗證與序列種子；沒回一手核對的標 `(種子)`，只能放佐證區、不進燈號判定。如果判斷細節本檔與 `<REF>` 沒寫到，就回查 `Analysis/gemini_JPState.md`／`gemini_HkState.md`；衝突時 `<REF>` ＞ 本檔 ＞ gemini。
+- **Gemini 版**（`Analysis/JpStateResult.md`、`Analysis/HkStateResult.md`）：只作交叉驗證與序列種子；沒回一手核對的標 `(種子)`，只能放佐證區、不進燈號判定。如果判斷細節本檔與 `<REF>` 都沒寫到，就以 `<OUT>` 第十一章（長期記憶）為準；原框架檔 `Analysis/gemini_JPState.md`／`gemini_HkState.md` 已於 2026-12-09 刪除，需要時查 git 歷史。衝突時 `<REF>` ＞ 本檔 ＞ Gemini 版。
 - **網路**：抓取技術依 `collectStk` §3／§4，國家站點見 `collectState` §4／§5。優先序：官方 ＞ 投行／評級 ＞ 顧問行 ＞ 媒體 ＞ 論壇（只作情緒）。如果轉載數字互相矛盾，就標 `⚠️ 未經證實`，核對前不進結論。
 - **每輪必抓**：標的池全部現價（同一取價日）、政策利率、10 年公債、匯率（對 TWD、USD；hk 加 HKD／RMB）。個別 REIT 財報先讀本機 REIT 資料夾，缺的用 `edinet`（jp）／`hkexnews`（hk）skill 或官網 IR 補，找到即止。hk 單位數與公告 PDF 一律照 collectState §4 hk D 的指令：先 `search --json` 取 `url` 再 `fetch --code`，不可自己組 HKEXnews 網址，因為組錯會 404（hkexnews §4.1）。
 - 如果發現 collectState 檔的數字有錯，就記在第十四章，不改它的檔（檔案隔離見 §0 第 10 條）。
