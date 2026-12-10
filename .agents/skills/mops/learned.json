@@ -4,18 +4,18 @@
   "blocked_ip": {
    "list.direct": {
     "ok": 0,
-    "fail": 5,
-    "streak_fail": 5,
-    "last_fail": "2026-12-09",
+    "fail": 7,
+    "streak_fail": 7,
+    "last_fail": "2026-12-10",
     "note": "雲端容器（Google Cloud 美國 IP）：doc.twse、mops、mopsov、isin.twse 一律回 947 bytes 安全性封鎖頁；改 header／cookie 無效",
     "last_msg": "947 bytes 安全性封鎖頁（依來源 IP）"
    },
    "list.firecrawl_stealth": {
-    "ok": 7,
+    "ok": 8,
     "fail": 0,
     "streak_fail": 0,
-    "last_ok": "2026-12-09",
-    "note": "proxy stealth + maxAge 0 + formats html；回 UTF-8 HTML（4417、6121、6781、6279 皆成功）；偶發首次回 proxyUsed basic 而拿到 947 bytes 封鎖頁，重試 1 次即 stealth 成功（4417 F115 2026-12-10）"
+    "last_ok": "2026-12-10",
+    "note": "proxy stealth + maxAge 0 + formats html；回 UTF-8 HTML；金控財報頁需 check2858=Y（2881 2026-12-11）；偶發首次 proxyUsed basic 拿到 947 bytes 封鎖頁，重試 1 次即可"
    },
    "list.apify_webfetch_mcp": {
     "ok": 1,
@@ -25,10 +25,10 @@
     "note": "formats text：Big5 中文變亂碼，但檔名／大小／日期是 ASCII 可解析（年報以 F04/FE4/FE6 代碼推定）"
    },
    "link.firecrawl_stealth": {
-    "ok": 5,
+    "ok": 6,
     "fail": 0,
     "streak_fail": 0,
-    "last_ok": "2026-12-09",
+    "last_ok": "2026-12-10",
     "note": "step=9 頁含 doc.twse.com.tw/pdf/{檔名}_{yyyyMMdd_HHmmss}.pdf"
    },
    "link.apify_webfetch_mcp": {
@@ -47,10 +47,10 @@
     "note": "拿到 step=9 連結後 curl 時好時壞（1521 成功；8433 傳 360KB 斷線後即回封鎖頁；6279 947 bytes）"
    },
    "pdf.apify_raw_mcp": {
-    "ok": 4,
+    "ok": 5,
     "fail": 2,
     "streak_fail": 0,
-    "last_ok": "2026-12-09",
+    "last_ok": "2026-12-10",
     "note": "Apify web-fetch raw；取回可用 get-dataset-items（自動存檔）或 curl output.dataset 簽名網址+&fields=raw,fetch.contentLengthBytes&limit=1（4417 Q3 1.33MB 51 秒 SUCCEEDED）",
     "last_fail": "2026-12-07"
    },
@@ -131,7 +131,16 @@
    "notes": [
     "2026-12-09 Q3 財報董事會 11/10 通過、TWSE 11/11 上傳（隔 1 天）；英文版約晚 55 天"
    ]
+  },
+  "2881": {
+   "name": "富邦金",
+   "market": "上市",
+   "en_lag_days": 32,
+   "ir": "https://fubon.irpro.co/tw/netprofitrelease.php",
+   "notes": [
+    "2026-12-10 金控：mtype=A 清單需帶 check2858=Y（已內建）；季報約季末後 2 個月上傳（2026Q3 於 2026-11-30），英文版約晚 1 個月；年報 F04 約 5 月中"
+   ]
   }
  },
- "updated": "2026-12-09"
+ "updated": "2026-12-10"
 }

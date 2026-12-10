@@ -305,9 +305,10 @@ def classify_file(fn: str, desc: str = "") -> dict | None:
 
 
 def list_urls(code: str, today: date) -> list[tuple[str, str]]:
-    """要抓的清單頁：財報（mtype=A，year=資料年度）今年＋去年；股東會（mtype=F，year=開會年度）今年起往回 3 年。"""
+    """要抓的清單頁：財報（mtype=A，year=資料年度）今年＋去年；股東會（mtype=F，year=開會年度）今年起往回 3 年。
+    mtype=A 加 check2858=Y：金控（如 2881）不帶時只回子公司選單、沒有財報列；一般公司帶了結果不變（6279 實測）[2026-12]。"""
     r = today.year - 1911
-    out = [(f"A{y}", f"{DOC}?step=1&colorchg=1&co_id={code}&year={y}&seamon=&mtype=A&") for y in (r, r - 1)]
+    out = [(f"A{y}", f"{DOC}?step=1&colorchg=1&co_id={code}&year={y}&seamon=&mtype=A&check2858=Y") for y in (r, r - 1)]
     out += [(f"F{y}", f"{DOC}?step=1&colorchg=1&co_id={code}&year={y}&seamon=&mtype=F&") for y in (r, r - 1, r - 2)]
     return out
 
@@ -1098,6 +1099,8 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     check("FE6（KY 英文年報）代碼推定", (classify_file("2024_6781_20250528FE6.pdf") or {}).get("lang") == "en")
     check("封鎖頁偵測", is_block_page("因為安全性考量，您所執行的頁面無法呈現。FOR SECURITY REASONS".encode("utf-8")))
     check("Big5 解碼", "胡連" in decode_html("公司名稱：胡連".encode("cp950"), "text/html;charset=big5"))
+    check("財報清單網址帶 check2858=Y（金控才列財報，2881 實例）",
+          all("check2858=Y" in u for t, u in list_urls("2881", date(2026, 12, 11)) if t.startswith("A")))
 
     print("[selftest] 選檔與命名")
     sel = select(rows, 2, 1, "zh")

@@ -176,6 +176,7 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 
 ## 10. 變更紀錄
 
+- 2026-12-11：金控（2881）的 `mtype=A` 清單頁只回子公司選單、0 個財報列 → `list_urls()` 的財報網址加 `check2858=Y`（表單隱藏欄位；6279 實測一般公司結果不變），`references/sources.md` §S1 清單列同步更新，selftest 補案例。
 - 2026-12-10：§4.2 第 3 步補「curl 下載 Apify `output.dataset` 簽名網址」取回 PDF base64 的做法（4417 Q3 實測：get-dataset-items 單頁上限 262 KB，簽名網址 curl 直接得 1.77 MB JSON，`ingest` 1,328,920 bytes 與清單相同）。
 - 2026-11-26 v1.0.0：新建。從 collectStk 搬入 MOPS／TWSE 電子書／法說簡報／台股官網 IR 知識（collectStk `sites_tw.md` §4.2 三列與 §7.3-TW）；經驗庫 `learned.json`：路徑成敗自動排序、公司專屬經驗、英文版時差。
   - 實測：雲端 IP 對 doc.twse、mops、mopsov、isin 一律 947 bytes 封鎖；TWSE／TPEx OpenAPI 可直連。新路徑 `pdf.apify_raw_mcp`：Apify raw → 結果自動存檔 → `ingest` 解 base64，6279 Q3 1,586,330 bytes 與清單相同、56 頁、Convert2md 0 CID（取代舊的「PDF 無法落地到容器」限制）。
