@@ -6,7 +6,7 @@ description: 掃描 FinancialReport 內所有公司資料夾，將「輿情／�
 # ArrangePublicOpinionMd — 執行指南
 
 - **目的**：把每個公司資料夾內零散的「輿情／新聞／討論區」`.md`，依年份合併成 `{YYYY}_PublicOpinion.md`，驗證通過後刪除原檔。
-- **何時用／輸入**：使用者要求整理輿情檔時（`collectStk` 收集的 `{yyyyMM}_輿情新聞.md` 之後由本 Skill 合併）；無參數，固定處理全部公司資料夾、全部年份。
+- **何時用／輸入**：使用者要求整理輿情檔時（`collectStk` 收集的 `{yyyyMM}_輿情新聞.md` 之後由本 Skill 合併）；不需參數，固定處理全部公司資料夾、全部年份。
 - **產出**：各公司的 `{YYYY}_PublicOpinion.md`、`Log/ArrangePublicOpinionMd_Summary_{yyyyMMdd}.md`。
 
 ## 不可違反規則
@@ -16,11 +16,11 @@ description: 掃描 FinancialReport 內所有公司資料夾，將「輿情／�
 3. **原文照抄**：只做標題階層下降與來源註記，不摘要、不改寫、不刪節（§4）。
 4. **灰色地帶保留不動**：判斷不確定的檔列入人工確認、不併入也不刪，因為漏整理下次可以補，誤刪財報無法挽回。
 
-## 0. 執行方式（固定，無參數，不反問使用者）
+## 0. 執行方式（固定，不需參數，不反問使用者）
 
 - **處理範圍**：全部公司資料夾、全部年份（每公司每年一份彙整檔）；`discard/` 完全跳過。
 - **動作**：實際寫檔與刪檔（沒有 dry-run）。
-- `ROOT` = FinancialReport repo 根目錄（本機 clone；Windows 通常是 `d:\FinancialReport`）。
+- `ROOT` = FinancialReport repo 根目錄（本機 clone；Windows 通常是 `d:\FinancialReport`）。腳本的 `--root` 可省略，省略時用腳本所在位置推回的 repo 根目錄。
 
 首選做法是執行附帶的參考實作，它已完整實作 §1～§6：
 
@@ -47,7 +47,7 @@ python .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py -
 
 | 檢查項 | 未通過時 |
 | :--- | :--- |
-| `ROOT` 底下有 `AGENTS.md` 與多個公司資料夾 | 立刻中止並回報路徑錯誤 |
+| `ROOT` 底下有 `AGENTS.md`（腳本只檢查這一項） | 印 `[中止]`、結束碼 1，回報路徑錯誤 |
 | `git status` 可執行 | 繼續，但報告註明「無 git 保護，刪除不可復原」 |
 | 工作區乾淨（沒有未提交的 `.md` 變更） | 繼續執行，在報告開頭寫出未提交的 `.md` 數量，提醒使用者本 Skill 會刪檔、建議先 commit（腳本的實際行為） |
 
