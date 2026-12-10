@@ -9,7 +9,7 @@
   download --code 02318 [--annual 2 --periodic 1] [--out DIR] [--accept-zh]
   verify   [--code 02318] [--prune-zh]     Convert2md 之後驗證 .md（大小、CID、公司名、語言）；可刪掉已被英文版取代的中文檔
   search   --code 01426 --from 2026-10-26 [--type all] [--keyword X] [--json]   任意公告清單（collectState 用）
-  fetch    --url /listedco/.../xxx.pdf --dest <檔案路徑>                        下載單一公告 PDF（驗證檔頭）
+  fetch    --url /listedco/.../xxx.pdf --dest <檔案路徑> [--code 00823]         下載單一公告 PDF（驗證檔頭；404 自動修正網址）
   learn    --note "..."                    把本次學到的經驗寫進 SKILL.md §8 經驗庫並同步 .agents 鏡像
   selftest [--offline]                     自我檢查
 
@@ -41,7 +41,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 
 for _s in (sys.stdout, sys.stderr):  # Windows 主控台（cp950）印中文 → 一律 UTF-8
     try:
@@ -823,7 +823,7 @@ def _row(d: dict) -> str:
 ERROR_HEADER = """# HKEXnews 錯誤報告
 
 > 由 `.claude/skills/hkexnews/scripts/hkexnews.py` 自動寫入，最新在最上面（最多保留 50 筆）。
-> 種類：`NETWORK`、`PROXY_BLOCKED`（雲端代理擋 host）、`HTTP_ERROR`、`API_ERROR`（回應格式變了）、`NOT_FOUND`、`AMBIGUOUS`、`SCRIPT_BUG`（腳本本身有錯 → AI 依 SKILL.md §9 自我修正）、`SELFTEST_FAIL`。
+> 種類：`NETWORK`、`PROXY_BLOCKED`（雲端代理擋 host）、`HTTP_ERROR`、`API_ERROR`（回應格式變了）、`NOT_FOUND`、`URL_FIXED`（fetch 網址組錯、已自動改用正確網址 → 修呼叫端）、`AMBIGUOUS`、`SCRIPT_BUG`（腳本本身有錯 → AI 依 SKILL.md §9 自我修正）、`SELFTEST_FAIL`。
 
 <!-- entries -->
 """
@@ -847,6 +847,12 @@ def log_error(e: HkexError | None, argv: list[str], *, kind: str | None = None, 
     if kind == "PROXY_BLOCKED":
         L.append("- 處理：雲端環境網路政策沒放行 `www1.hkexnews.hk` → 讀 `/root/.ccr/README.md`；"
                  "本次改走 collectStk §7.3 港股 ②③（富途、官網 IR）或 MCP（firecrawl_scrape 抓 PDF 連結）。")
+    elif kind == "URL_FIXED":
+        L.append("- 處理：檔案已拿到，但呼叫端（collectState／stateAnalysis／對話）自己組了網址 → "
+                 "改成用 `hkexnews.py search --code {代號} --json` 回傳的 `url`，fetch 時加 `--code`（SKILL.md §4.1）。")
+    elif kind == "NOT_FOUND" and e is not None and "listconews" in (e.endpoint or ""):
+        L.append("- 處理：公告 PDF 404 → 多半是網址自己組錯（中文版編號漏 `_c`、英文編號誤加 `_c`）。"
+                 "改用 `search --code {代號} --json` 的 `url` 重抓（SKILL.md §4.1）。")
     elif kind == "NETWORK":
         L.append("- 處理：重跑一次；仍失敗 → 改走富途 `{5碼}-HK/announcement` / 官網 IR，並在回報寫明。")
     elif kind == "API_ERROR":
@@ -1024,6 +1030,20 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         check(f"cats_of {lt[-40:]}", cats_of(lt) == want, f"得到 {cats_of(lt)}")
     check("link_lang _c.pdf → zh", link_lang("/listedco/listconews/sehk/2026/0428/2026042803046_c.pdf") == "zh")
     check("link_lang .pdf → en", link_lang("/listedco/listconews/sehk/2026/0428/2026042803045.pdf") == "en")
+
+    print("[selftest] fetch 404 自動修正網址（2026-12-09 11 筆月報表 404：中文編號漏 _c）")
+    bad = "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1204/2026120401026.pdf"
+    pl = parse_link(bad)
+    check("parse_link 日期／編號", bool(pl) and pl["day"] == date(2026, 12, 4) and pl["docno"] == "2026120401026"
+          and not pl["zh"], str(pl))
+    check("parse_link _c → zh", (parse_link("/listedco/listconews/sehk/2026/1204/2026120401026_c.pdf") or {}).get("zh")
+          is True)
+    check("parse_link 非公告網址 → None", parse_link("https://www1.hkexnews.hk/search/titlesearch.xhtml") is None)
+    alt = guess_alt_links(bad)
+    check("漏 _c → 補 _c", [x[0] for x in alt] == ["/listedco/listconews/sehk/2026/1204/2026120401026_c.pdf"], str(alt))
+    alt = guess_alt_links("/listedco/listconews/sehk/2026/1204/2026120401025_c.pdf")
+    check("多 _c → 去 _c", [x[0] for x in alt] == ["/listedco/listconews/sehk/2026/1204/2026120401025.pdf"], str(alt))
+    check("fetch 有 --code 參數", "--code" in parser._subparsers._group_actions[0].choices["fetch"].format_help())
 
     print("[selftest] 決算月與 FY 命名")
     dec = [mk("40100", "Annual Report 2025", "2026-04-28 18:40"), mk("13300", "2025 ANNUAL RESULTS", "2026-03-26 16:30")]
@@ -1212,6 +1232,10 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
             check("02318 有季度業績（13600）", any(d["_cat"] == "13600" for d in docs))
             check("英文搜尋的 FILE_LINK 是英文版（非 _c.pdf）", bool(ann) and all(d["_lang"] == "en" for d in ann),
                   str([d["FILE_LINK"] for d in ann]))
+            pr = pair_from_search(resolve_stock("00823"),
+                                  "/listedco/listconews/sehk/2026/1204/2026120401026.pdf")
+            check("00823 月報表 404 網址 → 配對英文版 …01025.pdf", bool(pr) and pr[0][1] == "en"
+                  and pr[0][0].endswith("/2026120401025.pdf"), str(pr))
         except HkexError as e:
             p = log_error(e, sys.argv[1:])
             check("HKEXnews API 可用", False, f"{e.kind}：{e} → 已寫 {p}")
@@ -1242,6 +1266,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("fetch", help="下載單一公告 PDF")
     s.add_argument("--url", required=True, help="FILE_LINK（/listedco/...pdf）或完整 hkexnews.hk 網址")
     s.add_argument("--dest", required=True, help="存檔完整路徑（.pdf）")
+    s.add_argument("--code", help="股份代號（建議填）：404 時用它查當天公告，配對出正確的英文版網址")
     s = sub.add_parser("search", help="列出任意公告")
     s.add_argument("--code", required=True)
     s.add_argument("--from", dest="date_from", help="起日 YYYY-MM-DD（預設 30 天前）")
@@ -1296,9 +1321,105 @@ def _cmd_search(a) -> int:
     return 0
 
 
+LINK_RX = re.compile(r"(/listedco/listconews/[^/]+/(\d{4})/(\d{2})(\d{2})/)(\d+)(_c)?\.pdf$", re.I)
+
+
+def parse_link(url: str) -> dict | None:
+    """公告網址 → {dir, day, docno, zh}；不是 HKEXnews 公告 PDF 網址回 None。"""
+    m = LINK_RX.search(urllib.parse.urlsplit(url).path if url.startswith("http") else url)
+    if not m:
+        return None
+    try:
+        day = date(int(m[2]), int(m[3]), int(m[4]))
+    except ValueError:
+        return None
+    return {"dir": m[1], "day": day, "docno": m[5], "zh": bool(m[6])}
+
+
+def guess_alt_links(url: str) -> list[tuple[str, str, str]]:
+    """fetch 404 時、沒有 --code 可查的備援網址 [(連結, 語言, 理由)]。
+    中文版編號 = 英文版 +1 且檔名多 `_c`（§3.4）。只產生「必定是同一份文件」的候選：
+    沒 `_c` → 補 `_c`（2026-12-09 的 11 筆 404 都是這種：拿中文編號卻漏了 `_c`）；
+    有 `_c` → 拿掉 `_c`（英文編號誤加 `_c`）。不猜「編號 −1」，因為相鄰編號可能是別家公司的文件。"""
+    p = parse_link(url)
+    if not p:
+        return []
+    if p["zh"]:
+        return [(f"{p['dir']}{p['docno']}.pdf", "en", "網址多了 `_c`（英文版編號沒有 `_c`）")]
+    return [(f"{p['dir']}{p['docno']}_c.pdf", "zh", "中文版編號漏了 `_c`")]
+
+
+def pair_from_search(stock: dict, url: str) -> list[tuple[str, str, str]]:
+    """用 --code 查當天公告，找出這個編號真正對應的英文版與中文版連結 [(連結, 語言, 理由)]，英文優先。
+    配對規則：同刊發時間（DATE_TIME）、同檔案類型，編號最接近者（實測英文 N、中文 N+1）。"""
+    p = parse_link(url)
+    if not p:
+        return []
+    t1, t2g, t2 = SEARCH_TYPES["all"]
+    en, _ = search(stock["stockId"], t1, t2g, t2, p["day"], p["day"], "EN", rows=500)
+    zh, _ = search(stock["stockId"], t1, t2g, t2, p["day"], p["day"], "ZH", rows=500)
+    n = int(p["docno"])
+
+    def num(r: dict) -> int:
+        return int(re.sub(r"\D", "", r["_docno"]) or 0)
+
+    hit = [r for r in en + zh if num(r) == n]
+    if not hit:  # 編號本身不屬於這家公司（或日期資料夾錯）→ 不亂配
+        return []
+    h = hit[0]
+    out: list[tuple[str, str, str]] = []
+    for rows, lang in ((en, "en"), (zh, "zh")):
+        same = [r for r in rows if r["DATE_TIME"] == h["DATE_TIME"] and r.get("FILE_TYPE") == h.get("FILE_TYPE")]
+        if same:
+            r = min(same, key=lambda r: abs(num(r) - n))
+            why = (f"用 --code {stock['code']} 搜尋 {p['day']} 公告配對到{LANG_LABEL[lang]}版"
+                   f"（{r['TITLE'][:60]}）")
+            out.append((r["FILE_LINK"], lang, why))
+    return out
+
+
 def _cmd_fetch(a) -> int:
     dest = Path(a.dest).expanduser().resolve()
-    st, note = save_pdf(a.url, dest)
+    try:
+        st, note = save_pdf(a.url, dest)
+    except HkexError as e:
+        if e.kind != "NOT_FOUND":
+            raise
+        # 404：網址多半是自己組錯的（中文編號漏 _c、英文編號誤加 _c）→ 自動修正（SKILL.md §4.1）
+        tried = [a.url if a.url.startswith("http") else BASE + a.url]
+        cands: list[tuple[str, str, str]] = []
+        if a.code:
+            try:
+                cands = pair_from_search(resolve_stock(a.code), a.url)
+            except HkexError as e3:  # 搜尋失敗不擋自動修正，退回補／去 `_c`
+                print(f"[hkexnews] ⚠ --code 配對搜尋失敗（{e3.kind}：{e3}）→ 改用補／去 `_c`", file=sys.stderr)
+        if not cands:
+            cands = guess_alt_links(a.url)
+        for link, lang, why in cands:
+            full = link if link.startswith("http") else BASE + link
+            if full in tried:
+                continue
+            tried.append(full)
+            try:
+                st, note = save_pdf(link, dest)
+            except HkexError as e2:
+                if e2.kind == "NOT_FOUND":
+                    continue
+                raise
+            if st != "downloaded":
+                continue
+            msg = f"原網址 404，{why} → 改用 {full}（{LANG_LABEL[lang]}版）"
+            log_error(e, sys.argv[1:], kind="URL_FIXED",
+                      detail=f"網址組錯，已自動修正：{msg}。呼叫端請一律用 `search --json` 回傳的 `url`，不要自己組網址。")
+            print(f"[hkexnews] ⚠ {msg}", file=sys.stderr)
+            if lang == "zh":
+                print("[hkexnews] ⚠ 拿到的是中文版；要英文版請加 --code {代號} 重跑，或改用 `search --json` 的 url",
+                      file=sys.stderr)
+            print(f"[hkexnews] {st}：{dest}（{note}；{LANG_LABEL[lang]}版）")
+            return 0
+        raise HkexError("NOT_FOUND", f"{e}；自動修正也失敗（試過 {len(tried)} 個網址：{'、'.join(tried)}）"
+                        "→ 網址可能是自己組的：改用 `hkexnews.py search --code {代號} --json` 回傳的 `url`",
+                        status=404, endpoint=e.endpoint, detail=e.detail) from None
     print(f"[hkexnews] {st}：{dest}（{note}）")
     return 0 if st == "downloaded" else 1
 

@@ -25,7 +25,7 @@
 
 ## §5.4 HKEXnews 官方 JSON API（港股財報/公告）
 
-**已移到 `hkexnews` skill**（`.claude/skills/hkexnews/SKILL.md`）：港股財報走 collectStk §7.5；任意公告清單用 `hkexnews.py search --code {代號} --from {起日}`，單份 PDF 用 `hkexnews.py fetch`。API 參數、分類代碼、中英文版差異與踩過的坑都只寫在該 skill §3、§8。
+**已移到 `hkexnews` skill**（`.claude/skills/hkexnews/SKILL.md`）：港股財報走 collectStk §7.5；任意公告清單用 `hkexnews.py search --code {代號} --from {起日}`，單份 PDF 用 `hkexnews.py fetch --url {search --json 的 url} --dest {路徑} --code {代號}`（網址不可自己組，見該 skill §4.1）。API 參數、分類代碼、中英文版差異與踩過的坑都只寫在該 skill §3、§8。
 
 ## §5.5 東方財富股吧（A 股代碼）
 

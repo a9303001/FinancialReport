@@ -36,7 +36,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 | `download` | 選檔 + 下載 + 寫執行報告 | `hkexnews.py download --code 01426` |
 | `verify` | Convert2md 後驗證 `.md`（存在、≥10KB、CID < 50、前 3 萬字有公司名／代號、下載英文版就必須是英文）；`--code` 預設上次 download 的公司；加 `--prune-zh` 刪被英文版取代的中文檔 | `hkexnews.py verify --code 01426 --prune-zh` |
 | `search` | 任意公告清單（collectState 收 REIT 公告、查單位數用） | `hkexnews.py search --code 00405 --from 2026-10-26 --type all` |
-| `fetch` | 下載單一公告 PDF（驗證 `%PDF` 檔頭、≥10KB，只收 hkexnews.hk 網址） | `hkexnews.py fetch --url /listedco/listconews/sehk/2026/1123/2026112301695.pdf --dest <完整路徑>.pdf` |
+| `fetch` | 下載單一公告 PDF（驗證 `%PDF` 檔頭、≥10KB，只收 hkexnews.hk 網址）；`--url` 一律用 `search --json` 回傳的 `url`，不可自己組；404 會自動修正網址（§4.1），建議加 `--code` | `hkexnews.py fetch --url /listedco/listconews/sehk/2026/1123/2026112301695.pdf --dest <完整路徑>.pdf --code 00823` |
 | `learn` | 把一條經驗寫進本檔 §8 經驗庫並同步 `.agents` 鏡像 | `hkexnews.py learn --note "情況 → 做法／結果"` |
 
 `list`／`download` 參數：
@@ -82,8 +82,18 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 | `PROXY_BLOCKED` | 雲端代理沒放行 `www1.hkexnews.hk` | 讀 `/root/.ccr/README.md`；本次改走 collectStk §7.3 港股 ②③（富途、官網 IR），並在回報寫明 |
 | `NETWORK`／`HTTP_ERROR` | 連線失敗、403/429/5xx 已退避重試 4 次 | 重跑一次；仍失敗 → 替代來源 |
 | `API_ERROR` | 回應不是預期 JSON／股票清單壞掉（HKEXnews 改版） | 用 `curl` 看實際回應 → 依 §9 修腳本並補 selftest |
-| `NOT_FOUND`／`AMBIGUOUS` | 代號找不到／名稱對到多檔／多個同代號資料夾 | 用 `lookup` 確認，用 5 碼代號；資料夾用 `--out` 指定 |
+| `NOT_FOUND`／`AMBIGUOUS` | 代號找不到／名稱對到多檔／多個同代號資料夾；或 `fetch` 的公告 PDF 404 且自動修正也失敗 | 用 `lookup` 確認，用 5 碼代號；資料夾用 `--out` 指定；PDF 404 見 §4.1 |
+| `URL_FIXED` | `fetch` 網址 404，腳本已自動改用正確網址並下載成功（§4.1） | 檔案已拿到；修**呼叫端**：改用 `search --json` 的 `url`，fetch 加 `--code` |
 | `SCRIPT_BUG`（結束碼 3，附 traceback）／`SELFTEST_FAIL` | 腳本本身有錯／selftest 失敗 | 依 §9 自我修正 |
+
+### 4.1 公告 PDF 網址 404（`fetch` 自動修正）
+
+- **網址只能用 `search --json` 回傳的 `url`**，不可自己用編號推算或改寫，因為英文版與中文版是兩個編號（中文 = 英文 +1）且中文檔名多 `_c`（§3.4）：拿中文編號卻漏 `_c`、或英文編號誤加 `_c`，都會 404。
+- **自動修正**（v2.1.0 起）：`fetch` 遇 404 時依序試：
+  1. 有 `--code`：搜尋網址日期資料夾那天該公司的英文與中文公告，找出這個編號對應的文件，再用「同刊發時間、同檔案類型、編號最接近」配對 → 先抓**英文版**，失敗才抓中文版。
+  2. 沒有 `--code`（或配對不到）：只試「必定是同一份文件」的網址：沒 `_c` → 補 `_c`（中文版）；有 `_c` → 去 `_c`。不猜「編號 −1」，因為相鄰編號可能是別家公司的文件。
+- 修正成功 → 結束碼 0，`Log/hkexnews_error.md` 寫一筆 `URL_FIXED`（原網址、改用網址、語言），表示**呼叫端**網址來源有錯要修；拿到的是中文版時腳本會提醒加 `--code` 重抓英文版。修正失敗 → `NOT_FOUND`，訊息列出試過的所有網址。
+- 案例：2026-12-09 HK stateAnalysis 抓 11 檔 REIT 月報表全部 404（如 00823 用了 `2026120401026.pdf`，正確英文版是 `…01025.pdf`、中文版是 `…01026_c.pdf`）。
 
 ## 5. 期別推算、命名、既有檔與英文優先
 
@@ -152,6 +162,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 - [2026-11] A+H 股（01816、03606、00883、00941）季度業績在 13600：標題寫法各異（「THIRD QUARTERLY REPORT」「FIRST THREE QUARTERS」「Nine Months Ended」），都判為 Q3。
 - [2026-11] 舊流程把中期**業績公告**存成 `02318_Interim_2026`、把中期報告存成 `_Quarter_{FY}Q2`／`_InterimReport_{FY}`、87001 用中文原檔名、01426 用 HKEX 編號檔名 → 都已納入 §5.3 判定。
 - [2026-11] [02318] Interim Report 2026（14MB／188 頁）convert_pdf_to_markdown 回「timed out after 60s」，背景仍在寫檔，約 1～2 分鐘後 .md 停止變大（526KB、轉到最後一頁）→ 不要重送，用迴圈等檔案大小連續 30 秒不變再跑 Convert2md 步驟 4。
+- [2026-12] HK stateAnalysis 抓 11 檔 REIT 月報表（00823、00405、02778…）全部 404：網址用了中文版編號（英文 +1）卻漏 `_c`（如 00823 `2026120401026.pdf`，英文正解 `…01025.pdf`、中文 `…01026_c.pdf`）→ 網址一律用 `search --type monthly-return --json` 的 `url`，fetch 加 `--code`；v2.1.0 起 404 會自動修正並記 `URL_FIXED`（§4.1）。
 <!-- LEARN:END -->
 
 ## 9. 執行後經驗回寫與自我修正（每次執行完都要做）
@@ -180,6 +191,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 
 ## 10. 變更紀錄
 
+- 2026-12-10 v2.1.0：修 2026-12-09 HK stateAnalysis 抓 11 檔 REIT 月報表全部 404（呼叫端拿中文版編號卻漏 `_c`）。`fetch` 新增 `--code`；404 時自動修正網址（有 `--code` 用當天搜尋配對英文版，否則補／去 `_c`），成功寫 `URL_FIXED`、失敗訊息列出試過的網址；公告 PDF 404 的 log 附處理方式；selftest 補 `parse_link`／`guess_alt_links` 離線案例與 00823 線上配對案例；§2、§4、新增 §4.1。
 - 2026-12-01：`Log/hkexnews_Summary_{yyyyMMdd}.md` 檔名與標題日期改用台北時間（雲端容器為 UTC，原本會比 collectStk 執行日少一天）；selftest --offline 全過。
 - 2026-11-26 v2.0.0：改寫。英文版優先：既有檔依內容判斷語言，只有中文版就補抓英文版（同名被佔 → `_EN`），`verify --prune-zh` 在英文版驗證通過後刪中文重複檔並把 `_EN` 改回標準檔名、`verify` 檢查英文版內容不是中文，英文湊不滿份數才用中文補期別，`--accept-zh` 可關閉；搜尋由 6 次分類請求改 2 次群組請求（解析 `LONG_TEXT`，被截斷自動退回逐分類）；代號解析改用港交所完整股票清單（修 `prefix.do` 把 08001 查成 80016、GEM 無中文名）；中文標題日期／季度解析（「截至2026年9月30日止九個月」「二零二五年年報」）與中文附屬文件關鍵字；PDF 串流下載；`list` 顯示語言與 download 預定動作；`--out` 也可用於 `list`。
 - 2026-11-26 v1.0.0：新建。從 collectStk `references/sites_hk_cn.md` §5.4／§7.3-HK 移入 HKEXnews 流程並腳本化：分類代碼精準搜尋、決算月／FY 推算（含 3 月決算）、2 年報 + 1 中報 + 最新業績選檔、舊檔名／HKEX 編號／中文原檔名與內容種類判定、`_HKEX` 並存、Convert2md 串接與 `verify`、`search`／`fetch` 給 collectState、`learn` 經驗回寫、`selftest`、`.agents` 鏡像。
