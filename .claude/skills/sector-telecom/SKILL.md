@@ -1,6 +1,6 @@
 ---
 name: sector-telecom
-description: 電信產業分析 Skill — 行動與固網電信、寬頻、MVNO 與通路轉售、電塔、IDC 與海纜（電信經營者）、國營電信。分析這類個股時由 sector-router 載入：資本密集、ARPU、流失率、用戶淨增、EBITDA margin、CapEx ÷ 營收、頻譜成本、淨負債 ÷ EBITDA、配息覆蓋等 KPI，附註必讀、紅旗與評價方法。
+description: 電信產業分析 Skill。涵蓋行動與固網電信、寬頻、MVNO 與通路轉售、電塔、IDC 與海纜（電信經營者）、國營電信；由 sector-router 載入，提供資本密集、ARPU、流失率、用戶淨增、EBITDA margin、CapEx ÷ 營收、頻譜成本、淨負債 ÷ EBITDA、配息覆蓋等 KPI、附註必讀、紅旗與評價方法。
 ---
 
 # sector-telecom — 電信
@@ -29,7 +29,7 @@ description: 電信產業分析 Skill — 行動與固網電信、寬頻、MVNO 
 - **用戶數與淨增**（行動、寬頻、物聯網）；**每用戶平均收入（ARPU）**及其趨勢；**流失率（churn）**。
 - **稅前息前折舊攤銷前獲利率（EBITDA margin）**（電信常 30–50%）、營業利益率。
 - **CapEx ÷ 營收**（建網高峰常 15–25%）、**CapEx 何時見頂**。
-- **扣租賃本金後自由現金流（FCF）**（營業現金流（OCF）− CapEx − 租賃本金）與 **FCF 對股利覆蓋倍數**；`StockAnalysis` 的 FCF 主序列仍用 OCF − CapEx（§3.3.1）。
+- **扣租賃本金後自由現金流（FCF）**（營業現金流（OCF）− CapEx − 租賃本金）與 **FCF 對股利覆蓋倍數**（與 `StockAnalysis` FCF 主序列的關係見 §9 支柱 3）。
 - **淨負債 ÷ EBITDA**（> 3 倍要注意）、平均借款利率與到期結構。
 - **頻譜支出**：拍賣金額、攤銷年限。
 - **收入結構**：行動、固網寬頻、企業與雲（政企業務）、設備銷售（低毛利）。
@@ -77,7 +77,7 @@ description: 電信產業分析 Skill — 行動與固網電信、寬頻、MVNO 
 ## 9. 對接 StockAnalysis
 
 - **支柱 1**：拆服務收入（行動／固網／政企）vs 設備收入。
-- **支柱 3**：FCF 天生偏低，要與同業比 FCF Margin（`StockAnalysis` §3.3.3）；租賃本金 > OCF 10% 要加列扣租賃本金後版本（`StockAnalysis` §3.3.1）。
+- **支柱 3**：FCF 天生偏低，要與同業比 FCF Margin（`StockAnalysis` §3.3.3）；主序列仍用 OCF − CapEx，租賃本金 > OCF 10% 時加列扣租賃本金後版本（`StockAnalysis` §3.3.1）。
 - **支柱 7**：殖利率與 FCF 覆蓋倍數一起寫。
 
 ## 10. 檢核清單

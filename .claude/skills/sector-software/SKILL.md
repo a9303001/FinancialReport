@@ -1,6 +1,6 @@
 ---
 name: sector-software
-description: 軟體與網路平台產業分析 Skill — 企業軟體、SaaS、資安、垂直軟體、網路平台。分析這類個股時由 sector-router 載入：轉換成本與網路效應、遞延收入與 billings、ARR／NRR、DSO、資本化軟體、股票酬勞（SBC）稀釋、Rule of 40 等 KPI，軟體會計紅旗、附註必讀與評價方法。
+description: 軟體與網路平台產業分析 Skill。涵蓋企業軟體、SaaS、資安、垂直軟體與網路平台；由 sector-router 載入，提供轉換成本與網路效應、遞延收入與 billings、ARR／NRR、DSO、資本化軟體、股票酬勞（SBC）稀釋、Rule of 40 等 KPI、軟體會計紅旗、附註必讀與評價方法。
 ---
 
 # sector-software — 軟體與網路平台
