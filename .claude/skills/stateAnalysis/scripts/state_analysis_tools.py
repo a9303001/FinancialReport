@@ -5,16 +5,16 @@
 子命令：
   skeleton  從 references/output_template.md 產生 AnalysisResult.md 草稿（印到 stdout，自行導向檔案）
   series    讀檔內「MoM 序列」區塊，算每區累計、自高點、近 6 月均值、YoY(估)、連續達標月數、
-            4／5 個月規則與「房價 × 租金」聯合判定，供第九、十章填寫
+            4／5 個月規則與「房價 × 租金」聯合判定，供第七、八章填寫
   budget    逐章行數預算：各章「實際／上限」、超標行數、距 1000 行還剩多少，並提示先砍哪裡
   check     交付實測：時間戳、前置三要素、骨架與順序、〇章七欄、行數／字元／單行上限、零表格、禁用空話與裝飾標題、
-            樣板殘留、一般人區（〇～四章：大小、單行、禁用詞、⚠️／(舊)／(種子)、NT$10 萬、「上次：」、
-            好壞消息小標、3 件事）、四個強制輸出行（且放章首）、「白話重點」零術語且在章首、
-            名詞小辭典涵蓋佐證區（五～十四章）術語、一行數字過多、第五章逐檔欄位與行數、長序列格式與長度、
-            連續空行、逐章行數預算
+            樣板殘留、一般人區（〇～四章：大小、單行、禁用詞、⚠️／(舊)／(種子)、個股代號、NT$10 萬、
+            「上次：」、好壞消息小標、3 件事）、五個強制輸出行（且放章首）、「白話重點」零術語且在章首、
+            名詞小辭典涵蓋佐證區（五～十四章）術語、一行數字過多、第十章 REIT 市場必備欄位、
+            〇章與第十章市場燈號一致、不得有個股燈號或逐檔區塊、長序列格式與長度、連續空行、逐章行數預算
             --draft：寫作中使用，時間戳與樣板殘留降為 WARN
   selftest  維護自檢：SKILL.md §4.1 預算＝BUDGET、樣板骨架＝TITLES／ZERO_FIELDS／FORCED、
-            樣板逐檔範例符合 REIT_FIELDS、國家模組與 COUNTRY_JARGON 對得上、.claude／.agents 兩份相同
+            樣板第十章含 MARKET_FIELDS、國家模組與 COUNTRY_JARGON 對得上、.claude／.agents 兩份相同
 
 用法（路徑用絕對路徑）：
   python state_analysis_tools.py skeleton --cc jp > <REPO>/jp_state/AnalysisResult.md
@@ -40,10 +40,10 @@ TPL = SKILL_DIR / "references" / "output_template.md"
 COPY_MARK = "<!-- COPY-START -->"
 
 # ───────────────────────── 上限（SKILL.md §4.1、§7） ─────────────────────────
-MAX_LINES, SOFT_LINES = 1000, 800
-MAX_CHARS = 60_000
+MAX_LINES, SOFT_LINES = 800, 650
+MAX_CHARS = 50_000
 MAX_LINE, SOFT_LINE = 200, 120
-PLAIN_MAX_CHARS, PLAIN_MAX_LINE = 9_000, 120  # 一般人區（〇～四章）合計字元、單行上限
+PLAIN_MAX_CHARS, PLAIN_MAX_LINE = 8_000, 120  # 一般人區（〇～四章）合計字元、單行上限
 MAX_PCT_PER_LINE = 3  # 佐證區一行最多幾個百分比數字（序列月份行、十三、十四章除外）
 SKILL_MAX_CHARS = 25_000
 THRESHOLD = -0.10  # 達標月：MoM ≥ −0.10%（＝ Idx(t) ≥ Idx(t−1) × 0.999）
@@ -59,63 +59,68 @@ CHAPTERS = ["〇", "一", "二", "三", "四", "五", "六", "七", "八", "九"
 PLAIN = ["〇", "一", "二", "三", "四"]  # 一般人區：零術語
 BODY = ["五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四"]  # 佐證區：術語須進辭典
 GLOSSARY = "附"
-REIT_CH, NEWS_CH, WATCH_CH, THERMO_CH = "五", "二", "三", "四"
+THERMO_CH, BUY_CH, NEWS_CH, WATCH_CH = "一", "二", "三", "四"
+PRICE_CH, RENT_CH, MARKET_CH = "七", "八", "十"
 TITLES = {
-    "〇": "30 秒看結論", "一": "哪幾檔能買、哪幾檔先別碰", "二": "最重要的好消息與壞消息",
-    "三": "接下來盯這 3 件事", "四": "房市景氣溫度計",
-    "五": "逐檔體檢（完整數據）", "六": "進場時點：5 個條件與景氣四階段", "七": "利率、物價與匯率",
-    "八": "各類房地產冷熱（分板塊細節）", "九": "房價走勢：40 個月紀錄與 4 個月規則",
-    "十": "租金走勢：60 個月紀錄與 5 個月規則", "十一": "政策與制度會怎麼影響",
+    "〇": "30 秒看結論", "一": "房市景氣溫度計", "二": "房地產信託整體適合買嗎",
+    "三": "最重要的好消息與壞消息", "四": "接下來盯這 3 件事",
+    "五": "景氣走到哪：四階段與 5 個進場條件", "六": "各類房地產冷熱（分板塊細節）",
+    "七": "房價走勢：40 個月紀錄與 4 個月規則", "八": "租金走勢：60 個月紀錄與 5 個月規則",
+    "九": "利率、物價與資金", "十": "REIT 市場整體體檢", "十一": "政策與制度會怎麼影響",
     "十二": "網路上大家怎麼說（輿情）", "十三": "資料來源與搜尋狀態", "十四": "資料缺口、待辦與行事曆",
     "附": "名詞小辭典",
 }
 COUNTRY_NAME = {"jp": "日本", "hk": "香港", "tw": "台灣", "us": "美國", "sg": "新加坡", "cn": "中國"}
 PRE_MUST = [("資料截至", "「資料截至 yyyy-MM-dd」"), ("台幣", "「1 台幣 = X 當地幣」匯率"),
             ("不是個人化投資建議", "免責一句")]
-ZERO_FIELDS = ["一句話結論", "房市溫度", "房地產信託", "最快何時能買", "還沒買的人", "已經持有的人", "跟上次比"]
+ZERO_FIELDS = ["一句話結論", "房市景氣", "房地產信託", "最快何時能買", "還沒買的人", "已經持有的人", "跟上次比"]
 FORCED = [  # （名稱, 規則, 應出現的章）；必須放章首（白話重點之後 3 行內）
-    ("五盞燈", re.compile(r"\*\*五盞燈\*\*：\s*目前\s*(\d+)\s*綠\s*/\s*(\d+)\s*黃\s*/\s*(\d+)\s*紅"), "六"),
-    ("4 個月規則", re.compile(r"\*\*4 個月規則\*\*："), "九"),
-    ("5 個月規則", re.compile(r"\*\*5 個月規則\*\*："), "十"),
+    ("五盞燈", re.compile(r"\*\*五盞燈\*\*：\s*目前\s*(\d+)\s*綠\s*/\s*(\d+)\s*黃\s*/\s*(\d+)\s*紅"), "五"),
+    ("4 個月規則", re.compile(r"\*\*4 個月規則\*\*："), "七"),
+    ("5 個月規則", re.compile(r"\*\*5 個月規則\*\*："), "八"),
+    ("市場燈號", re.compile(r"\*\*市場燈號\*\*："), "十"),
     ("政策結論", re.compile(r"\*\*政策結論\*\*："), "十一"),
 ]
 FORCED_TOP = 6  # 強制行要在章標題後幾行內
 PLAIN_HEAD = "白話重點"  # 佐證區每章第一句：零術語結論＋所以要怎麼做
 NEED_CONCLUSION = BODY
-# 第五章逐檔必備（SKILL.md §5.5；名稱 → 任一關鍵字出現即可）
-REIT_FIELDS = {
-    "結論": ["**結論**"], "殖利率": ["殖利率"], "配息品質": ["配息品質"], "負債比率": ["負債比率", "LTV"],
-    "股價淨值比": ["股價淨值比", "P/NAV"], "租金報酬率": ["租金報酬率"], "空租率": ["空租率"],
+# 第十章 REIT 市場整體必備（SKILL.md §4.3；AGENTS.md 三、§2 的市場平均版；名稱 → 任一關鍵字出現即可）
+MARKET_FIELDS = {
+    "市場燈號": ["**市場燈號**"], "殖利率": ["殖利率"], "利差": ["利差"],
+    "股價淨值比": ["股價淨值比", "P/NAV"], "租金報酬率": ["租金報酬率"], "空租率": ["空租率", "空置率"],
+    "負債比率": ["負債比率", "LTV"], "市場配息成長": ["配息成長"], "12 個月紀錄": ["12 個月紀錄"],
 }
-REIT_MAX = {"完整版": 20, "精簡版": 7}  # 改這裡要同步改 SKILL.md §5.5 與 references/hk.md
+LIGHT_RE = re.compile(r"[🟢🟡🔴]")
+# 個股代號：括號內 4～5 碼數字（2971、00823）或 .T／.HK 後綴；燈號與代號同一行＝個股燈號（不允許）
+TICKER_RE = re.compile(r"[（(]\d{4,5}(?:\.(?:T|HK))?[）)]|(?<![\d.])\d{4,5}\.(?:T|HK)(?![A-Za-z])")
+TICKER_SOFT = 8  # 全檔個股代號超過這個數就 WARN（個股只當市場事件一行）
 BANNED = ["持續觀察", "審慎樂觀", "有待觀察", "值得關注",
           "徹底崩跌", "末日毀滅", "泡沫幻滅", "徹底粉碎", "殘酷死鎖", "致命地雷", "殘酷出清"]
 DECOR_HEADING = ["本輪全新增量", "深度穿透", "穿透備忘", "⭐ 新增"]
 PLACEHOLDER_RE = re.compile(r"<(?![!/\s]|table|br)[^<>\n]{1,40}>")
-DEMO_MARK = "9999 示範"
 
 # 逐章行數上限（SKILL.md §4.1；空行也算）。PRE＝第一個 `##` 之前的前置行。
 BUDGET = {
-    PRE: 7, "〇": 10, "一": 50, "二": 26, "三": 6, "四": 28,
-    "五": 175, "六": 45, "七": 22, "八": 45, "九": 52, "十": 78,
-    "十一": 32, "十二": 30, "十三": 18, "十四": 24, "附": 32,
+    PRE: 7, "〇": 10, "一": 28, "二": 24, "三": 24, "四": 6,
+    "五": 45, "六": 55, "七": 52, "八": 78, "九": 26, "十": 40,
+    "十一": 32, "十二": 28, "十三": 14, "十四": 24, "附": 30,
 }
 CUT_HINT = {  # 超預算時的建議砍法（SKILL.md §7 刪減順序的章別版）
     PRE: "時間戳、主標題、兩行資訊條，中間各 1 個空行",
     "〇": "七欄各一行，不加子條目",
-    "一": "最多 8 檔寫完整 5 行，其餘併入「其他 🟡／🔴」",
-    "二": "兩邊各留 3 條高重要性（2 行），中重要性改一行，低刪",
-    "三": "只留 3 件，各一行",
-    "四": "每卡一行；「為什麼不同方向」≤ 3 行",
-    "五": "觀察名單前 5 → 完整版併掉無事項行 → 精簡版只寫必備欄位",
-    "六": "機構預測與提早／再等理由改比較式一行",
-    "七": "只留會改變便宜度／借錢成本判定的指標",
-    "八": "每卡寫到階段＋2～3 個數字就停",
-    "九": "序列只留 40 個月；摘要一行一區",
-    "十": "序列只留 60 個月；摘要一行一區",
+    "一": "每卡一行；「為什麼不同方向」≤ 3 行",
+    "二": "七欄各一行，類別吃香吃虧併一行",
+    "三": "兩邊各留 3 條高重要性（2 行），中重要性改一行，低刪",
+    "四": "只留 3 件，各一行",
+    "五": "機構預測與提早／再等理由改比較式一行",
+    "六": "每卡寫到階段＋2～3 個數字＋新供給就停；深挖小節先刪",
+    "七": "序列只留 40 個月；摘要一行一區",
+    "八": "序列只留 60 個月；摘要一行一區",
+    "九": "只留會改變便宜度／借錢成本判定的指標",
+    "十": "用途類別併一行；12 個月紀錄不可刪，市場事件只留會改變燈號的",
     "十一": "非焦點 A 輪且里程碑無變化 → 全章標＝、壓到 15 行",
     "十二": "一則一行；刪低可信度且無法量化的",
-    "十三": "一檔 REIT 一行；成功來源合併一行",
+    "十三": "成功來源合併一行",
     "十四": "已清償的刪，只留未結待辦與 30 天行事曆",
     "附": "只留第五～十四章真的用到的詞，一詞一行",
 }
@@ -142,8 +147,6 @@ JARGON_REGEX = {  # 顯示名稱 → 正規表示式（容許空白差異）
     "5 個月規則": r"5\s*個月規則",
     "A／B 組": r"(?<![A-Za-z])[AB]\s*組",
 }
-# 「名稱（代號）」：術語後面 15 字內接（3～6 碼代號）＝ REIT 正式名稱，不算術語
-TICKER_AFTER = re.compile(r"[^，。；：、（）()\n]{0,15}?[（(][0-9A-Z]{3,6}[）)]")
 
 # ───────────────────────── 長序列格式（SKILL.md §5.4） ─────────────────────────
 SERIES_HEAD_RE = re.compile(r"^\s*[-*]\s.*MoM\s*序列")
@@ -262,43 +265,50 @@ def check_skeleton(lines: list[str], fails: list[str], warns: list[str]) -> dict
     return sec
 
 
-def reit_blocks(lines: list[str], sec: dict):
-    """第五章 `### <燈號> …` 區塊：回傳 [(標題, 起行, 區塊行)]，區塊到下一個 ### 或 ## 為止。"""
-    if REIT_CH not in sec:
-        return []
-    s, e = sec[REIT_CH]
-    starts = [i for i in range(s, e) if re.match(r"^###\s*[🟢🟡🔴]", lines[i])]
-    bounds = [i for i in range(s + 1, e) if lines[i].startswith("###")] + [e]
-    res = []
-    for i in starts:
-        end = next(b for b in bounds if b > i)
-        block = lines[i:end]
-        while block and not block[-1].strip():
-            block.pop()
-        res.append((lines[i].lstrip("# ").strip(), i, block))
-    return res
+def first_light(lines: list[str], s: int, e: int, field: str):
+    """章內第一個含 `**field**` 的行裡的第一個燈號；回傳 (燈號或 None, 行號或 None)。"""
+    for i in range(s, e):
+        if f"**{field}**" in lines[i]:
+            m = LIGHT_RE.search(lines[i].split(f"**{field}**", 1)[1])
+            return (m.group(0) if m else None), i + 1
+    return None, None
 
 
-def check_reits(lines: list[str], sec: dict, fails: list[str], warns: list[str]) -> None:
-    blocks = reit_blocks(lines, sec)
-    for title, i, block in blocks:
-        text = "\n".join(block)
-        kind = "完整版" if re.search(r"\*\*現價\*\*", text) else "精簡版"
-        lost = [k for k, alts in REIT_FIELDS.items() if not any(a in text for a in alts)]
+def check_market(lines: list[str], sec: dict, fails: list[str], warns: list[str]) -> None:
+    """第十章 REIT 市場必備欄位、〇章與第十章燈號一致、不得有個股燈號或逐檔區塊。"""
+    if MARKET_CH in sec:
+        s, e = sec[MARKET_CH]
+        text = "\n".join(lines[s:e])
+        lost = [k for k, alts in MARKET_FIELDS.items() if not any(a in text for a in alts)]
         if lost:
-            fails.append(f"第 {i + 1} 行 {title[:24]}：缺必備欄位 " + "、".join(lost) + "（查不到寫 N/A（原因））")
-        if len(block) > REIT_MAX[kind]:
-            fails.append(f"第 {i + 1} 行 {title[:24]}：{kind} {len(block)} 行 > {REIT_MAX[kind]}")
-    if REIT_CH in sec:
-        s, e = sec[REIT_CH]
-        dist = next((lines[k] for k in range(s, e) if "燈號分布" in lines[k]), None)
-        if dist is None:
-            warns.append(f"第{REIT_CH}章找不到「燈號分布：🟢 X 檔｜🟡 Y 檔｜🔴 Z 檔」")
-        else:
-            nums = re.findall(r"[🟢🟡🔴]\s*(\d+)\s*檔", dist)
-            total = sum(int(x) for x in nums)
-            if nums and total != len(blocks):
-                warns.append(f"燈號分布合計 {total} 檔，但第{REIT_CH}章 `### <燈號>` 標題有 {len(blocks)} 檔")
+            fails.append(f"第{MARKET_CH}章缺 REIT 市場必備欄位：" + "、".join(lost) + "（查不到寫 N/A（原因））")
+        mk, mk_no = first_light(lines, s, e, "市場燈號")
+        if mk_no and not mk:
+            fails.append(f"第 {mk_no} 行：**市場燈號** 後面要寫 🟢／🟡／🔴")
+        if "〇" in sec:
+            zk, zk_no = first_light(lines, *sec["〇"], "房地產信託")
+            if zk_no and not zk:
+                fails.append(f"第 {zk_no} 行：〇章 **房地產信託** 要寫市場燈號 🟢／🟡／🔴")
+            elif zk and mk and zk != mk:
+                fails.append(f"〇章房地產信託 {zk}（第 {zk_no} 行）≠ 第{MARKET_CH}章市場燈號 {mk}（第 {mk_no} 行）")
+        if BUY_CH in sec:
+            bk, _ = first_light(lines, *sec[BUY_CH], "整體看法")
+            if bk and mk and bk != mk:
+                fails.append(f"第{BUY_CH}章整體看法 {bk} ≠ 第{MARKET_CH}章市場燈號 {mk}")
+    per_stock, block, tickers = [], [], []
+    for no, line in enumerate(lines, 1):
+        hits = TICKER_RE.findall(line)
+        tickers += [f"{no}:{h}" for h in hits]
+        if hits and LIGHT_RE.search(line):
+            per_stock.append(str(no))
+        if line.startswith("###") and LIGHT_RE.search(line) and not re.search(r"好消息|壞消息", line):
+            block.append(str(no))
+    if per_stock:
+        fails.append(brief(per_stock, "個股燈號（燈號與個股代號在同一行）；本 Skill 只判市場整體，個股交給 StockAnalysis"))
+    if block:
+        fails.append(brief(block, "疑似逐檔區塊（`### <燈號> …`）；刪掉，改寫成市場整體或用途類別一行"))
+    if len(tickers) > TICKER_SOFT:
+        warns.append(brief(tickers, f"個股代號出現 {len(tickers)} 次 > {TICKER_SOFT}（個股只能當市場事件一行）"))
 
 
 # ───────────────────────── 行數預算 ─────────────────────────
@@ -364,8 +374,6 @@ def jargon_hits(lines: list[str], first_no: int, pats) -> list[str]:
         for name, pat in pats:
             for m in pat.finditer(line):
                 rest = line[m.end():]
-                if TICKER_AFTER.match(rest):
-                    continue  # REIT 正式名稱（後面接代號）
                 if name not in explained and rest[:1] in ("（", "("):
                     explained.add(name)  # 第一次出現且括號白話解釋，放行一次
                     continue
@@ -507,13 +515,11 @@ def cmd_skeleton(a) -> int:
 
 # ───────────────────────── 一般人看得懂 ─────────────────────────
 def first_jargon(lines: list[str], start: int, end: int, pats) -> dict:
-    """回傳 {術語: 第一次出現的行號}；後接代號的 REIT 正式名稱不算。"""
+    """回傳 {術語: 第一次出現的行號}。"""
     used: dict = {}
     for i in range(start, end):
         for name, pat in pats:
-            if name in used:
-                continue
-            if any(not TICKER_AFTER.match(lines[i][m.end():]) for m in pat.finditer(lines[i])):
+            if name not in used and pat.search(lines[i]):
                 used[name] = i + 1
     return used
 
@@ -541,7 +547,10 @@ def check_plain_zone(lines: list[str], sec: dict, cc: str, fails: list[str]) -> 
         hits += jargon_hits(lines[s + 1:e], s + 2, pats)
     if hits:
         fails.append(brief(hits, "一般人區禁用詞（改白話；必要時只在第一次出現處括號解釋）"))
-    musts = (("一", "NT$10 萬", "「每投入 NT$10 萬」收益換算"), (THERMO_CH, "上次：", "溫度計「上次：X」"))
+    codes = [f"{i + 1}:{x}" for i in rows for x in TICKER_RE.findall(lines[i])]
+    if codes:
+        fails.append(brief(codes, "一般人區不得出現個股代號（只談房市與房地產信託整體）"))
+    musts = ((BUY_CH, "NT$10 萬", "「每投入 NT$10 萬」收益換算"), (THERMO_CH, "上次：", "溫度計「上次：X」"))
     for k, must, why in musts:
         if k in sec and must not in "\n".join(lines[sec[k][0]:sec[k][1]]):
             fails.append(f"第{k}章缺{why}")
@@ -672,8 +681,6 @@ def cmd_check(a) -> int:
         fails.append(brief(decor, "裝飾標題"))
     if holders:
         soft_fail.append(brief(holders, "樣板殘留 `< >`（換成真實內容或 N/A（原因））"))
-    if any(DEMO_MARK in x for x in lines):
-        soft_fail.append(f"樣板的虛構範例「{DEMO_MARK}」還在（換成真實 REIT）")
     if dblank:
         warns.append(brief(dblank, "連續空行（浪費行數，刪掉）"))
 
@@ -700,7 +707,7 @@ def cmd_check(a) -> int:
     # 7b. 佐證區：白話重點零術語；辭典涵蓋術語；一行數字不過多
     check_plain(lines, sec, cc, fails, warns)
 
-    # 8. 四個強制輸出行（要在指定章、且放章首）
+    # 8. 五個強制輸出行（要在指定章、且放章首）
     for name, pat, want in FORCED:
         locs = [i for i, line in enumerate(lines) if pat.search(line)]
         if not locs:
@@ -719,8 +726,8 @@ def cmd_check(a) -> int:
                 if g + y + r != 5:
                     fails.append(f"第 {i + 1} 行：五盞燈 {g} 綠＋{y} 黃＋{r} 紅 ≠ 5")
 
-    # 9. 第五章逐檔
-    check_reits(lines, sec, fails, warns)
+    # 9. 第十章 REIT 市場整體、燈號一致、不得有個股燈號
+    check_market(lines, sec, fails, warns)
 
     # 10. 長序列格式與長度
     blocks, errs = parse_series(lines)
@@ -734,7 +741,7 @@ def cmd_check(a) -> int:
             warns.append(brief(b["months"][:n_m - want], f"第 {b['line']} 行序列 {n_m} 個月 > {want}，刪最舊 {n_m - want} 個月"))
         if b["gaps"]:
             warns.append(brief(b["gaps"], f"第 {b['line']} 行序列缺月份（補 N/A 列）"))
-    for key, label in (("九", "房價"), ("十", "租金")):
+    for key, label in ((PRICE_CH, "房價"), (RENT_CH, "租金")):
         if key in sec and not any(sec[key][0] < b["line"] <= sec[key][1] for b in blocks):
             warns.append(f"第{key}章找不到「{label} … MoM 序列」區塊（SKILL.md §5.4 格式），series 算不到")
 
@@ -870,12 +877,8 @@ def cmd_selftest(_a) -> int:
             elif want in sec and not any(sec[want][0] <= i < sec[want][1] for i in locs):
                 fails.append(f"樣板的強制輸出行 **{name}** 不在第{want}章")
         rf: list[str] = []
-        check_reits(body, sec, rf, [])
-        fails += [f"樣板逐檔範例：{x}" for x in rf]
-        if not reit_blocks(body, sec):
-            fails.append(f"樣板第{REIT_CH}章沒有 `### <燈號>` 逐檔範例")
-        if not any(DEMO_MARK in x for x in body):
-            warns.append(f"樣板沒有虛構範例標記「{DEMO_MARK}」（check 用它偵測範例殘留）")
+        check_market(body, sec, rf, [])
+        fails += [f"樣板第{MARKET_CH}章：{x}" for x in rf]
         over = [f"{label} {used}/{cap}" for _k, label, used, cap in chapter_usage(body) if used > cap]
         if over:
             fails.append("樣板本身就超出行數預算：" + "、".join(over))
@@ -889,7 +892,8 @@ def cmd_selftest(_a) -> int:
         warns.append(f"references/{cc}.md 存在，但 COUNTRY_JARGON 沒有 {cc}（一般人區只套共通禁用詞）")
     for cc in sorted(refs):
         ref = read_text(SKILL_DIR / "references" / f"{cc}.md")
-        for must in ("標的池", "發布行事曆", "預扣稅率", "一般人區加碼禁用詞", "五盞燈", "四階段"):
+        for must in ("REIT 市場口徑", "市場燈號國家條件", "分批建倉點", "發布行事曆", "預扣稅率",
+                     "一般人區加碼禁用詞", "五盞燈", "四階段"):
             if must not in ref:
                 fails.append(f"references/{cc}.md 缺「{must}」")
 
