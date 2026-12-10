@@ -2,7 +2,7 @@
 
 # Routines — collectStk 每日輪替執行排程（Daily Rotation Schedule）
 
-> **目的**：依「今天是幾號」（台北時間）從下方每日輪替表取出當日的公司，逐間呼叫 `collectStk` Skill，收集最新財報與輿情。
+> **目的**：依「今天是幾號」（台北時間）從下方每日輪替表取出當日的公司，逐間呼叫 `collectStk` Skill，收集最新財報（2 份年報＋1 份季報）與近三個月輿情；產出存進各公司資料夾，執行報告寫在 `Log/collectStk_Summary_{yyyyMMdd}.md`（見 `.claude/skills/collectStk/SKILL.md` §11）。
 > **執行模式**：全自動，中途不停下來問使用者；某間公司失敗就記錄原因，接著做下一間。
 > **本表是唯一真實依據（Single Source of Truth）**：追蹤哪些公司、公司資料夾名稱、執行日期，都以本表為準。舊檔名是 `Routines_CollectsentimentAndReports.md`（2026-11-21 改名）。
 
