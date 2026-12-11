@@ -4,17 +4,17 @@
   "blocked_ip": {
    "list.direct": {
     "ok": 0,
-    "fail": 7,
-    "streak_fail": 7,
-    "last_fail": "2026-12-10",
+    "fail": 8,
+    "streak_fail": 8,
+    "last_fail": "2026-12-11",
     "note": "雲端容器（Google Cloud 美國 IP）：doc.twse、mops、mopsov、isin.twse 一律回 947 bytes 安全性封鎖頁；改 header／cookie 無效",
     "last_msg": "947 bytes 安全性封鎖頁（依來源 IP）"
    },
    "list.firecrawl_stealth": {
-    "ok": 8,
+    "ok": 9,
     "fail": 0,
     "streak_fail": 0,
-    "last_ok": "2026-12-10",
+    "last_ok": "2026-12-11",
     "note": "proxy stealth + maxAge 0 + formats html；回 UTF-8 HTML；金控財報頁需 check2858=Y（2881 2026-12-11）；偶發首次 proxyUsed basic 拿到 947 bytes 封鎖頁，重試 1 次即可"
    },
    "list.apify_webfetch_mcp": {
@@ -25,10 +25,10 @@
     "note": "formats text：Big5 中文變亂碼，但檔名／大小／日期是 ASCII 可解析（年報以 F04/FE4/FE6 代碼推定）"
    },
    "link.firecrawl_stealth": {
-    "ok": 6,
+    "ok": 7,
     "fail": 0,
     "streak_fail": 0,
-    "last_ok": "2026-12-10",
+    "last_ok": "2026-12-11",
     "note": "step=9 頁含 doc.twse.com.tw/pdf/{檔名}_{yyyyMMdd_HHmmss}.pdf"
    },
    "link.apify_webfetch_mcp": {
@@ -47,10 +47,10 @@
     "note": "拿到 step=9 連結後 curl 時好時壞（1521 成功；8433 傳 360KB 斷線後即回封鎖頁；6279 947 bytes）"
    },
    "pdf.apify_raw_mcp": {
-    "ok": 5,
+    "ok": 6,
     "fail": 2,
     "streak_fail": 0,
-    "last_ok": "2026-12-10",
+    "last_ok": "2026-12-11",
     "note": "Apify web-fetch raw；取回可用 get-dataset-items（自動存檔）或 curl output.dataset 簽名網址+&fields=raw,fetch.contentLengthBytes&limit=1（4417 Q3 1.33MB 51 秒 SUCCEEDED）",
     "last_fail": "2026-12-07"
    },
@@ -97,6 +97,7 @@
    "market": "上櫃",
    "ir": "https://young-shine.com.tw/financialreport.html",
    "notes": [
+    "2026-12-11 2026-12-12 首份上櫃季報 2026Q3（202603_2249_AI1.pdf 1,189,385 bytes，TWSE 上傳 2026-11-13）以 firecrawl 清單 + apify_raw_mcp + curl 簽名網址取得，位元組相符、0 CID",
     "2026-11-26 OpenAPI 顯示 2026-10-22 由興櫃轉上櫃 → 2026Q3 起有季報（不再只有半年報）",
     "2026-11-01 官網只上架半年報與年報，季報靠 TWSE"
    ]
@@ -142,5 +143,5 @@
    ]
   }
  },
- "updated": "2026-12-10"
+ "updated": "2026-12-11"
 }
