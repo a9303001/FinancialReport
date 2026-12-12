@@ -169,7 +169,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `hkexnews` | 用港交所披露易（HKEXnews）官方 API 下載港股（含 REIT、A+H 股、GEM）年報、中期報告與最新業績公告，英文版優先，再交給 `Convert2md`；另提供 `search`／`fetch` 給 `collectState` |
 | `edgar` | 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人）10-K／20-F／40-F 與 10-Q／6-K 完整版，再用 `Convert2md --html` 轉檔並驗證；被 SEC 擋寫 `Log/edgar_error.md`；經驗寫回 `references/lessons.md`、`company_hints.json` |
 | `Convert2md` | 用 MCP `convert_pdf_to_markdown` 把 PDF 轉 Markdown；加 `--html` 時用 `scripts/html2md.py` 轉 SEC HTML／iXBRL；檢查 CID 亂碼、刪除失敗檔並產生報告（可帶掃描範圍只轉指定資料夾，如 `collectState` 只轉 `<cc>_state/`） |
-| `ArrangePublicOpinionMd` | 把零散的輿情／新聞 `.md` 依年份合併成 `{YYYY}_PublicOpinion.md`，驗證完整併入後刪除原檔（年報、季報、公司公告不動） |
+| `ArrangePublicOpinionMd` | 保存期限清理（刪除期末日超過 3 年的年報與輿情檔、超過 1 年的季報／半年報；保底留最新 2 期年報＋1 期季報）＋把零散輿情／新聞 `.md` 依年份合併成 `{YYYY}_PublicOpinion.md`，驗證後刪原檔（公告、簡報、分析檔不動；`--dry-run` 可預覽） |
 | `collectState` | `jp /collectState`、`hk /collectState`：先刪 `<cc>_state/` 發布日超過 1 個月的資料，再收集該國最近 1 個月的總經／房地產／REIT 官方數據、報告、新聞、公告與輿情（hk 加中國房地產；已收過的不重抓），轉 Markdown、重建 `0.Index.md` 並 push；只收集不分析 |
 | `stateAnalysis` | `jp /stateAnalysis`、`hk /stateAnalysis`：讀 `<cc>_state/` 與上一版分析＋deep research，以房地產景氣為主（景氣溫度計、景氣四階段、五盞燈、房價 40 個月／租金 60 個月規則、利率與資金、政策情境），只對 REIT 整體市場給燈號與進場時點（不分析個別 REIT，個股用 `StockAnalysis`），整份重寫 `<cc>_state/AnalysisResult.md`（越重要越上面、零表格、≤ 800 行） |
 | `sector-router` | 產業分流：分析任何個股時載入；讀 `sector.md` 當線索、依最新財報重新判定產業（可多個），載入對應 `sector-*` 並套用共通框架（護城河、10 分鐘快篩、財報警訊、評價原則），再寫回 `sector.md`（`scripts/sector_md.py` 的 `check`／`list`／`missing`） |

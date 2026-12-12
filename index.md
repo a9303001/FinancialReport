@@ -146,6 +146,7 @@ last_updated:    2026-12-10
 
 - **沒有 `AnalysisResult.md` 時**：直接從年報與季報讀起，並在回覆註明「本資料庫尚無該公司分析檔」。2026-12-10 實測：現役 32 家都有；封存公司有 7 家沒有（§9.2 標 *無分析檔* 者）。
 - **年份判讀**：檔名的 4 位數字是會計年度或報告年度（例：`02318_AnnualReport_2025.md` = 2025 年報）。日股會計年度跨年，所以 `7203_Quarter_2027Q1.md` 是 FY2027 第一季，不是未來資料。
+- **保存期限**：根目錄公司資料夾只留期末日在 3 年內的年報與輿情彙整、1 年內的季報／半年報（每家保底留最新 2 期年報＋1 期季報），由 `ArrangePublicOpinionMd` 清理；更舊的期別請改查官方來源或 git 歷史。`History/` 不清理。
 
 ---
 
@@ -396,7 +397,7 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | `.claude/skills/hkexnews/SKILL.md` | 港股 HKEXnews 年報／中期報告／業績公告下載（英文版優先；另有 `search`／`fetch` 給 `collectState` 用） |
 | `.claude/skills/edgar/SKILL.md` | 美股 SEC EDGAR 10-K／10-Q／20-F／40-F／6-K 下載（經驗庫 `references/lessons.md`、`company_hints.json`） |
 | `.claude/skills/Convert2md/SKILL.md` | PDF／SEC HTML → Markdown 轉換（腳本 `scripts/scan_pending.py`、`verify_and_report.py`、`html2md.py`） |
-| `.claude/skills/ArrangePublicOpinionMd/SKILL.md` | 輿情月檔依年份合併成 `{YYYY}_PublicOpinion.md` |
+| `.claude/skills/ArrangePublicOpinionMd/SKILL.md` | 保存期限清理（年報與輿情 3 年、季報／半年報 1 年）＋輿情月檔依年份合併成 `{YYYY}_PublicOpinion.md` |
 | `.claude/skills/collectState/SKILL.md` | 國家層級 REIT 情報收集，只收集不分析（`jp /collectState`、`hk /collectState`） |
 | `.claude/skills/stateAnalysis/SKILL.md` | 國家層級房地產景氣 → REIT 整體進場判斷（`jp /stateAnalysis`、`hk /stateAnalysis`，不分析個別 REIT，產出 `<cc>_state/AnalysisResult.md`） |
 | `.claude/skills/stateAnalysis/references/` | stateAnalysis 輸出樣板 `output_template.md` 與國家模組 `jp.md`、`hk.md` |
