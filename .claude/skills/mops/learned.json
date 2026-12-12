@@ -4,17 +4,17 @@
   "blocked_ip": {
    "list.direct": {
     "ok": 0,
-    "fail": 8,
-    "streak_fail": 8,
-    "last_fail": "2026-12-11",
+    "fail": 9,
+    "streak_fail": 9,
+    "last_fail": "2026-12-12",
     "note": "雲端容器（Google Cloud 美國 IP）：doc.twse、mops、mopsov、isin.twse 一律回 947 bytes 安全性封鎖頁；改 header／cookie 無效",
     "last_msg": "947 bytes 安全性封鎖頁（依來源 IP）"
    },
    "list.firecrawl_stealth": {
-    "ok": 9,
+    "ok": 10,
     "fail": 0,
     "streak_fail": 0,
-    "last_ok": "2026-12-11",
+    "last_ok": "2026-12-12",
     "note": "proxy stealth + maxAge 0 + formats html；回 UTF-8 HTML；金控財報頁需 check2858=Y（2881 2026-12-11）；偶發首次 proxyUsed basic 拿到 947 bytes 封鎖頁，重試 1 次即可"
    },
    "list.apify_webfetch_mcp": {
@@ -143,5 +143,5 @@
    ]
   }
  },
- "updated": "2026-12-11"
+ "updated": "2026-12-12"
 }
