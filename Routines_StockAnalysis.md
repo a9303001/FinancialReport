@@ -2,59 +2,58 @@
 
 # Routines — StockAnalysis 每日輪替深度分析
 
-> **做什麼**：依台北時間「今天是幾號」，從 §7 每日輪替表取出當日的公司（可能多間），逐間執行 `StockAnalysis` Skill，整份重寫 `<公司資料夾>/AnalysisResult.md`，驗收通過後 commit + push。
-> **成品給誰看**：要下買賣決定的投資人。報告必須**越重要越上面**、**一看就懂**（§3）：只看第 1 段（30 秒）就知道要不要動作，看完第 1–3 段（約 3 分鐘）就能做決定。
-> **執行模式**：全自動，中途不停下來問使用者；遇錯記錄後繼續，走完 Step 0 → Step 5。今天沒有對應公司就直接結束。
+> **做什麼**：依台北時間「今天是幾號」，從 §7 輪替表取出當日所有公司，逐間執行 `StockAnalysis` Skill，整份重寫 `<公司資料夾>/AnalysisResult.md`，驗收通過就 commit＋push。今天沒有對應公司（31 日）就直接結束。
+> **讀者**：要下買賣決定的投資人。只看第 1 段（30 秒）就知道要不要動作；看完第 1–3 段（約 3 分鐘）就能做決定（§3）。
+> **執行模式**：全自動，中途不停下來問使用者；遇錯記錄後繼續，依序走完 Step 0～5。
 > **分工**：本檔管「今天做誰、怎麼驗收、怎麼交付」；版面與分析細節以 `.claude/skills/StockAnalysis/SKILL.md`（下稱 SKILL）為準，本檔只摘要並標出章節。
+> `hourAnalysis.md` 沿用本檔 Step 2～5，所以 Step 編號不改。
 
 ---
 
 ## 1. 不可違反規則
 
-1. **單輪單日**：每次啟動只做今天這一個執行日期的所有公司（同一日期可能有多間，全部做完才收工），因為跨日會讓輪替進度混亂。
-2. **零阻塞**：遇到任何錯誤（逾時、被擋、API 額度用盡）就記錄後繼續；停下等人等於整輪失敗。
-3. **不編造**：所有財務數據都必須有來源；查不到寫「查無＋原因」，不可用訓練記憶補數字、日期或連結。
-4. **越重要越上面**：`AnalysisResult.md` 依 SKILL §4 的固定段落順序寫；對投資決策影響越大、越新的資訊放越前面（本檔 §3.1）。
-5. **一看就懂**：第 1–3 段（決策區）用白話、每行 ≤ 120 字元、先結論後數字（SKILL §6.5）。
-6. **整份重寫**：每輪依 SKILL §8 重寫全檔，第一行是**真實系統時間戳**；新舊內容堆疊的流水帳等於任務失敗。
-7. **實測驗收**：`check_result.py` 必須 `0 FAIL`（含全檔 ≤ 1000 行），不可目測或估算（Step 4）。
-8. **語言**：輸出用繁體中文；`AnalysisResult.md` 內的專有名詞依 SKILL §6.2 直接寫英文（`EPS`、`FCF`），不做中英對照。對話回覆依 `AGENTS.md`「四、回應語言規則」。
-9. **本機優先**：財報與輿情直接讀 `<REPO_ROOT>/<公司資料夾>/`，不重複從線上倉庫下載。`<REPO_ROOT>` 是 FinancialReport repo 根目錄（Windows 本機通常是 `d:\FinancialReport`）。
+1. **一次只做今天**：只做今天這個執行日期的所有公司（同一天可能有多間，全部做完才收工），因為跨日會打亂輪替進度。
+2. **零阻塞**：遇到逾時、被擋、API 額度用盡就記錄後繼續（§5）；停下來等人等於整輪失敗。
+3. **不編造**：所有財務數據都要有來源；查不到寫「查無＋原因」，不用訓練記憶補數字、日期或連結。
+4. **越重要越上面、一看就懂**：段落順序與決策區寫法依 §3（SKILL §4、§6.5），因為讀者常只看開頭。
+5. **整份重寫**：每輪依 SKILL §8 重寫全檔，第一行是真實系統時間戳；把新內容接在舊內容後面等於任務失敗。
+6. **實測驗收**：`check_result.py` 必須印出 `結果：0 FAIL`（含全檔 ≤ 1000 行）、`sector_md.py check` 結束碼 0；不可目測或估算（Step 4）。
+7. **語言**：`AnalysisResult.md` 用繁體中文，專有名詞依 SKILL §6.2 直接寫英文（`EPS`、`FCF`），不做中英對照；對話回覆依 `AGENTS.md`「四、回應語言規則」。
+8. **本機優先**：財報與輿情直接讀 `<REPO_ROOT>/<公司資料夾>/`，不重複從線上倉庫下載。`<REPO_ROOT>` 是 FinancialReport repo 根目錄（Windows 本機通常是 `d:\FinancialReport`）。
 
 ---
 
 ## 2. 全域參數
 
 - `SKILL_PATH`：`.claude/skills/StockAnalysis/SKILL.md`（內容同 `.agents/skills/StockAnalysis/SKILL.md`）。
-- `CHECKER`：`python3 .claude/skills/StockAnalysis/scripts/check_result.py`（Windows 用 `python`）。
-- `OUTPUT`：`<公司資料夾>/AnalysisResult.md`。Claude、Gemini 或任何執行者共用這一份，不依模型分檔、不加日期後綴。
+- `CHECKER`：`python3 .claude/skills/StockAnalysis/scripts/check_result.py`（Windows 用 `python`，下同）。
+- `OUTPUT`：`<公司資料夾>/AnalysisResult.md`。Claude、Gemini 等所有執行者共用這一份，不依模型分檔、不加日期後綴。
 - `ROTATION_TABLE`：本檔 §7，提供每間公司的 `COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`。
   追蹤哪些公司、公司資料夾名稱與執行日期，以 `Routines_collectStk.md` 為唯一真實依據；兩表的「執行日期 × 公司資料夾」必須一致、順序相同。
-- `TIMEZONE`：`Asia/Taipei (UTC+8)`；取日期與時間戳一律用這個時區，因為雲端容器預設 UTC，會差一天、跑錯公司。
+- `TIMEZONE`：`Asia/Taipei (UTC+8)`。取日期與時間戳一律用台北時間，因為雲端容器預設 UTC，會差一天、跑錯公司。
 
 ---
 
 ## 3. 成品標準：AnalysisResult.md 要長什麼樣
 
-### 3.1 閱讀順序（越重要越上面；段落標題照抄 SKILL §4）
+### 3.1 閱讀順序（越重要越上面）
 
-- **第 1 段 投資結論（30 秒）**：該怎麼做（買進／分批買進／續抱／觀望／減碼／避開＋信心度）、公司靠什麼賺錢、現在貴不貴、
-  最大利多、最大風險、下一個關鍵日期、還沒買／已持有的人各怎麼做、跟上次比。
-- **第 2 段 本輪新事與你問的問題**：本輪最重要的 3 件新事；`EXTRA_ANALYSIS` 每題一句話答案（使用者自己問的題目，必須在第一屏看到）。
+段落標題與順序照抄 SKILL §4（`check_result.py` 依標題檢查），排序鍵見 SKILL §5.4：
+
+- **第 1 段 投資結論（30 秒）**：十欄照 SKILL §4.2——動作＋信心度、靠什麼賺錢、貴不貴、最大利多、最大風險、下一個關鍵日期、
+  還沒買／已持有的人各怎麼做、跟上次比、資料與口徑。
+- **第 2 段 本輪新事與你問的問題**：最重要的 3 件新事；`EXTRA_ANALYSIS` 每題一句話答案，因為這是使用者自己問的，必須在第一屏看到。
 - **第 3 段 利多與風險速覽**：3–5 個利多、3–5 個風險，每則都有每股影響。
-- **第 4–5 段**：關鍵數字（先貴不貴 → 賺多少 → 成長 → 體質 → 真現金）、多空詳細。
-- **第 6–11 段**：深入分析（你問的問題詳解 → 七大支柱 → 產業檢核 → REIT 配息品質）、公式還原、財報搜尋狀態、
-  股數變化、輿情、變更摘要與資料缺口。股數口徑、變更摘要、搜尋過程這類「查核用」資訊一律放後段，不佔第一屏。
+- **第 4–11 段**：關鍵數字 → 多空詳細 → 深入分析 → 公式還原 → 財報搜尋狀態 → 股數變化 → 輿情 → 變更摘要與資料缺口。
+  股數口徑、搜尋過程、變更摘要這類查核用資訊一律放後段，不佔第一屏。
 
-### 3.2 一看就懂（決策區硬規則，細節見 SKILL §6.5）
+### 3.2 一看就懂（決策區第 1–3 段，全文見 SKILL §6.5）
 
-1. 每行 ≤ 120 字元；條目標題是一句白話結論，數字放下一行。
-2. 一行最多 2 組金額、3 個百分比；每個數字附比較對象（去年、自己 5 年中位數或同業）。
-3. 只用常見指標縮寫（EPS、PE、PB、ROE、FCF、DPS、DPU）；法案、制度、公司自創縮寫改寫白話名。
-4. 時間寫具體日期；不寫「持續觀察」「審慎樂觀」「有待觀察」「值得關注」。
-5. 推估一律標「推估」＋一個假設；股價漲跌本身不算利多利空。
+- 每行 ≤ 120 字元；條目標題是一句白話結論，數字放下一行；每個數字附比較對象（去年、自己 5 年中位數或同業）。
+- 時間寫具體日期，不寫「持續觀察」這類空話；推估標「推估」＋一個假設；股價漲跌本身不算利多利空。
+- 全檔不寫自訂合理價、目標價或買賣價位，因為合理價由使用者自己決定（SKILL §4.2）。
 
-### 3.3 自我測試（交付前用「沒讀過這家公司的人」的角度做一次）
+### 3.3 自我測試（交付前，用「沒讀過這家公司的人」的角度做一次）
 
 - **30 秒測試**：只讀第 1 段，能說出「要不要買、現在貴不貴、最怕什麼、下一個看哪一天」。
 - **3 分鐘測試**：讀完第 1–3 段，能說出「它靠什麼賺錢、這次發生什麼、我問的每一題答案、最重要的利多與風險」。
@@ -70,46 +69,48 @@ Step 1  讀輪替表 → 鎖定今日公司（可能多間）
 Step 2  無對應公司 → 結束；有 → 每間做前置盤點
 Step 3  逐間執行 StockAnalysis Skill（深度分析 → Final Rewrite）
 Step 4  逐間驗收（不過 → 就地修正後重跑本步）
-Step 5  逐間 commit & push → 全部做完後回覆摘要
+Step 5  逐間 commit & push → 全部做完後回覆摘要（§6）
 ```
 
 ### Step 0 — 取日期與同步
 
-1. 實際執行指令取得台北時間的今天日期，不可憑印象：
-   ```bash
-   TZ=Asia/Taipei date "+%Y/%m/%d %H:%M:%S"      # Linux / macOS
+1. 實際執行指令取台北時間，不憑印象：
    ```
-   ```powershell
+   TZ=Asia/Taipei date "+%Y/%m/%d %H:%M:%S"      # Linux / macOS
    [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId((Get-Date),'Taipei Standard Time').ToString('yyyy/MM/dd HH:mm:ss')   # Windows PowerShell
    ```
-2. 同步最新資料：`git fetch origin master && git merge --no-edit FETCH_HEAD`（雲端 feature 分支也能拿到 `master` 最新內容；本機在 `master` 上直接 `git pull` 也可以）。
-   - 如果有未提交變更 → 先 `git stash`，同步後 `git stash pop`。
-   - 如果網路失敗 → 重試最多 3 次（間隔 2／4／8 秒）；仍失敗就記錄後用本機資料繼續。
+2. 同步最新資料：`git fetch origin master && git merge --no-edit FETCH_HEAD`（雲端 feature 分支也能拿到 `master` 最新內容；本機在 `master` 上用 `git pull` 也可以）。
+   - 如果有未提交變更，就先 `git stash`，同步後 `git stash pop`。
+   - 如果網路失敗，就重試最多 3 次（間隔 2／4／8 秒）；仍失敗就記錄後用本機資料繼續。
 
 ### Step 1 — 鎖定今日公司
 
-- 取「日」（1～31），在 §7 找標題為「執行日期 {日}」的小節，取出底下**所有**公司（例如 1 日、14 日各有 2 間）。
-- 31 日沒有對應公司 → 直接結束。
+- 取「日」（1～31），在 §7 找標題為「執行日期 {日}」的小節，取出底下**所有**公司（例：1 日、14 日各有 2 間），依表上順序執行。
+- 如果是 31 日（不執行），就直接結束。
 
 ### Step 2 — 前置盤點（每間公司各做一次；缺東西也不停下）
 
-1. **公司資料夾存在嗎**：列出 `<REPO_ROOT>/<公司資料夾>/`。如果不存在 → 建立空資料夾，記下「本機無資料，全靠 deep research」。
-2. **年報／季報齊全嗎**：依 `index.md` §3 檔名規則找（新制 `*_AnnualReport_*.md`、`*_Quarter_*.md`；舊制 `*_annual_*`、`*_interim_*`、`*年年報*`、台股 `*F04*`／`*_AI1*`、美股 `*10K*`／`*10Q*` 等）。缺 → 照樣分析，並在第 8、11 段寫明缺哪一期與可能原因。
-3. **輿情檔存在嗎**：找 `{yyyy}_PublicOpinion.md`、`{yyyyMM}_輿情新聞.md`。缺 → 改用 web search 補足並記錄。
-4. **上一版報告存在嗎**：找 `AnalysisResult.md`。不存在 → 視為首輪（第 1 段「跟上次比」寫 `首輪`）；存在 → 記下上一版的結論與貴不貴，供「跟上次比」使用。
-5. **數 `EXTRA_ANALYSIS` 題數** N（值為「無」時 N＝0），Step 4 驗收要用。
+1. **公司資料夾**：列出 `<REPO_ROOT>/<公司資料夾>/`。如果不存在，就先查 `History/<公司資料夾>/`：
+   有就讀它當資料來源，並在摘要註記「資料夾與輪替表不同步，請跑 `Routines_Move2History.md`」；兩處都沒有就建立空資料夾，記下「本機無資料，全靠 deep research」。
+   報告一律寫到根目錄的 `OUTPUT`。
+2. **年報／季報**：依 `index.md` §3 的檔名樣式找（新制 `*_AnnualReport_*.md`、`*_Quarter_*.md`；另有舊制、港股中期報告、台股 MOPS 原檔、美股 10-K／10-Q 等樣式）。
+   缺檔照樣分析，並在第 8、11 段寫明缺哪一期與可能原因。
+3. **輿情檔**：找 `{YYYY}_PublicOpinion.md`、`{yyyyMM}_輿情新聞.md`。缺檔就用 web search 補足並記錄。
+4. **上一版報告**：找 `AnalysisResult.md`。不存在 → 首輪（第 1 段「跟上次比」寫 `首輪`）；存在 → 記下上一版的結論與貴不貴，供「跟上次比」使用。
+5. **`EXTRA_ANALYSIS` 題數 N**：數編號題目；值為「無」時 N＝0。Step 4 驗收要用。
 
 ### Step 3 — 執行 StockAnalysis Skill
 
-載入並執行 `SKILL_PATH`，參數直接取自本檔 §7（`COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`；值為「無」時留空），
-輸出覆寫 `OUTPUT`。全程重點與對應的 SKILL 章節（下列 § 都指 SKILL，不是本檔）：
+載入並執行 `SKILL_PATH`，參數直接取自 §7（`COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`；值為「無」時留空），輸出覆寫 `OUTPUT`。下列 § 都指 SKILL：
 
-- **產業 Skill（必做）**：依 SKILL §3.5 讀 `sector.md`（有就當線索）與 `sector-router`，依最新財報重新判定產業並載入 `sector-*` Skill；交付前更新 `sector.md` 並通過 `sector_md.py check`。
-- **分析內容**：七大基本面支柱＋近 5 年 FCF Margin／每股 FCF＋5 年每股 FCF 中位數（§3.1、§3.3）；REIT 另加配息品質（§3.4）；只做基本面、不做技術分析（§3.2）；同時套用 `AGENTS.md`「二、個股分析規則」（含 §8），REIT 另加「三、REIT 分析規則」。
-- **每股化與幣別**：所有金額每股化（§5.1）；港股／中股以 HKD 為主要幣別，`EXTRA_ANALYSIS` 另有指定時從其指定（§5.2）。
-- **版面**：段落順序照 §4、第 1 段十欄照 §4.2；決策區寫法照 §6.5；全檔零表格（§5.3）。
-- **`EXTRA_ANALYSIS`**：每題在第 2 段寫一句話答案、在第 6 段 6.1 小節寫完整六欄推導（§4.4）；查不到也要寫「查無＋原因」。
-- **Final Rewrite**：依 §8 整份重寫；第 1–2 段最後寫（因為它們是全文的濃縮）；最後才蓋真實時間戳（§4.1）。
+- **產業 Skill（必做）**：依 §3.5 讀 `sector.md`（有就當線索）與 `sector-router`，依最新財報重新判定產業並載入 `sector-*` Skill；交付前更新 `sector.md`。
+- **分析內容**：七大基本面支柱（§3.1）＋近 5 年 FCF Margin／每股 FCF＋5 年每股 FCF 中位數（§3.3）；REIT 加配息品質（§3.4）；
+  只做基本面、不做技術分析（§3.2）。同時套用 `AGENTS.md`「二、個股分析規則」，REIT 另加「三、REIT 分析規則」。
+- **每股化與幣別**：所有金額每股化（§5.1）；港股／中股以 HKD 為主要幣別，`EXTRA_ANALYSIS` 明確指定其他幣別時從其指定（§5.2.1，例：87001 用人民幣）。
+- **版面**：段落順序照 §4、第 1 段十欄照 §4.2、決策區寫法照 §6.5、全檔零表格（§5.3）。
+- **`EXTRA_ANALYSIS`**：每題在第 2 段寫一句話答案，在第 6 段 6.1 小節寫完整六欄推導（§4.4）；查不到也要寫「查無＋原因」。
+- **其他 md**：同資料夾其他 md 有錯就就地修正（§7）。
+- **Final Rewrite**：依 §8 整份重寫；第 1–2 段最後寫，因為它們是全文的濃縮；最後才蓋真實時間戳（§4.1）。
 
 ### Step 4 — 驗收（Definition of Done）
 
@@ -118,56 +119,55 @@ Step 5  逐間 commit & push → 全部做完後回覆摘要
    python3 .claude/skills/StockAnalysis/scripts/check_result.py <公司資料夾> --extra N
    python3 .claude/skills/sector-router/scripts/sector_md.py check <公司資料夾>
    ```
-   預期：第一個印出 `結果：0 FAIL`、第二個結束碼 0。檢查器會實測第一行時間戳、段落標題與順序、第 1 段十欄、
-   「你問的問題」題數、決策區每行 ≤ 120 字元與空話、表格殘留、全檔 ≤ 1000 行。有 FAIL → 依訊息修正後重跑；WARN 盡量處理。
-2. **人工確認**（檢查器看不到內容對錯）：
-   - [ ] 是整份重寫，不是局部補丁或新舊堆疊（SKILL §8）。
-   - [ ] 通過 SKILL §9 交付前總檢查（A 結構／B 版面／C 每股化與幣別／D 內容／E 汰除與行數）。
-   - [ ] 第 1 段的動作、貴不貴、最大風險互相一致；全檔沒有自訂合理價、目標價或買賣價位（合理價由使用者自己決定）。
-   - [ ] 通過本檔 §3.3 三個自我測試。
-   - [ ] `EXTRA_ANALYSIS` 每一題都有答案與數字（查不到寫原因），第 2 段與第 6 段 6.1 小節的答案一致。
-3. 今日每間公司都做完（多公司的日期不可漏）。
+   預期：第一個印出 `結果：0 FAIL`（結束碼 0），第二個結束碼 0。檢查器實測第一行時間戳、段落標題與順序、第 1 段十欄、「你問的問題」題數、
+   決策區行長與空話、表格殘留、FCF 中位數行、技術分析用語、全檔 ≤ 1000 行。有 FAIL 就依訊息修正後重跑；WARN 盡量處理。
+2. **人工確認**（檢查器只看版面，看不到內容對錯）：
+   - [ ] 通過 SKILL §9 交付前總檢查（A 結構與時間／B 版面／C 每股化與幣別／D 內容／E 汰除與行數）。
+   - [ ] 第 1 段的動作、貴不貴、最大風險互相一致（SKILL §4.2）。
+   - [ ] `EXTRA_ANALYSIS` 每題都有答案與數字（查不到寫原因），第 2 段與 6.1 小節的答案一致。
+   - [ ] 通過本檔 §3.3 三個自我測試；今日每間公司都做完（多公司的日期不可漏）。
 
-### Step 5 — 交付（每完成一間就 commit ＋ push）
+### Step 5 — 交付（每完成一間就 commit＋push）
 
 ```bash
 git add <公司資料夾>/
-git commit -m "StockAnalysis: 執行日期 {日} - {COMPANY_NAME}"
+git commit -m "StockAnalysis: 執行日期 {日} - {COMPANY_NAME}"   # 例：StockAnalysis: 執行日期 7 - UHS Universal Health Services
 ```
 
-- 只 add 該公司資料夾（`AnalysisResult.md`、`sector.md`、SKILL §7 修正過的同資料夾 md），不用 `git add -A`，避免把暫存檔或別的變更帶進去。
-- **推送分支**（全 repo 統一規則，與 `README.md`「Skills 與自動化排程」同文）：Claude Code 雲端或指定 feature 分支 → push 該分支並開 PR（`.github/workflows/auto-merge.yml` 會自動合併進 `master`）；本機直接執行 → push `master`。
-- push 被拒（non-fast-forward）→ `git fetch origin <分支> && git merge --no-edit FETCH_HEAD` 後重推；網路失敗重試最多 4 次（間隔 2／4／8／16 秒）。不要 force push。
-- （選配）寫執行日誌 `Log/StockAnalysis_Summary_{yyyyMMdd}.md`：本輪公司、成功／失敗、檢查器結果與實測行數、資料缺口。
+- 只 add 該公司資料夾（`AnalysisResult.md`、`sector.md`、SKILL §7 修正過的同資料夾 md），不用 `git add -A`，避免帶進暫存檔或別的變更。
+- **推送分支**（全 repo 統一，同 `README.md`「Skills 與自動化排程」）：Claude Code 雲端或指定 feature 分支 → push 該分支並開 PR
+  （`.github/workflows/auto-merge.yml` 會自動合併進 `master`）；本機直接執行 → push `master`。
+- push 被拒（non-fast-forward）→ `git fetch origin <分支> && git merge --no-edit FETCH_HEAD` 後重推；網路失敗重試最多 4 次（間隔 2／4／8／16 秒）。不 force push。
+- （選配）執行日誌 `Log/StockAnalysis_Summary_{yyyyMMdd}.md`：本輪公司、成功／失敗、檢查器結果與實測行數、資料缺口。
 
 ---
 
 ## 5. 錯誤處理（零阻塞）
 
-- **網路搜尋被擋或逾時** → 換來源或升級工具鏈（內建 → Firecrawl → Bright Data → Apify → Playwright）；全部失敗就誠實寫「查無」。
-- **MCP API 額度用盡** → 記錄後改用原生工具，繼續。
-- **本機沒有年報／季報** → 照樣分析，缺口寫進第 8、11 段。
-- **檢查器 FAIL 修不完**（例如行數壓不下來）→ 依 SKILL §8.3.3 順序刪減；保護項目（SKILL §8.3.2）最後才動。
+- **網頁抓取被擋或逾時** → 依 `.claude/skills/collectStk/SKILL.md` §3.1 的固定順序換工具（站點捷徑 → 內建 → Firecrawl → Bright Data → Apify → Playwright → 搜尋索引）；
+  MCP 額度用盡就停用該工具改用下一個。全部失敗就寫「查無＋原因」。
+- **本機沒有年報／季報** → 照樣分析，缺口寫進第 8、11 段（可用 `edinet`／`hkexnews`／`edgar`／`mops` 補下載，見 `AGENTS.md` 二 §4.3）。
+- **檢查器 FAIL 修不完**（例：行數壓不下來）→ 依 SKILL §8.3.3 順序刪減，保護項目（SKILL §8.3.2）最後才動。
 - **某公司整段失敗** → 標 ❌ 並記錄原因，繼續下一間，不中斷整輪。
-- **git pull／push 失敗** → 依 Step 0／Step 5 的重試規則；仍失敗就記錄錯誤，在摘要標 ❌。
+- **git 同步或 push 失敗** → 依 Step 0／Step 5 的重試規則；仍失敗就記錄錯誤，在摘要標 ❌。
 
 ---
 
 ## 6. 最終對話回覆格式
 
-全部公司做完後，用下列格式回覆；每間公司的重點直接取自該公司報告的第 1 段，讓使用者不打開檔案也知道結論：
+全部公司做完後依下列格式回覆（涵蓋 SKILL §10 第 4 條要求）；每間公司的重點直接取自報告第 1 段，讓使用者不開檔也知道結論：
 
 ```
 ✅ StockAnalysis — YYYY-MM-DD HH:MM（UTC+8）
 - 本輪：執行日期 {日}（{公司清單}）
-- {COMPANY_NAME}：✅ AnalysisResult.md {NNN} 行｜check 0 FAIL｜產業 {主 Skill}（sector.md 新建／更新）
+- {COMPANY_NAME}：✅ {公司資料夾}/AnalysisResult.md {NNN} 行｜check 0 FAIL｜產業 {主 Skill}／{副 Skill}（sector.md 新建／更新；產業有無變更）
   - 結論：{動作}（信心度：{高／中／低}）｜跟上次比：{＝ 沒變／從 X 變 Y}
-  - 估值：現價 {P}｜PE {X} 倍（5 年中位數 {Y}、同業 {Z}）→ {便宜／合理／偏貴}
+  - 估值：現價 {P}（{日期}）｜{主要倍數} {X} 倍（5 年中位數 {Y}、同業 {Z}）→ {便宜／合理／偏貴}
   - 最大風險：{一句話}（每股 {±X}，約 EPS 的 {±Y%}）
   - 下一個關鍵日期：{yyyy-MM-dd} {看什麼}
-  - 5 年每股 FCF 中位數：{M}（最新 {W} ＝ 中位數 {N} 倍；常態 FCF Yield {Y%}；金融業寫不適用）
-  - 資料缺口：{一句話；FCF 缺年}
-- Git：✅ 已 push {分支}（PR #{N}）
+  - FCF：5 年每股 FCF 中位數 {M}（最新 {W} ＝ 中位數 {N} 倍；常態 FCF Yield {Y%}）；缺年 {無／FY20XX}；金融業寫不適用
+  - 資料缺口：{一句話}
+- Git：✅ 已 push {分支}（PR #{N}；本機 push master 時省略）
 - 下一輪：執行日期 {日+1}（{下輪公司}）
 ```
 
@@ -175,7 +175,7 @@ git commit -m "StockAnalysis: 執行日期 {日} - {COMPANY_NAME}"
 
 ## 7. 每日輪替表（Rotation Table）
 
-> 與 `Routines_collectStk.md` 的「執行日期 × 公司資料夾」一致、順序相同。增刪公司時先改那張表，再同步本表（見 `README.md`「新增一間公司」）。
+> 與 `Routines_collectStk.md` 的「執行日期 × 公司資料夾」一致、順序相同。增刪公司時先改那張表，再同步本表（見 `README.md`「新增一間公司」）；`EXTRA_ANALYSIS` 是使用者自己指定的問題，照原文傳入，不改寫。
 
 ### 執行日期 1
 
@@ -395,7 +395,7 @@ git commit -m "StockAnalysis: 執行日期 {日} - {COMPANY_NAME}"
 ### 執行日期 18
 
 **CF**
-- `COMPANY_NAME`：CF
+- `COMPANY_NAME`：CF Industries
 - `MARKET`：美股
 - `COMPANY_FOLDER`：CF
 - `EXTRA_ANALYSIS`：無
@@ -403,7 +403,7 @@ git commit -m "StockAnalysis: 執行日期 {日} - {COMPANY_NAME}"
 ### 執行日期 19
 
 **EVTC**
-- `COMPANY_NAME`：EVTC Evertec
+- `COMPANY_NAME`：EVTC EVERTEC
 - `MARKET`：美股
 - `COMPANY_FOLDER`：EVTC
 - `EXTRA_ANALYSIS`：
@@ -413,7 +413,7 @@ git commit -m "StockAnalysis: 執行日期 {日} - {COMPANY_NAME}"
 ### 執行日期 20
 
 **4979OAT**
-- `COMPANY_NAME`：4979 OAT
+- `COMPANY_NAME`：4979 OAT Agrio
 - `MARKET`：日股
 - `COMPANY_FOLDER`：4979OAT
 - `EXTRA_ANALYSIS`：
