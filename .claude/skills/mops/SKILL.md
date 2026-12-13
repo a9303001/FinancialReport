@@ -176,6 +176,7 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 
 ## 10. 變更紀錄
 
+- 2026-12-14：雲端容器 UTC 使 `mops_Summary_{yyyyMMdd}`、verify 標頭、`learned.json` 日期比台北晚一天（6121／6781 台北 12-14 04:00 執行卻寫 20261213）→ `mops.py` 開頭設 `TZ=Asia/Taipei` + `time.tzset()`（Windows 無 tzset 則沿用本機時區，本機即台北）。
 - 2026-12-11：金控（2881）的 `mtype=A` 清單頁只回子公司選單、0 個財報列 → `list_urls()` 的財報網址加 `check2858=Y`（表單隱藏欄位；6279 實測一般公司結果不變），`references/sources.md` §S1 清單列同步更新，selftest 補案例。
 - 2026-12-10：§4.2 第 3 步補「curl 下載 Apify `output.dataset` 簽名網址」取回 PDF base64 的做法（4417 Q3 實測：get-dataset-items 單頁上限 262 KB，簽名網址 curl 直接得 1.77 MB JSON，`ingest` 1,328,920 bytes 與清單相同）。
 - 2026-11-26 v1.0.0：新建。從 collectStk 搬入 MOPS／TWSE 電子書／法說簡報／台股官網 IR 知識（collectStk `sites_tw.md` §4.2 三列與 §7.3-TW）；經驗庫 `learned.json`：路徑成敗自動排序、公司專屬經驗、英文版時差。

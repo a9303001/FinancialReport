@@ -40,6 +40,11 @@ from pathlib import Path
 
 VERSION = "1.0.0"
 
+# 日期一律用台北時間：雲端容器預設 UTC，台北清晨執行時 date.today() 會差一天（Log 檔名、驗證標頭、經驗日期都錯）
+if hasattr(time, "tzset"):
+    os.environ["TZ"] = "Asia/Taipei"
+    time.tzset()
+
 for _s in (sys.stdout, sys.stderr):  # Windows 主控台 cp950 印不出部分字 → 一律 UTF-8
     try:
         _s.reconfigure(encoding="utf-8", errors="replace")
