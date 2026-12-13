@@ -49,7 +49,13 @@
    - 輪替表 → `Routines_collectStk.md`（唯一真實依據），`Routines_StockAnalysis.md` 必須與它一致
    - 產業共通框架 → `sector-router`；產業細節 → 各 `sector-*`
 10. **表格只用在真正的表格資料**（輪替表、對照表）。規則和步驟一律用條列。
-11. **篇幅只能更短或持平**：重寫後的行數原則上不超過原本。刪掉重複、過時、沒有執行價值的內容；只有在補上缺漏的必要資訊時才能變長，並在報告寫原因。
+11. **篇幅看需要，每檔上限 1000 行**：重寫後可以變長也可以變短，標準是「Opus 讀一次就能正確照做」，不是行數越少越好。
+    - **該刪**：重複（依第 9 條改成引用）、過時、沒有執行價值的內容（例：只喊口號沒有動作的句子、Opus 本來就會的常識）。
+    - **該補**：缺漏的步驟、原因（第 3 條）、範例（第 8 條）、錯誤處理。補了變長沒關係，因為少寫一步比多寫十行更容易讓流程出錯。
+    - **上限**：每個範圍內的 `.md` 重寫後必須 ≤ 1000 行，因為檔案太長時 AI 容易只照前段做、漏掉後面的規則。如果快超過，先刪重複；還是太長，就把細節移到該 Skill 的 `references/*.md`，原章節保留編號並改成「見 `references/<檔名>.md`」（§3 第 1 條）。
+    - **更嚴的上限優先**：§3 第 5 條的限制（`collectStk/SKILL.md` ≤ 450 行、`collectStk/references/*.md` 每檔 ≤ 150 行、`stateAnalysis/SKILL.md` ≤ 25,000 字元）比 1000 行嚴，照那邊的。
+    - **報告**：行數比原本增減超過 20% 的檔案，在報告「各檔修改重點」寫一句原因，例：「+40 行：補 §5 錯誤處理」。
+    - **檢查**：用 §5 步驟 4 的行數指令，預期沒有輸出。
 12. **語言**：繁體中文（台灣用語），依 `AGENTS.md`「四、回應語言規則」。程式碼、指令、路徑、Skill 名稱保留原文。
 
 ### 2.1 Skill 檔專用規則
@@ -183,6 +189,7 @@ python3 .claude/skills/collectStk/scripts/selfcheck.py            # 必須：0 e
 python3 .claude/skills/stateAnalysis/scripts/state_analysis_tools.py selftest   # 必須：0 個 FAIL
 python3 .claude/skills/sector-router/scripts/sector_md.py check   # 必須：結束碼 0
 diff -rq .claude/skills .agents/skills                            # 必須：沒有輸出
+wc -l *.md $(find .claude/skills -name "*.md") | awk '$2 != "total" && $1 > 1000'   # 必須：沒有輸出（§2 第 11 條）
 ```
 
 再重跑步驟 1 的兩個 grep，存成 `$SCRATCH/refs_after.txt`，確認 `refs_after` 裡每個「檔案 §編號」都對得到目標檔真的存在的章節（用 `grep -n "^#.*<編號>" <目標檔>` 確認）。
