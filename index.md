@@ -139,6 +139,8 @@ last_updated:    2026-12-10
 | `*_AnnualReport_<YYYY><Mon>.md`、`*_Quarter_<YYYY><Mon>.md`（例：`2971_AnnualReport_2026Jul.md`） | J-REIT（6 個月一期）的年報與決算短信；`<Mon>` 是決算月 | ★★ |
 | `*_EDINET.md`（日股）、`*_EDGAR.md`（美股） | 與既有同名檔的文件種類不同時另存的官方詳細版；兩份並存，內容不同 | ★★ |
 | `*_輿情新聞.md`（前綴 `YYYYMM`） | 單月輿情／新聞原始檔（已併入 `*_PublicOpinion.md`） | ★ |
+| `yyyyMMddHH.md`、`yyyyMMddHHmm.md`（10／12 碼，可帶 `_n`） | 手機存檔的單篇貼文／文章原文（雪球、note 等），由 `ArrangePublicOpinionMd` 併入 `*_PublicOpinion.md` | ★ |
+| 13 碼純數字 `.md`（例：`2026042200516.md`） | 港交所 HKEX 原始編號檔名的公告或報告（年報、通函等），看內文判斷種類 | ★ |
 | `*_Official_IR.md` | 公司官方 IR 公告整理 | ★ |
 | `*_AI1.md`、`*F04.md`、`*FE4.md`、`*FE6.md` | 台股公開資訊觀測站財報原檔轉換 | ★ |
 | `sector.md` | 產業分類：屬於哪些 `sector-*` 產業 Skill（可多個）與判定依據（由 `sector-router` 寫入） | ★★ 分析前讀，決定載入哪些產業 Skill |
