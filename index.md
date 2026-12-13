@@ -213,6 +213,7 @@ last_updated:    2026-12-10
 | `Log/` | 排程執行紀錄與彙總報告 |
 | `Prompt/` | 維護規則（`prompt.md`：兩張輪替表必須同步）與參考文件 |
 | `Analysis/` | 選股（`gemini_StkScreener.md`）、REIT 殖利率篩選（`Reit_Hk.md`、`Reit_Jp.md`）、持股追蹤（`MyBuy*`）、持股新聞掃描（`LatestNews*`）的 routine 與結果檔（原 `gemini/`） |
+| `Invest/` | 個人帳務試算表（唯讀）：`checkSheet.xlsx` 的 `Arr` 工作表是實際持股清單，由 `Analysis/MyBuy_Analysis.md` 讀取 |
 | `.claude/skills/`、`.agents/skills/` | Skill 定義（兩份內容相同，供不同 agent 載入） |
 
 ---
