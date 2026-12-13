@@ -1,10 +1,10 @@
 # PDF 轉換總結報告
 
-產生時間：2026-12-11 20:04:28
+產生時間：2026-12-13 20:04:33
 
 轉換工具：PDF `pymupdf4llm-mcp` / `convert_pdf_to_markdown`；HTML `Convert2md/scripts/html2md.py`
 
-掃描範圍：`/home/user/FinancialReport/2249湧盛`
+掃描範圍：`/home/user/FinancialReport/6121新普`
 
 
 ## 統計
@@ -37,4 +37,4 @@
 
 | 公司 | .md |
 |------|-----|
-| 2249湧盛 | 2249_Quarter_2026Q3.md |
+| 6121新普 | 6121_Quarter_2026Q3.md |
