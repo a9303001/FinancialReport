@@ -4,12 +4,14 @@
 子指令
   selftest            離線單元測試（不開活頁簿），預期最後一行「selftest：OK」
   check               用 SKILL.md 的規則逐項比對活頁簿；有 DRIFT 表示文件／腳本描述與實際不符，必須依 §11 修正
-  summary             輸出目前持股、已賣出（長／短）、貸款表的整理（Markdown；加 --json 輸出 JSON）
+  summary             輸出目前持股（含每檔交易紀錄摘要）、已賣出（長／短）、貸款表的整理（Markdown；加 --json 輸出 JSON）
 
 共用參數
   --repo PATH         repo 根目錄（預設：本腳本往上 4 層）
   --file PATH         直接指定活頁簿（預設：自動找 Invest/ 下的持股活頁簿，見 find_workbook）
   --year YYYY         「e 後綴＝當年股利已領完」的判定年度（預設：今年）
+  --asof YYYY-MM-DD   計算「近 12 個月實收股利」的基準日（預設：今天）
+  --since YYYY-MM-DD  另列出這天（含）之後的個股表交易（加碼、賣出、配息、配股、減資），供持股追蹤偵測異動
 
 結束碼
   0  沒有 DRIFT（可能有 WARN／INFO）
@@ -33,8 +35,8 @@ from pathlib import Path
 # ---------------------------------------------------------------------------
 # SKILL.md 描述的結構（單一事實來源：改 SKILL.md 就要同步改這裡）
 # ---------------------------------------------------------------------------
-DOC_WORKBOOK_NAME = "check sheet.xlsx"          # 使用者口語稱 CheckSheet.xlsx
-WORKBOOK_GLOBS = ["check sheet.xlsx", "CheckSheet.xlsx", "check_sheet.xlsx", "checksheet.xlsx"]
+DOC_WORKBOOK_NAME = "checkSheet.xlsx"           # 2026-12-13 由「check sheet.xlsx」改名
+WORKBOOK_GLOBS = ["checkSheet.xlsx", "CheckSheet.xlsx", "check sheet.xlsx", "check_sheet.xlsx", "checksheet.xlsx"]
 
 ARR_HEADERS = ["加權日期", "No.", "name", "股數", "買進價", "買進市值", "匯率", "NTD市值", "買進%", "Price", "漲跌(%)", "Note"]
 HOLDING_HEADERS_PREFIX = ["日期", "代號", "名稱", "股數", "買價"]           # A~E 固定
@@ -150,6 +152,60 @@ def months_between(a: dt.date, b: dt.date) -> float:
     return (b - a).days / 30.4375
 
 
+def classify_row(d, f, cash, sdiv, sold, k) -> list[str]:
+    """個股表一列的事件類型（SKILL.md §4.2）；一列可同時有多種（例：減資＝股數減少＋退回現金）。
+    buy 買進｜cash_div 現金股利｜other_income 借券收入｜capital_return 減資退款｜stock_div 配股｜
+    share_adjust 面額變更等股數調整｜sell 賣出｜share_reduction 股數減少（減資）。"""
+    ks = str(k or "").strip()
+    kind = []
+    if d and d > 0 and f and f < 0:
+        kind.append("buy")
+    if cash:
+        kind.append("capital_return" if "減資" in ks else "other_income" if "借券" in ks else "cash_div")
+    if sdiv or (d and d > 0 and not f and ks == "s"):
+        kind.append("stock_div")
+    elif d and d > 0 and not f:
+        kind.append("share_adjust")
+    if (sold and sold < 0) or (d and d < 0 and f and f > 0):
+        kind.append("sell")
+    if d and d < 0 and not (f and f > 0):
+        kind.append("share_reduction")
+    return kind
+
+
+def trade_stats(rows, asof: dt.date, since: dt.date | None = None) -> dict:
+    """個股表交易列 → 交易摘要（SKILL.md §4.4）。rows 為 read_holding()["rows"]。"""
+    dated = [(to_date(r["date"]), r) for r in rows]
+    dated = [(d, r) for d, r in dated if d]
+    has = lambda r, k: k in r["kind"]
+    buys = [(d, r) for d, r in dated if has(r, "buy")]
+    sells = [(d, r) for d, r in dated if has(r, "sell")]
+    events = [(d, r) for d, r in dated if r["kind"]]
+    ttm_from = asof - dt.timedelta(days=365)
+    cash = lambda pred: sum(r["cash_div"] or 0 for d, r in dated if has(r, "cash_div") and pred(d))
+    detail = sum((r["shares"] or 0) + (r["stock_div"] or 0) + (r["sold_shares"] or 0) for r in rows)
+    last = max(events, key=lambda x: x[0]) if events else None
+    return {
+        "first_buy": str(min(buys, key=lambda x: x[0])[0]) if buys else None,
+        "last_buy": str(max(buys, key=lambda x: x[0])[0]) if buys else None,
+        "last_event": {"date": str(last[0]), "kind": last[1]["kind"]} if last else None,
+        "buy_count": len(buys), "buy_shares": sum(r["shares"] or 0 for _, r in buys),
+        "sell_count": len(sells),
+        "sell_shares": -sum((r["sold_shares"] or 0) if r["sold_shares"] else (r["shares"] or 0) for _, r in sells),
+        "stock_div_shares": sum((r["stock_div"] or 0) or (r["shares"] or 0) for _, r in dated if has(r, "stock_div")),
+        "share_adjust": [(str(d), r["shares"], r["k"]) for d, r in dated if has(r, "share_adjust")],
+        "capital_return": [(str(d), r["shares"], r["cash_div"]) for d, r in dated if has(r, "capital_return")],
+        "cash_div_total": cash(lambda d: True),
+        "cash_div_ttm": cash(lambda d: ttm_from < d <= asof),
+        "cash_div_count": sum(1 for _, r in dated if has(r, "cash_div")),
+        "other_income_total": sum(r["cash_div"] or 0 for _, r in dated if has(r, "other_income")),
+        "detail_shares": detail,
+        "since": [{"date": str(d), "row": r["row"], "kind": r["kind"], "shares": r["shares"], "amount": r["amount"],
+                   "cash": r["cash_div"], "stock_div": r["stock_div"], "sold_shares": r["sold_shares"], "k": r["k"]}
+                  for d, r in sorted(dated, key=lambda x: x[0]) if since and d >= since and r["kind"]],
+    }
+
+
 # ---------------------------------------------------------------------------
 # 活頁簿讀取
 # ---------------------------------------------------------------------------
@@ -229,17 +285,7 @@ def read_holding(ws_v, ws_f):
         k = g(r, "日期加權")
         if a is None and all(v is None for v in (d, f, cash, sdiv, sold, proceeds)):
             continue
-        kind = []
-        if d and d > 0 and f and f < 0:
-            kind.append("buy")
-        if cash:
-            kind.append("cash_div")
-        if sdiv or (d and d > 0 and not f and str(k).strip() == "s"):
-            kind.append("stock_div")
-        if (sold and sold < 0) or (d and d < 0 and f and f > 0):
-            kind.append("sell")
-        if d and d < 0 and not (f and f > 0):
-            kind.append("share_reduction")
+        kind = classify_row(d, f, cash, sdiv, sold, k)
         out["rows"].append({"row": r, "date": str(to_date(a) or a), "shares": d, "amount": f,
                             "cash_div": cash, "stock_div": sdiv, "sold_shares": sold,
                             "sell_proceeds": proceeds, "k": k, "kind": kind})
@@ -331,7 +377,8 @@ def read_loan(ws_v):
 # ---------------------------------------------------------------------------
 # check / summary
 # ---------------------------------------------------------------------------
-def analyse(path: Path, year: int, repo: Path):
+def analyse(path: Path, year: int, repo: Path, asof: dt.date | None = None, since: dt.date | None = None):
+    asof = asof or dt.date.today()
     wb_v, wb_f = load(path)
     rep = Report()
     if path.name != DOC_WORKBOOK_NAME:
@@ -357,7 +404,7 @@ def analyse(path: Path, year: int, repo: Path):
             rep.add("DRIFT", f"「{name}」第 1 列表頭 {got} ≠ SKILL.md 記載 {expected}")
 
     data = {"workbook": str(path.relative_to(repo)) if path.is_relative_to(repo) else str(path),
-            "year": year, "sheet_types": sheets}
+            "year": year, "asof": str(asof), "since": str(since) if since else None, "sheet_types": sheets}
 
     # Arr
     arr = []
@@ -379,7 +426,8 @@ def analyse(path: Path, year: int, repo: Path):
         h["base_name"] = base_name(n, comp)
         h["company"] = norm(comp)
         h["div_this_year"] = sum(x["cash_div"] or 0 for x in h["rows"]
-                                 if x["cash_div"] and str(x["date"]).startswith(str(year)))
+                                 if "cash_div" in x["kind"] and str(x["date"]).startswith(str(year)))
+        h["stats"] = trade_stats(h["rows"], asof, since)
         holdings[n] = h
         if not h["summary_row"]:
             rep.add("DRIFT", f"個股表「{n}」A 欄找不到「{SUMMARY_LABEL}」彙總標籤（SKILL.md §4.2）")
@@ -390,8 +438,17 @@ def analyse(path: Path, year: int, repo: Path):
         elif wd and h["first_buy"] and wd < h["first_buy"]:
             rep.add("WARN", f"「{n}」彙總列加權日期 {wd} 早於第一筆買進 {h['first_buy']} → 不可信"
                             f"（成本欄可能被股票股利調整過，見 SKILL.md §9）")
+        sm = h.get("summary", {}).get("shares")
+        if sm is not None and abs(h["stats"]["detail_shares"] - sm) >= 0.5:
+            rep.add("WARN", f"「{n}」交易列股數加總（股數＋配權＋賣股）{h['stats']['detail_shares']:g} ≠ 彙總列 {sm:g}"
+                            f" → 交易紀錄可能漏記或彙總公式範圍沒涵蓋新列")
         for r, k in h["unknown_k"]:
             rep.add("INFO", f"「{n}」第 {r} 列 K 欄代碼「{k}」不在 SKILL.md §4.3 清單")
+        st = h["stats"]
+        if not h["dividend_done"] and st["cash_div_count"] and not st["cash_div_ttm"]:
+            last_div = max(x["date"] for x in h["rows"] if "cash_div" in x["kind"] and to_date(x["date"]))
+            rep.add("INFO", f"「{n}」過去有配息，但近 12 個月（至 {asof}）沒有配息列，最後一次 {str(last_div)[:10]}"
+                            f" → 今年未配息、尚未入帳或漏記，需對照公司公告")
         if h["dividend_done"] and not h["div_this_year"]:
             rep.add("INFO", f"「{n}」有 e 後綴但 {year} 年沒有配息列（可能是不配息標的，如可轉債）")
     data["holdings"] = holdings
@@ -444,7 +501,7 @@ def analyse(path: Path, year: int, repo: Path):
         loans[n] = read_loan(wb_v[n])
     data["loans"] = loans
 
-    # MyBuy.md 對照
+    # 舊 Analysis/MyBuy.md 對照（2026-12-13 起 MyBuy_Analysis 已改讀 Arr，只當舊複本提示）
     mb = repo / "Analysis" / "MyBuy.md"
     if mb.is_file() and arr:
         mine = {}
@@ -457,18 +514,21 @@ def analyse(path: Path, year: int, repo: Path):
                     mine[parts[0]] = None
         for a in arr:
             if a["no"] not in mine:
-                rep.add("WARN", f"Analysis/MyBuy.md 缺 Arr 持股 {a['no']} {a['name']}")
+                rep.add("INFO", f"舊複本 Analysis/MyBuy.md 缺 Arr 持股 {a['no']} {a['name']}")
             elif mine[a["no"]] != a["shares"]:
-                rep.add("WARN", f"Analysis/MyBuy.md {a['no']} 股數 {mine[a['no']]} ≠ Arr {a['shares']}")
+                rep.add("INFO", f"舊複本 Analysis/MyBuy.md {a['no']} 股數 {mine[a['no']]} ≠ Arr {a['shares']}")
         for k in mine:
             if k not in {a["no"] for a in arr}:
-                rep.add("WARN", f"Analysis/MyBuy.md 有 {k}，但 Arr 沒有（已賣出？）")
+                rep.add("INFO", f"舊複本 Analysis/MyBuy.md 有 {k}，但 Arr 沒有（已賣出？）")
 
     # 對應 repo 公司資料夾
     folders = [p.name for p in repo.iterdir() if p.is_dir() and not p.name.startswith(".")]
     for a in arr:
         a["currency"] = currency_of(a["sheet"] or "", a["fx"])
         a["dividend_done"] = holdings.get(a["sheet"] or "", {}).get("dividend_done", False)
+        st = holdings.get(a["sheet"] or "", {}).get("stats")
+        a["trades"] = st
+        a["yield_on_cost_ttm"] = (st["cash_div_ttm"] / abs(a["cost"])) if st and a["cost"] else None
         a["folder"] = next((f for f in folders if a["no"] and f.startswith(a["no"]) and
                             (len(f) == len(a["no"]) or not f[len(a["no"])].isdigit())), None)
     return rep, data
@@ -491,7 +551,35 @@ def print_summary(data):
               f"成本 {fmt(abs(a['cost'] or 0))}，台幣成本 {fmt(a['twd_cost'])}（{fmt((a['weight'] or 0) * 100, 1)}%），"
               f"現價 {fmt(a['price'], 2)}，報酬 {fmt((a['change'] or 0) * 100, 1)}%；工作表「{a['sheet']}」；"
               f"資料夾 {a['folder'] or '無'}{flag}")
+        st = a.get("trades")
+        if not st:
+            print("  - 交易紀錄：找不到對應個股表")
+            continue
+        cur = a["currency"]
+        extra = "".join([f"｜配股 {fmt(st['stock_div_shares'])} 股" if st["stock_div_shares"] else "",
+                         f"｜賣出 {st['sell_count']} 筆共 {fmt(st['sell_shares'])} 股" if st["sell_count"] else "",
+                         "".join(f"｜{d} {k} {fmt(s)} 股" for d, s, k in st["share_adjust"]),
+                         "".join(f"｜{d} 減資 {fmt(s)} 股退 {fmt(c)} {cur}" for d, s, c in st["capital_return"])])
+        last = st["last_event"]
+        print(f"  - 交易紀錄：首次買進 {st['first_buy'] or '—'}｜最近加碼 {st['last_buy'] or '—'}｜買進 {st['buy_count']} 筆"
+              f"{extra}｜最近一筆 {last['date'] + ' ' + '/'.join(last['kind']) if last else '—'}")
+        yoc = a.get("yield_on_cost_ttm")
+        print(f"  - 實收股利（原幣 {cur}）：累積 {fmt(st['cash_div_total'], 2)}（{st['cash_div_count']} 次）｜"
+              f"近 12 個月 {fmt(st['cash_div_ttm'], 2)}（成本殖利率 {fmt(yoc * 100 if yoc is not None else None, 2)}%）"
+              f"{'｜借券收入 ' + fmt(st['other_income_total'], 2) if st['other_income_total'] else ''}")
+        ok = a["shares"] is not None and abs(st["detail_shares"] - a["shares"]) < 0.5
+        print(f"  - 對帳：交易列股數加總 {fmt(st['detail_shares'])} {'＝' if ok else '≠'} Arr {fmt(a['shares'])} {'✅' if ok else '❌'}")
     print(f"- 台幣成本合計：{fmt(tot)}")
+    if data.get("since"):
+        print(f"\n## {data['since']} 之後的個股表交易")
+        hits = [(e, a) for a in data["arr"] if a.get("trades") for e in a["trades"]["since"]]
+        for e, a in sorted(hits, key=lambda x: x[0]["date"]):
+            amt = e["amount"] or e["cash"]
+            print(f"- {e['date']} {a['no']} {a['name']}：{'/'.join(e['kind'])}"
+                  f"{'，股數 ' + fmt(e['shares'] or e['stock_div'] or e['sold_shares']) if (e['shares'] or e['stock_div'] or e['sold_shares']) else ''}"
+                  f"{'，金額 ' + fmt(abs(amt), 2) + ' ' + a['currency'] if amt else ''}（工作表「{a['sheet']}」第 {e['row']} 列）")
+        if not hits:
+            print("- 無")
     for kind, label in (("long", "長（持有 ≥ 1 年才賣）"), ("short", "短（未滿 1 年賣）")):
         s = data["sold"].get(kind)
         if not s:
@@ -538,7 +626,26 @@ def selftest() -> int:
         (currency_of("UHS", 33.0), "USD"),
         (to_date("2025/10/28\t"), dt.date(2025, 10, 28)), (to_date("2012/03/05"), dt.date(2012, 3, 5)),
         (to_date("abc"), None), (num(True), None), (num(3), 3.0),
+        (classify_row(1000, -5000, None, None, None, 1.0), ["buy"]),
+        (classify_row(None, None, 1200, None, None, "m"), ["cash_div"]),
+        (classify_row(None, None, 34, None, None, "借券收入"), ["other_income"]),
+        (classify_row(-9000, None, 89990, None, None, "減資"), ["capital_return", "share_reduction"]),
+        (classify_row(None, None, None, 900, None, "s"), ["stock_div"]),
+        (classify_row(700, None, None, None, None, "s"), ["stock_div"]),
+        (classify_row(9100, None, None, None, None, "面額變更"), ["share_adjust"]),
+        (classify_row(None, None, None, None, -9000, "sell"), ["sell"]),
+        (classify_row(-1000, 30880, None, None, None, 1.0), ["sell"]),
+        (classify_row(None, None, None, None, None, None), []),
     ]
+    rows = [{"row": 2, "date": "2024-01-10", "shares": 1000, "amount": -10000, "cash_div": None, "stock_div": None,
+             "sold_shares": None, "k": 1, "kind": ["buy"]},
+            {"row": 3, "date": "2025-07-01", "shares": None, "amount": None, "cash_div": 500, "stock_div": None,
+             "sold_shares": None, "k": "m", "kind": ["cash_div"]},
+            {"row": 4, "date": "2026-07-01", "shares": None, "amount": None, "cash_div": 600, "stock_div": 50,
+             "sold_shares": None, "k": "m", "kind": ["cash_div", "stock_div"]}]
+    st = trade_stats(rows, dt.date(2026, 12, 13), dt.date(2026, 1, 1))
+    cases += [(st["first_buy"], "2024-01-10"), (st["cash_div_total"], 1100), (st["cash_div_ttm"], 600),
+              (st["detail_shares"], 1050), (st["stock_div_shares"], 50), (len(st["since"]), 1)]
     fails = [(i, got, exp) for i, (got, exp) in enumerate(cases) if got != exp]
     for i, got, exp in fails:
         print(f"FAIL #{i}: got {got!r}, expected {exp!r}")
@@ -553,6 +660,8 @@ def main(argv=None) -> int:
     ap.add_argument("--file", type=Path, default=None)
     ap.add_argument("--year", type=int, default=dt.date.today().year)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--asof", type=dt.date.fromisoformat, default=None)
+    ap.add_argument("--since", type=dt.date.fromisoformat, default=None)
     a = ap.parse_args(argv)
     if a.cmd == "selftest":
         return selftest()
@@ -566,7 +675,7 @@ def main(argv=None) -> int:
     except ImportError:
         print("缺 openpyxl：pip install openpyxl")
         return 2
-    rep, data = analyse(Path(path).resolve(), a.year, repo)
+    rep, data = analyse(Path(path).resolve(), a.year, repo, a.asof, a.since)
     if a.cmd == "summary":
         if a.json:
             print(json.dumps(data, ensure_ascii=False, indent=1, default=str))
