@@ -210,6 +210,7 @@ last_updated:    2026-12-10
 | `HkReitScreenerResult/` | 港股 REIT 殖利率 Top10 篩選結果（由 `Analysis/Reit_Hk.md` 產出） |
 | `JpReitScreenerResult/` | 日股 REIT 殖利率篩選結果（由 `Analysis/Reit_Jp.md` 產出） |
 | `<cc>_state/`（如 `jp_state/`、`hk_state/`） | 國家層級房地產 × REIT 情報：`AnalysisResult.md`（深度分析，由 `stateAnalysis` Skill 產出，有就先讀）、月度輿情新聞、已轉 Markdown 的新聞／報告；單篇資料只收、只留最近 1 個月發布的（由 `collectState` Skill 收集） |
+| `Invest/` | 個人持股活頁簿 `check sheet.xlsx`（`Arr` 目前持股、每檔買賣紀錄、`長`／`短` 已實現、含「貸」的貸款投資表、表名加 `e`＝當年股利已領完）與 `CalcRate.xlsb` 報酬試算；結構見 `InvestFolder` Skill，唯讀不改 |
 | `Log/` | 排程執行紀錄與彙總報告 |
 | `Prompt/` | 維護規則（`prompt.md`：兩張輪替表必須同步）與參考文件 |
 | `Analysis/` | 選股（`gemini_StkScreener.md`）、REIT 殖利率篩選（`Reit_Hk.md`、`Reit_Jp.md`）、持股追蹤（`MyBuy*`）、持股新聞掃描（`LatestNews*`）的 routine 與結果檔（原 `gemini/`） |
@@ -407,6 +408,7 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | `.claude/skills/stateAnalysis/scripts/state_analysis_tools.py` | stateAnalysis 輔助腳本：`skeleton`、`series`、`budget`、`check`、`selftest` |
 | `.claude/skills/sector-router/SKILL.md` | 產業分流：分析任何個股時判定產業（可多個）、載入 `sector-*` Skill、套用共通框架、寫回 `sector.md`（腳本 `scripts/sector_md.py`：`check`、`list`、`missing`） |
 | `.claude/skills/sector-*/SKILL.md` | 18 個產業 Skill（醫療、消費服務、商業服務、銀行、保險、軟體、硬體、半導體、媒體、電信、消費品、原物料、工業、汽車、能源、公用事業、REIT、不動產）：護城河、KPI、財報科目、附註必讀、紅旗、評價 |
+| `.claude/skills/InvestFolder/SKILL.md` | `Invest/` 持股活頁簿結構說明（工作表分類、欄位、正負號、e 後綴、已知資料瑕疵；腳本 `scripts/invest_folder.py`：`selftest`、`check`、`summary`） |
 | `.claude/skills/rg/SKILL.md` | ripgrep 執行檔選用規範 |
 | `Routines_*.md` | 排程任務：每日輪替收集（`collectStk`）、每日深度分析（`StockAnalysis`）、根目錄 ↔ `History/` 歸檔同步（`Move2History`）、日港國家層級 REIT 情報（`jp_state`／`hk_state`）、文件重寫（`RewriteDocs`） |
 | `hourAnalysis.md` | 臨時指定的個股分析任務清單 |
