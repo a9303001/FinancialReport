@@ -40,7 +40,7 @@ LEGACY_RE = re.compile(r'^(\d{4})_輿情彙整(_part\d+)?\.md$')
 
 BODY_MARK = '<!-- body:start -->'
 SOURCE_RE = re.compile(r'<!-- source-file: (.+?) \|')
-MAX_BYTES = 20 * 1024 * 1024          # 超過就該切 part（SKILL.md §8）
+MAX_BYTES = 20 * 1024 * 1024          # 超過就該切 part（SKILL.md §5.1）
 
 KEEP_ANNUAL_MIN = 2                    # 保底：最新 2 期年報（AGENTS.md 二、§4.1）
 KEEP_INTERIM_MIN = 1                   # 保底：最新 1 期季報／半年報
@@ -61,7 +61,7 @@ BLACK_REGEX = [
     r'^S\d{3}[A-Z0-9]{4}\.md$',             # 日本 EDINET
     r'^[a-z]{2,6}-\d{8}\.md$',              # SEC XBRL 原檔名
     r'^ltn\d+\.md$',                        # 港交所公告
-    r'^\d{8,}\.md$',                        # 純數字公告編號
+    r'^\d{13,}\.md$',                       # HKEX FILE_LINK 原始編號（8 碼刊發日 + 5 碼序號）
     r'^\d{8}(?![_\-\d])',                   # 8 碼日期 + 中文標題的港股/台股公告
     r'^\d{2}-[0-9A-Za-z]{2,6}-.*\.md$',     # 選股排名產出
     r'(F04|FE4|FI4|FE6)(_|\.)',             # 台股年報代碼
@@ -83,6 +83,7 @@ WHITE_REGEX = [
     r'^\d{4}-\d{2}-\d{2}.*\.md$',                    # W4 單篇抓取存檔
     r'^_SubAgentC_feed_\d{8}_Round\d+\.md$',         # W5
     r'(?i)輿情|新聞|討論|sentiment|news|feed',        # W3
+    r'^20\d{2}(0[1-9]|1[0-2])[0-3]\d([01]\d|2[0-3])(\d{2})?(_\d+)?\.md$',  # W7 yyyyMMddHH[mm][_n] 手動存檔的貼文
 ]
 SOURCE_NAMES = [  # W6，可持續擴充
     'PTT', 'Dcard', 'Mobile01', 'CMoney', '股市爆料', '財報狗', 'StatementDog',
@@ -97,9 +98,11 @@ SOURCE_NAMES = [  # W6，可持續擴充
 # ---- §3.3 灰色地帶內容判定 ----
 CONTENT_EXCLUDE = ['合併財務報告', '會計師核閱', '會計師查核', '資產負債表', '綜合損益表',
                    '現金流量表', 'Form 10-K', 'Form 10-Q', 'ITEM 1. BUSINESS',
-                   '有価証券報告書', '四半期報告書', '股東常會', '董事會決議']
+                   '有価証券報告書', '四半期報告書', '股東常會', '董事會決議',
+                   '资产负债表', '董事会决议']
 CONTENT_INCLUDE = ['輿情', '討論', '留言', '網友', '看多', '看空', '情緒', '鄉民', '貼文',
-                   'Reddit', 'PTT', '雪球', 'Seeking Alpha', '來源網站', '抓取方式', '新聞']
+                   'Reddit', 'PTT', '雪球', 'Seeking Alpha', '來源網站', '抓取方式', '新聞',
+                   '讨论', '网友', '评论', '回复@', '掲示板', '投稿']
 
 # ---- §4 保存期限：財報種類判定 ----
 NOT_REPORT_RE = re.compile(  # 簡報、分析、輿情、系統檔不在保存期限範圍
@@ -312,7 +315,7 @@ def month_key(name: str) -> str:
 def source_title(name: str) -> str:
     """章節標題：檔名去掉日期前綴與副檔名。"""
     stem = re.sub(r'\.md$', '', name)
-    stripped = re.sub(r'^(\d{4}-\d{2}-\d{2}|\d{6}|\d{4})[_\-]', '', stem)
+    stripped = re.sub(r'^(\d{4}-\d{2}-\d{2}|\d{6}|\d{4})(?:[_\-]|$)', '', stem)
     return stripped or stem
 
 
@@ -345,8 +348,20 @@ def anchor(title: str) -> str:
     return f'#{slug}'
 
 
+def toc_lines(titles: list[str]) -> str:
+    """目錄；同名標題依 GitHub 規則在錨點加 -1、-2，避免連到第一個同名章節。"""
+    seen: dict[str, int] = {}
+    out = []
+    for t in titles:
+        a = anchor(t)
+        n = seen.get(a, 0)
+        seen[a] = n + 1
+        out.append(f'- [{t}]({a}{f"-{n}" if n else ""})')
+    return '\n'.join(out) or '- （無章節）'
+
+
 def build_header(company: str, year: int, titles: list[str], added: int, total: int) -> str:
-    toc = '\n'.join(f'- [{t}]({anchor(t)})' for t in titles) or '- （無章節）'
+    toc = toc_lines(titles)
     return (
         f'# [{company}] {year} 年 輿情彙整\n\n'
         f'> 本檔由 **ArrangePublicOpinionMd Skill** 自動彙整，內容為本資料夾 {year} 年度所有'
@@ -367,7 +382,7 @@ def split_body(merged: Path) -> str:
 
 
 def atomic_write(target: Path, content: str) -> None:
-    """§5.5 先寫 .tmp，確認可讀後才取代正式檔。"""
+    """§5.4 先寫 .tmp，確認可讀後才取代正式檔。"""
     tmp = target.with_suffix(target.suffix + '.tmp')
     tmp.write_text(content, encoding='utf-8', newline='\n')
     if tmp.stat().st_size == 0 or not read_text(tmp).strip():
@@ -575,6 +590,8 @@ def process_company(company_dir: Path, ctx: Ctx, rep: Report) -> None:
                 kind = report_kind(path)
                 if kind:
                     reports.append((path, kind))
+                elif SEC_RAW_RE.match(path.name):          # SEC 原檔名但檔頭沒有表單種類
+                    rep.unknown.append((company, path.name, '種類不明（檔頭無 FORM 字樣）'))
                 continue
         except OSError as exc:
             rep.errors.append((company, path.name, f'讀取失敗：{exc}'))
@@ -646,7 +663,7 @@ def merge_year(company_dir: Path, year: int, sources: list[Path], ctx: Ctx, rep:
         rep.detail.append((company, year, merged.name, len(added), 0, 'C1/C4 未通過'))
         return
     if size > MAX_BYTES:
-        rep.notes.append(f'{company}/{merged.name} 已超過 20 MB，請依 §8 切成 _part{{n}}')
+        rep.notes.append(f'{company}/{merged.name} 已超過 20 MB，請依 SKILL.md §5.1 切成 _part{{n}}')
 
     deleted = 0
     for src in sources:
@@ -773,10 +790,16 @@ def selftest() -> int:
         got_kind = report_kind(Path(name))
         fails += got_kind is not None
         print(f'{"PASS" if got_kind is None else "FAIL"}  {name} → {got_kind}（預期 非財報）')
-    for name in ('202607_Xueqiu.md', '2026_reddit.md', '202612_輿情新聞.md'):
+    for name in ('202607_Xueqiu.md', '2026_reddit.md', '202612_輿情新聞.md',
+                 '202610231417.md', '2026121310.md', '2026120312_1.md'):
         ok = not is_black(name) and bool(is_white(name))
         fails += not ok
         print(f'{"PASS" if ok else "FAIL"}  {name} → 輿情白名單')
+    for name in ('2026042200516.md', '20260627.md', 'ltn20131205481.md', '202601_2881_AI1.md',
+                 '20260324以春泉產業信託的基金單位.md', '2026_PublicOpinion.md', 'AnalysisResult.md'):
+        ok = bool(is_black(name))
+        fails += not ok
+        print(f'{"PASS" if ok else "FAIL"}  {name} → 黑名單（非輿情）')
     print(f'selftest：{"OK" if not fails else f"{fails} 項失敗"}')
     return 1 if fails else 0
 
