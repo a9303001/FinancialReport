@@ -4,18 +4,18 @@
   "blocked_ip": {
    "list.direct": {
     "ok": 0,
-    "fail": 9,
-    "streak_fail": 9,
-    "last_fail": "2026-12-12",
+    "fail": 10,
+    "streak_fail": 10,
+    "last_fail": "2026-12-13",
     "note": "雲端容器（Google Cloud 美國 IP）：doc.twse、mops、mopsov、isin.twse 一律回 947 bytes 安全性封鎖頁；改 header／cookie 無效",
     "last_msg": "947 bytes 安全性封鎖頁（依來源 IP）"
    },
    "list.firecrawl_stealth": {
-    "ok": 10,
+    "ok": 11,
     "fail": 0,
     "streak_fail": 0,
-    "last_ok": "2026-12-12",
-    "note": "proxy stealth + maxAge 0 + formats html；回 UTF-8 HTML；金控財報頁需 check2858=Y（2881 2026-12-11）；偶發首次 proxyUsed basic 拿到 947 bytes 封鎖頁，重試 1 次即可"
+    "last_ok": "2026-12-13",
+    "note": "proxy stealth + maxAge 0 + formats html；回 UTF-8 HTML；結果不會自動存檔時需自行把 html 寫成檔再 plan --html（6121 2026-12-14）；金控財報頁需 check2858=Y（2881 2026-12-11）；偶發首次 proxyUsed basic 拿到 947 bytes 封鎖頁，重試 1 次即可"
    },
    "list.apify_webfetch_mcp": {
     "ok": 1,
@@ -25,10 +25,10 @@
     "note": "formats text：Big5 中文變亂碼，但檔名／大小／日期是 ASCII 可解析（年報以 F04/FE4/FE6 代碼推定）"
    },
    "link.firecrawl_stealth": {
-    "ok": 7,
+    "ok": 9,
     "fail": 0,
     "streak_fail": 0,
-    "last_ok": "2026-12-11",
+    "last_ok": "2026-12-13",
     "note": "step=9 頁含 doc.twse.com.tw/pdf/{檔名}_{yyyyMMdd_HHmmss}.pdf"
    },
    "link.apify_webfetch_mcp": {
@@ -47,11 +47,11 @@
     "note": "拿到 step=9 連結後 curl 時好時壞（1521 成功；8433 傳 360KB 斷線後即回封鎖頁；6279 947 bytes）"
    },
    "pdf.apify_raw_mcp": {
-    "ok": 6,
+    "ok": 8,
     "fail": 2,
     "streak_fail": 0,
-    "last_ok": "2026-12-11",
-    "note": "Apify web-fetch raw；取回可用 get-dataset-items（自動存檔）或 curl output.dataset 簽名網址+&fields=raw,fetch.contentLengthBytes&limit=1（4417 Q3 1.33MB 51 秒 SUCCEEDED）",
+    "last_ok": "2026-12-13",
+    "note": "Apify web-fetch raw；取回用 curl output.dataset 簽名網址+&fields=raw,fetch.contentLengthBytes&limit=1 最穩（4417 Q3 1.33MB 51 秒；6121 Q3 1.56MB 16 秒 SUCCEEDED、JSON 2.08MB、ingest 位元組相符）",
     "last_fail": "2026-12-07"
    },
    "pdf.apify_markdown_mcp": {
@@ -63,7 +63,21 @@
     "note": "formats markdown 直接得全文（省 Convert2md）；actor 抓檔上限約 120 秒，成敗與檔案大小不完全相關（2330 5.3MB、8433 1.6MB×2 失敗；6279 1.59MB 成功）"
    }
   },
-  "open_ip": {}
+  "open_ip": {
+   "list.direct": {
+    "ok": 1,
+    "fail": 0,
+    "streak_fail": 0,
+    "last_ok": "2026-12-13"
+   },
+   "pdf.direct": {
+    "ok": 0,
+    "fail": 1,
+    "streak_fail": 1,
+    "last_fail": "2026-12-13",
+    "last_msg": "BLOCKED：step=9 被封鎖"
+   }
+  }
  },
  "companies": {
   "6279": {
@@ -89,8 +103,10 @@
    "market": "上櫃",
    "ir": "https://simplo.com.tw/download.php?lang=tw&tb=2",
    "notes": [
+    "2026-12-13 2026Q3 AI1 於 11-13 08:30 上傳（法定期限前 1 天）；英文版 AIA 約晚 2 個月（Q2：08-13→10-14）",
     "2026-11-01 官網下載鈕 go_download('{base64}') 解碼後 POST include/download.php（參數 dl）取得 PDF 網址"
-   ]
+   ],
+   "en_lag_days": 39
   },
   "2249": {
    "name": "湧盛",
@@ -107,8 +123,10 @@
    "market": "上市",
    "ir": "https://advancedenergysolution.com.tw/download.php?lang=tw&tb=3&cid=-1",
    "notes": [
+    "2026-12-13 2026Q3 AI1 中文合併財報 2026-11-16 上傳 TWSE（董事會 11-05 通過、會計師核閱 11-12）；季報無英文版同步上傳，年報 F04/FE4 同日上傳",
     "2026-11-01 KY 公司：年報為英文版 FE6；官網上架晚 TWSE 數月且為 JS go_download，不能直接 curl"
-   ]
+   ],
+   "en_lag_days": 0
   },
   "8433": {
    "name": "弘帆",
@@ -143,5 +161,5 @@
    ]
   }
  },
- "updated": "2026-12-12"
+ "updated": "2026-12-13"
 }

@@ -84,6 +84,7 @@ FinancialReport/
 ├── Log/                           # 排程執行紀錄與彙總
 ├── Prompt/                        # 維護規則（prompt.md：兩張輪替表必須同步）與參考文件
 ├── Analysis/                      # 選股、REIT 殖利率篩選（Reit_Hk.md、Reit_Jp.md）、持股追蹤與新聞掃描的 routine 與結果檔（原 gemini/）
+├── Invest/                        # 個人持股活頁簿 checkSheet.xlsx（Arr、個股表＝各持股交易紀錄、長／短、…貸）與 CalcRate.xlsb；結構見 InvestFolder Skill，唯讀
 │
 ├── Routines_collectStk.md         # 每日輪替表（唯一真實依據）＋收集排程
 ├── Routines_StockAnalysis.md      # 每日深度分析排程
@@ -174,6 +175,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `stateAnalysis` | `jp /stateAnalysis`、`hk /stateAnalysis`：讀 `<cc>_state/` 與上一版分析＋deep research，以房地產景氣為主（景氣溫度計、景氣四階段、五盞燈、房價 40 個月／租金 60 個月規則、利率與資金、政策情境），只對 REIT 整體市場給燈號與進場時點（不分析個別 REIT，個股用 `StockAnalysis`），整份重寫 `<cc>_state/AnalysisResult.md`（越重要越上面、零表格、≤ 800 行） |
 | `sector-router` | 產業分流：分析任何個股時載入；讀 `sector.md` 當線索、依最新財報重新判定產業（可多個），載入對應 `sector-*` 並套用共通框架（護城河、10 分鐘快篩、財報警訊、評價原則），再寫回 `sector.md`（`scripts/sector_md.py` 的 `check`／`list`／`missing`） |
 | `sector-*`（18 個） | `healthcare`、`consumer-services`、`business-services`、`banks`、`insurance`、`software`、`hardware`、`semiconductors`、`media`、`telecom`、`consumer-goods`、`materials`、`industrials`、`autos`、`energy`、`utilities`、`reits`、`real-estate`；每個含產業本質、護城河、必看 KPI、財報科目、附註必讀、紅旗、評價方法 |
+| `InvestFolder` | 說明 `Invest/` 持股活頁簿 `checkSheet.xlsx` 的結構：`Arr` 目前持股、每檔持股的買賣紀錄表（`summary` 輸出交易摘要、實收股利、成本殖利率）、`長`（持有 ≥ 1 年才賣）／`短`（未滿 1 年賣）已實現紀錄、名稱含「貸」的貸款投資表、表名加 `e`＝當年股利已領完；`scripts/invest_folder.py` 的 `check` 發現文件與活頁簿不符時自動修正 Skill（只讀，不改活頁簿） |
 | `rg` | ripgrep 執行檔選用規範（PATH／內建 Grep → `D:\Prog_install\ripgrep\rg.exe` → 其他搜尋方式） |
 
 ### 排程（Routines）

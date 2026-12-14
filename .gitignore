@@ -12,7 +12,7 @@ $RECYCLE.BIN/
 
 # Windows shortcuts
 *.lnk
-
+~$*.xlsx
 *.pyc
 scratch_convert/
 # Playwright MCP run artifacts (snapshots, console logs)
