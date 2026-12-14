@@ -1,20 +1,20 @@
 # PDF 轉換總結報告
 
-產生時間：2026-12-13 20:04:33
+產生時間：2026-12-14 20:05:26
 
 轉換工具：PDF `pymupdf4llm-mcp` / `convert_pdf_to_markdown`；HTML `Convert2md/scripts/html2md.py`
 
-掃描範圍：`/home/user/FinancialReport/6121新普`
+掃描範圍：`/home/user/FinancialReport/87001匯賢Reit`
 
 
 ## 統計
 
 | 指標 | 數量 |
 |------|------|
-| 總掃描檔（PDF） | 1 |
+| 總掃描檔（PDF） | 2 |
 | 跳過（已轉換） | 0 |
-| 本次嘗試轉換 | 1 |
-| 成功 | 1 |
+| 本次嘗試轉換 | 2 |
+| 成功 | 2 |
 | 失敗：0 KB 或未產生 | 0 |
 | 失敗：CID 亂碼（已刪除） | 0 |
 
@@ -37,4 +37,5 @@
 
 | 公司 | .md |
 |------|-----|
-| 6121新普 | 6121_Quarter_2026Q3.md |
+| 87001匯賢Reit | 87001_AnnualReport_2025.md |
+| 87001匯賢Reit | 87001_AnnualReport_2024.md |
