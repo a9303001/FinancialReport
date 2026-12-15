@@ -104,7 +104,11 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - 指數日次：日經頁是 JS → 用 Exa 搜「東証REIT指数 {日期} 終値」取 `stock-marketdata.com/reit.html`，並交叉核對 [2026-11]。
 - 市場事件（增資、合併、TOB）：株探開示列表 `kabutan.jp/stock/news?code={代碼}&nmode=3`，真實發布日看連結路徑 `/disclosures/pdf/{yyyymmdd}/` [2026-11]。
 
-**E 輿情**：5ch（`mao.5ch.io/test/read.cgi/stockb/` 的「J-REIT総合」串，cp932，以討論串 ID＝Unix 秒過濾窗口；`find.5ch.io` 已搜不到此串 → 直接沿用上一串網址，看最後幾樓找新串連結）、X（Yahoo 株つぶやき J-REIT／1343 頁 404 → `firecrawl_search site:x.com` 找帖，再 scrape 或 Alexandria `x-com posts/lookup` 取全文）、Yahoo JP 掲示板、note（firecrawl 偶遇障害頁，`maxAge:0` 重抓）、Reddit（r/JapanFinance 經 arctic-shift API）、PTT／Dcard／Mobile01。みんかぶ J-REIT 掲示板 404（不提供）；PTT 日本 REIT 文停在 2024 [2026-12]。
+**E 輿情**：5ch、X、Yahoo JP 掲示板、note、Reddit、PTT／Dcard／Mobile01。
+- 5ch：`mao.5ch.io/test/read.cgi/stockb/` 的「J-REIT総合」串，cp932，以討論串 ID＝Unix 秒過濾窗口；`find.5ch.io` 已搜不到此串 → 直接沿用上一串網址，看最後幾樓找新串連結。
+- X：Yahoo 株つぶやき J-REIT／1343 頁 404 → 用 `firecrawl_search site:x.com` 找帖，再 scrape 或 Alexandria `x-com posts/lookup` 取全文。
+- note：firecrawl 偶遇障害頁，加 `maxAge:0` 重抓；Reddit：r/JapanFinance 經 arctic-shift API。
+- 不可用：みんかぶ J-REIT 掲示板 404（不提供）；PTT 日本 REIT 文停在 2024 [2026-12]。
 
 ### 4.2 香港（hk）— 另跑 §5
 
@@ -121,7 +125,9 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 
 **C 新聞**：香港經濟日報、信報、明報、AAStocks、新浪港股、Reuters／Bloomberg、智通財經、KPMG 稅務快訊。AAStocks 冷門 REIT 列表常停在數月前 → 改用 Exa [2026-11]。
 
-**D REIT 市場**：只收市場層級（口徑見 `stateAnalysis/references/hk.md`「REIT 市場口徑」）：全名單收盤、殖利率、市值；新上市、除牌、合併、大型增資等影響整體市場的 HKEXnews 公告（`hkexnews` skill：`hkexnews.py search --code {代號} --from {WINDOW_START} --type all --json`，PDF 用 `hkexnews.py fetch --url {search 回傳的 url} --dest {路徑} --code {代號}`）。網址一律用 `search` 回傳的 `url`，因為中文版編號＝英文 +1 且多 `_c`，自己組會 404（見 hkexnews §4.1）。上市 REIT 11 檔 [2026-11-20 核對]：00823 領展、02778 冠君、00778 置富、00435 陽光、00808 泓富、00405 越秀、01881 富豪、87001 匯賢（RMB）、01426 春泉、01503 招商局商業、02191 順豐（2026-10-29 公布出售全部物業後清盤除牌，完成後刪除）。每次執行都核對新上市／除牌並改寫本列，因為 `stateAnalysis/references/hk.md` 的市場範圍以本列為準。
+**D REIT 市場**：只收市場層級（口徑見 `stateAnalysis/references/hk.md`「REIT 市場口徑」）：全名單收盤、殖利率、市值，以及新上市、除牌、合併、大型增資等影響整體市場的 HKEXnews 公告。
+- 上市 REIT 11 檔 [2026-11-20 核對]：00823 領展、02778 冠君、00778 置富、00435 陽光、00808 泓富、00405 越秀、01881 富豪、87001 匯賢（RMB）、01426 春泉、01503 招商局商業、02191 順豐（2026-10-29 公布出售全部物業後清盤除牌，完成後刪除）。每次執行都核對新上市／除牌並改寫這一行，因為 `stateAnalysis/references/hk.md` 的市場範圍以這一行為準。
+- 公告：用 `hkexnews` skill 搜尋 `hkexnews.py search --code {代號} --from {WINDOW_START} --type all --json`，PDF 用 `hkexnews.py fetch --url {search 回傳的 url} --dest {路徑} --code {代號}`。網址一律用 `search` 回傳的 `url`，因為中文版編號＝英文 +1 且多 `_c`，自己組會 404（見 hkexnews §4.1）。
 - 名單＋收盤＋殖利率＋市值：curl `hkex.com.hk/market-data/securities-prices/real-estate-investment-trusts`，grep `return "evL…"` 取 token → `www1.hkex.com.hk/hkexwidget/data/getreitfilter?lang=eng&token={token}&sort=5&order=0&all=1&qid=1&callback=cb`（Referer `hkex.com.hk`）[2026-11]
 - `Log/hkexnews_error.md` 出現 `URL_FIXED` 就代表呼叫端自己組了網址（2026-12-09 中文編號漏 `_c`，11 檔全部 404）→ 改用 `search` 回傳的 `url` [2026-12]
 - 恒生 REIT 指數沒有免授權來源，以 HKEX 殖利率表代替 [2026-11]
