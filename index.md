@@ -210,7 +210,7 @@ last_updated:    2026-12-10
 | `HkReitScreenerResult/` | 港股 REIT 殖利率 Top10 篩選結果（由 `Analysis/Reit_Hk.md` 產出） |
 | `JpReitScreenerResult/` | 日股 REIT 殖利率篩選結果（由 `Analysis/Reit_Jp.md` 產出） |
 | `<cc>_state/`（如 `jp_state/`、`hk_state/`） | 國家層級房地產 × REIT 情報：`AnalysisResult.md`（深度分析，由 `stateAnalysis` Skill 產出，有就先讀）、月度輿情新聞、已轉 Markdown 的新聞／報告；單篇資料只收、只留最近 1 個月發布的（由 `collectState` Skill 收集） |
-| `Invest/` | 個人持股活頁簿 `checkSheet.xlsx`（`Arr` 目前持股、每檔持股一張個股表＝該檔的買賣與配息紀錄、`長`／`短` 已實現、含「貸」的貸款投資表、表名加 `e`＝當年股利已領完）與 `CalcRate.xlsb` 報酬試算；`Analysis/MyBuy_Analysis.md` 由此讀持股與交易紀錄；結構見 `InvestFolder` Skill，唯讀不改 |
+| `Invest/` | 個人持股活頁簿 `checkSheet.xlsx`（`Arr` 目前持股、每檔持股一張個股表＝該檔的買賣與配息紀錄、`長`／`短` 已實現、含「貸」的貸款投資表、表名加 `e`＝當年股利已領完）；報酬試算 `CalcRate.xlsb` 2026-12-14 起不在 repo；`Analysis/MyBuy_Analysis.md` 由此讀持股與交易紀錄；結構見 `InvestFolder` Skill，唯讀不改 |
 | `Log/` | 排程執行紀錄與彙總報告 |
 | `Prompt/` | 維護規則（`prompt.md`：兩張輪替表必須同步）與參考文件 |
 | `Analysis/` | 選股（`gemini_StkScreener.md`）、REIT 殖利率篩選（`Reit_Hk.md`、`Reit_Jp.md`）、持股追蹤（`MyBuy*`）、持股新聞掃描（`LatestNews*`）的 routine 與結果檔（原 `gemini/`） |

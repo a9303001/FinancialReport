@@ -49,6 +49,8 @@ Invest/
 └── CalcRate.xlsb      # 個股長期報酬試算（§8.2），與持股帳本無連動
 ```
 
+- 2026-12-15 實測：repo 內只有 `checkSheet.xlsx`；`CalcRate.xlsb` 在 2026-12-14 的同步 commit 中被刪除，可能只留在使用者本機。找不到時就回覆「repo 內沒有 CalcRate.xlsb」，不要自行重建。
+
 - 檔名是 **`checkSheet.xlsx`**（2026-12-13 由 `check sheet.xlsx` 改名；Linux 區分大小寫，`c` 小寫、`S` 大寫）。腳本會依序找 `checkSheet.xlsx`、`CheckSheet.xlsx`、`check sheet.xlsx`、`check_sheet.xlsx`、`checksheet.xlsx`，以及去掉空白／底線／連字號後不分大小寫等於 `checksheet.xlsx` 的檔；找到的檔名不是 `checkSheet.xlsx` 時 `check` 報 DRIFT。
 - `Invest/` 由使用者手機或電腦同步（commit 訊息如 `Last Sync: … (Mobile)`）；AI 不 commit 這兩個檔的變更。
 
@@ -108,7 +110,7 @@ Invest/
 
 ### 3.3 與 repo 其他檔的關係
 
-- `Analysis/MyBuy.md` 是 Arr B～E 欄的舊手動複本（Tab 分隔：No.、name、股數、買進價）。2026-12-13 起 `Analysis/MyBuy_Analysis.md` 改讀 Arr＋個股表，不再讀它；`check` 若還看到這個檔，會比對兩者並報 INFO（以 Arr 為準），本 Skill 不修改它。
+- `Analysis/MyBuy.md` 是 Arr B～E 欄的舊手動複本（Tab 分隔：No.、name、股數、買進價）。2026-12-13 起 `Analysis/MyBuy_Analysis.md` 改讀 Arr＋個股表，不再讀它；2026-12-15 實測這個檔已不在 repo。如果它又出現，`check` 會比對兩者並報 INFO（以 Arr 為準），本 Skill 不修改它。
 - 持股對應的公司資料夾：用代號比對 repo 根目錄資料夾前綴，例 `2832` → `2832台產/`、`02318` → `02318中國平安/`、`UHS` → `UHS/`。2026-12-13 沒有資料夾的有 `TM`（用 `7203Toyota/`）、`2887H` 台新庚特二、`54573` 宣德三。
 
 ## 4. 個股買賣紀錄表
@@ -285,22 +287,18 @@ Invest/
    - 新規則要在 `selftest()` 補一個案例。
    - 「實測」數字（工作表清單、銀行、匯率、資料瑕疵列號）更新成當次實測值並寫上日期。
 3. **驗證**：重跑 `selftest`（OK）與 `check`（DRIFT 0）。
-4. **同步**：把 `.claude/skills/InvestFolder/` 整個複製到 `.agents/skills/InvestFolder/`，兩份內容必須相同：
+4. **同步**：`.claude/skills/InvestFolder/` 是唯一編輯來源，改完用 repo 共用的同步指令鏡像到 `.agents/skills/`（Gemini 讀這份），兩份內容必須相同：
    ```bash
-   rm -rf .agents/skills/InvestFolder && cp -r .claude/skills/InvestFolder .agents/skills/ \
-     && rm -rf .agents/skills/InvestFolder/scripts/__pycache__
+   python3 .claude/skills/collectStk/scripts/selfcheck.py --fix   # 預期 0 error
    diff -r -x __pycache__ .claude/skills/InvestFolder .agents/skills/InvestFolder && echo SAME
    ```
-   ```powershell
-   Remove-Item -Recurse -Force .agents\skills\InvestFolder -ErrorAction SilentlyContinue
-   Copy-Item -Recurse .claude\skills\InvestFolder .agents\skills\InvestFolder
-   ```
+   - Windows 把 `python3` 換成 `python`。`selfcheck.py` 不能用時，才手動整個資料夾複製（`rm -rf .agents/skills/InvestFolder && cp -r .claude/skills/InvestFolder .agents/skills/`，再刪 `scripts/__pycache__`）。
 5. **紀錄**：在 §12 加一行變更紀錄（日期＋改了什麼＋原因），commit 訊息用 `InvestFolder: …`。
 6. **回報**：在回覆中說明修了什麼。
 
 ## 12. 變更紀錄
 
+- 2026-12-15（RewriteDocs）：§1 註明 `CalcRate.xlsb` 已不在 repo；§3.3 註明 `Analysis/MyBuy.md` 已不在 repo；§11 同步改用 repo 共用的 `selfcheck.py --fix`（與其他 Skill 一致）。
 - 2026-12-13：活頁簿已改名為 `checkSheet.xlsx`（`check` 報 DRIFT）→ 更新檔名與搜尋順序。使用者說明個股表＝持股清單的交易紀錄 → 新增 §4.4、`classify_row()`（新增 `share_adjust`、`capital_return`、`other_income`，減資退款與借券收入不再算股利）、`trade_stats()`、`summary` 交易摘要與 `--asof`／`--since`、交易列股數對帳 WARN、近 12 個月無配息 INFO；`MyBuy.md` 比對降為 INFO（routine 已改讀 Arr）。
-
 - 2026-12-13：§11 同步指令原用 `rsync`，雲端 container 沒有這個指令 → 改用 `cp -r`（另附 PowerShell 版）。
 - 2026-12-13：建立。依實際活頁簿修正使用者口述：檔名是 `check sheet.xlsx`（不是 `CheckSheet.xlsx`）；新增舊版 9 欄個股表（`詠勝昌`）、`面額變更` 代碼、`長`／`短` 持有期例外、貸款表含 6 家銀行、隱藏表 `GVI`／`GVI_Arrange` 與 `CalcRate.xlsb` 說明。
