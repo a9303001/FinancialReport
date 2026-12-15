@@ -9,14 +9,14 @@ description: 用金融廳 EDINET API v2 下載日股（含 J-REIT 投資法人�
 - **輸入**：證券代碼（4 碼，如 `7203`），也可用 EDINET コード或公司名。
 - **產出**：公司資料夾內的 `.md`（命名見 §5）、執行報告 `Log/edinet_Summary_{YYYYMMDD}.md`、錯誤報告 `Log/edinet_error.md`（§4）。
 - **流程**：證券代碼 → EDINET コード → 只掃法定申報窗口的每日提出書類清單 → 選最新 2 份年報 + 1 份半期報（J-REIT：3 份有報）→ 既有檔略過 → 下載 → `Convert2md` → `verify` → 回報 → §9。
-- **腳本**：`.claude/skills/edinet/scripts/edinet.py`（只用 Python 標準函式庫，Windows／macOS／Linux／雲端都能跑）。`.agents/skills/edinet/` 是給 Gemini、Codex 的鏡像，內容必須與 `.claude` 版完全相同（`selftest` 會檢查）。下文 `E` = `python .claude/skills/edinet/scripts/edinet.py`（macOS／Linux 用 `python3`）。
+- **腳本**：`.claude/skills/edinet/scripts/edinet.py`（只用 Python 標準函式庫，Windows／macOS／Linux／雲端都能跑）。`.agents/skills/edinet/` 是給 Gemini、Codex 的鏡像，內容必須與 `.claude` 版完全相同（`selftest` 會檢查）。下文 `E` = `python .claude/skills/edinet/scripts/edinet.py`（macOS／Linux 用 `python3`；Gemini、Codex 用 `.agents/...`）。
 
 ## 1. 執行流程（依序執行）
 
 1. **自檢**：`E selftest --offline`（約 1 秒）。如果有 FAIL，就先依 §9 修好再繼續。
 2. **檢查 key**：`E checkkey`。如果結束碼是 2（key 錯誤，腳本已寫 `Log/edinet_error.md`），就把修法（§3、§4）告訴使用者，本次改走 collectStk §7.3 日股的其他來源（株探、官網 IR、IR Bank `irbank.net/{代碼}/ir`、Ullet、富途 `{代碼}-JP/announcement`），繼續往下做。
 3. **列清單**：`E list --code {代碼}`，核對公司、期別、預定檔名。如果對到多家，就改用 4 碼代碼或 EDINET コード。
-4. **下載**：`E download --code {代碼}`。已涵蓋的期別自動略過（§5.2）；找不到公司資料夾會自動建 `{代碼}{社名}`。
+4. **下載**：`E download --code {代碼}`。已涵蓋的期別自動略過（§5.2）；找不到公司資料夾會自動建 `{代碼}{社名}`；以代碼開頭的資料夾不只一個時，加 `--out "<資料夾>"` 指定。份數不足（新上市、變更決算期、延期提出）就加 `--full-scan` 重跑。
 5. **轉檔**：如果步驟 4 印出 `CONVERT2MD_SCOPE=...`，就執行 `Convert2md` skill，`<SCOPE>` 填該公司資料夾的絕對路徑；否則（沒有新檔）跳過步驟 5、6。Convert2md 成功後會刪掉來源 PDF、只留 `.md`，所以下次 `download` 看到 `.md` 就略過該期別。
 6. **驗證**：`E verify --code {代碼}`。如果有 ❌：CID 亂碼 → 改抓英文版（`--format english`）或 IR Bank；公司名對不上 → 刪掉重抓。
 7. **回報**：讀執行報告，寫明期別、docID、提出日、略過／下載／缺口與推測原因（未提出、延期、新上市等）。
@@ -145,7 +145,7 @@ API 文件：EDINET API 仕様書 v2 `https://disclosure2dl.edinet-fsa.go.jp/gui
 1. 找出根因，直接改 `scripts/edinet.py` 和／或 `SKILL.md`（必要時含 `.env.example`）；問題出在 `Convert2md` 時，改 `.claude/skills/Convert2md/`，步驟 4 一併同步到 `.agents/skills/Convert2md/`。
 2. 在 `selftest` 補一個案例，鎖住新發現的行為。
 3. 跑 `E selftest`（線上）→ 預期全部 PASS。
-4. 把 `.claude/skills/edinet/` 整個複製到 `.agents/skills/edinet/`（`.env` 除外；也可用 collectStk 的 `selfcheck.py` 修正模式，見 collectStk §10），再跑一次 `E selftest --offline` 確認鏡像一致。
+4. 同步鏡像：執行 collectStk 的 `selfcheck.py` 修正模式（指令見 collectStk §10.2 第 1 步；會把 `.claude/skills/edinet/` 整個複製到 `.agents/skills/edinet/`，`.env` 除外），再跑一次 `E selftest --offline` 確認鏡像一致。`.claude/skills/edinet/` 是唯一編輯來源。
 5. 在 §10 變更紀錄加一行：日期、問題、修法。
 6. 重跑剛才失敗的步驟確認修好；commit 訊息以 `fix(edinet):`（純經驗更新用 `docs(edinet):`）開頭並 push（被 collectStk 呼叫時由 collectStk 統一 push）。
 7. 如果修不好（例：EDINET 端故障、需要使用者的 key），就停止修改，回報使用者，並在 `Log/edinet_error.md` 留紀錄。
