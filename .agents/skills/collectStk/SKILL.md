@@ -343,9 +343,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 ## 9. Phase 4 — 轉 Markdown 並驗證
 
 1. **有新檔才做**：下載腳本（`edinet.py`／`hkexnews.py`／`edgar.py download`、`mops.py download`／`ingest`）印出 `CONVERT2MD_SCOPE=`，或 `inventory.py` 列出「尚未轉 Markdown 的 PDF」；`edgar.py` 另印 `CONVERT2MD_HTML=1` 時，`scan_pending.py` 加 `--html`。都沒有就略過，並在報告註明。
-2. 呼叫 `Convert2md` Skill，並給 `<SCOPE>` = `<資料夾>`，因為不給會掃整個 repo，連 `History/`、`Prompt/` 等不相干資料夾的 PDF 也轉掉並刪除。
-   - `save_path` 填完整 `.md` 檔案路徑（如 `<資料夾>/{TICKER}_Quarter_2026Q3.md`）；只填資料夾會回 `[Errno 21] Is a directory` [2026-11]。
-   - 150 頁以上常回「timed out after 60s」→ 照 `Convert2md` 錯誤處理表，等 `.md` 大小不再變動，不重送。
+2. 呼叫 `Convert2md` Skill，並給 `<SCOPE>` = `<資料夾>`，因為不給會掃整個 repo，連 `History/`、`Prompt/` 等不相干資料夾的 PDF 也轉掉並刪除。`save_path` 填完整 `.md` 檔案路徑（如 `<資料夾>/{TICKER}_Quarter_2026Q3.md`）、150 頁以上逾時不重送，細節見 `.claude/skills/Convert2md/SKILL.md` 步驟 3b 與錯誤處理表 [2026-11]。
 3. 對每個新 `.md` 跑驗證（同時清掉指向暫存 `pdf_images/` 的圖片連結、補來源標頭）：
    ```bash
    python <SK>/scripts/check_md.py --names "{公司名},{英文名},{TICKER}" --source "{原始網址或 EDINET docID}" "<資料夾>/{檔名}.md"

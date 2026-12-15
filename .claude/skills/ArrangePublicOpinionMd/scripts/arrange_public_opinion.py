@@ -33,7 +33,7 @@ from pathlib import Path
 # 非公司資料夾（與 Routines_Move2History.md 的 EXCLUDE_DIRS、sector_md.py 一致；改一處要三處一起改）
 SKIP_DIRS = {'.git', '.github', '.claude', '.agents', 'Log', 'Prompt',
              'StkScreenerResult', 'HkReitScreenerResult', 'JpReitScreenerResult',
-             'discard', 'History', 'Analysis'}
+             'discard', 'History', 'Analysis', 'Invest'}
 
 MERGED_RE = re.compile(r'^(\d{4})_PublicOpinion(_part\d+)?\.md$')
 LEGACY_RE = re.compile(r'^(\d{4})_輿情彙整(_part\d+)?\.md$')
