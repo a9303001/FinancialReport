@@ -1,20 +1,20 @@
 # PDF 轉換總結報告
 
-產生時間：2026-12-14 20:05:26
+產生時間：2026-12-15 20:09:40
 
 轉換工具：PDF `pymupdf4llm-mcp` / `convert_pdf_to_markdown`；HTML `Convert2md/scripts/html2md.py`
 
-掃描範圍：`/home/user/FinancialReport/87001匯賢Reit`
+掃描範圍：`/home/user/FinancialReport/3451東誠REIT`
 
 
 ## 統計
 
 | 指標 | 數量 |
 |------|------|
-| 總掃描檔（PDF） | 2 |
+| 總掃描檔（PDF） | 3 |
 | 跳過（已轉換） | 0 |
-| 本次嘗試轉換 | 2 |
-| 成功 | 2 |
+| 本次嘗試轉換 | 3 |
+| 成功 | 3 |
 | 失敗：0 KB 或未產生 | 0 |
 | 失敗：CID 亂碼（已刪除） | 0 |
 
@@ -37,5 +37,6 @@
 
 | 公司 | .md |
 |------|-----|
-| 87001匯賢Reit | 87001_AnnualReport_2025.md |
-| 87001匯賢Reit | 87001_AnnualReport_2024.md |
+| 3451東誠REIT | 3451_AnnualReport_2025Apr.md |
+| 3451東誠REIT | 3451_AnnualReport_2026Apr_EDINET.md |
+| 3451東誠REIT | 3451_AnnualReport_2025Oct_EDINET.md |
