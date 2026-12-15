@@ -73,7 +73,7 @@ python <SKILL>/scripts/html2md.py --tasks <SCRATCH>/convert_tasks.json
 | `image_path` | `<SCRATCH>/pdf_images`（固定值） |
 
 - `save_path` 必填，因為不填時工具會把整份 Markdown 回傳到對話裡，塞爆 context。
-- 每次呼叫後確認輸出的 `.md` 檔名 = PDF 檔名換成 `.md`；不一致就改名成清單 `md` 欄位的名字。工具回傳錯誤 → 記下錯誤，繼續下一個。
+- 每次呼叫後確認輸出的 `.md` 檔名 = PDF 檔名換成 `.md`；不一致就改名成清單 `md` 欄位的名字。工具回傳錯誤時依不可違反規則 6 處理。
 
 ## 步驟 4 — 品質檢查、刪檔、報告
 
@@ -95,7 +95,7 @@ python <SKILL>/scripts/verify_and_report.py <SCRATCH>/convert_tasks.json
 
 ## 步驟 5 — 回報
 
-把 `verify_and_report.py` 印出的報告貼給使用者，說明掃描幾個 PDF（／HTML）、成功幾個、失敗幾個。
+把 `verify_and_report.py` 印出的報告貼給使用者，說明掃描幾個 PDF（／HTML）、成功幾個、失敗幾個。如果是被其他 Skill（如 `collectStk`）呼叫，就把同樣內容回報給呼叫方，由它寫進自己的報告。
 
 ## 錯誤處理
 
