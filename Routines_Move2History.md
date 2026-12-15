@@ -23,7 +23,7 @@
 - `ROTATION_FILE`：`Routines_collectStk.md`（輪替表，唯一真實依據 / Single Source of Truth）
 - `HISTORY_DIR`：`History`
 - `EXCLUDE_DIRS`（非公司資料夾，兩個方向都不搬）：
-  - `History`、`Analysis`、`Log`、`Prompt`、`StkScreenerResult`、`HkReitScreenerResult`、`JpReitScreenerResult`、`discard`
+  - `History`、`Analysis`、`Invest`（個人持股活頁簿，見 `InvestFolder` Skill）、`Log`、`Prompt`、`StkScreenerResult`、`HkReitScreenerResult`、`JpReitScreenerResult`、`discard`
   - 任何以 `ScreenerResult` 結尾的資料夾（選股結果）
   - 任何以 `_state` 結尾的資料夾（`collectState` Skill 的國家層級資料，如 `jp_state`、`hk_state`）
   - 任何以 `.` 開頭的隱藏資料夾（`.git`、`.claude`、`.agents`、`.github` …）

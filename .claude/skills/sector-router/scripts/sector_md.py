@@ -23,7 +23,7 @@ FILENAME = "sector.md"
 
 # 與 ArrangePublicOpinionMd、Routines_Move2History 的排除清單一致
 EXCLUDE_DIRS = {".git", ".github", ".claude", ".agents", "Log", "Prompt", "StkScreenerResult",
-                "HkReitScreenerResult", "JpReitScreenerResult", "discard", "History", "Analysis"}
+                "HkReitScreenerResult", "JpReitScreenerResult", "discard", "History", "Analysis", "Invest"}
 SPECIAL_CODES = {"financial-holding", "reit", "property-developer", "holding-company",
                  "captive-finance", "conglomerate", "no-exact-fit"}
 BODY_FIELDS = ["主產業", "副產業", "特殊結構", "未載入業務", "判定依據", "資料來源", "與上次差異"]
