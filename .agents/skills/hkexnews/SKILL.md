@@ -9,13 +9,13 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 - **輸入**：5 碼股份代號（如 `02318`；4 碼會自動補 0），也可用英文名或中文名。
 - **產出**：公司資料夾內的 `.md`（命名見 §5）、執行報告 `Log/hkexnews_Summary_{YYYYMMDD}.md`、錯誤報告 `Log/hkexnews_error.md`（§4）。
 - **流程**：股份代號 → `stockId`（港交所完整股票清單）→ 2 次群組搜尋拿到 6 類文件 → 推算決算月、期末、FY → 選 2 份年報 + 1 份中期報告 + 1 份比報告更新的業績公告 → 既有檔略過 → 下載英文版 PDF（既有中文版 → 補抓英文版）→ `Convert2md` → `verify --prune-zh`（驗證並刪被取代的中文檔）→ 回報 → §9。
-- **腳本**：`.claude/skills/hkexnews/scripts/hkexnews.py`（只用 Python 標準函式庫，Windows／macOS／Linux／雲端都能跑；不需要 API key）。`.agents/skills/hkexnews/` 是給 Gemini、Codex 的鏡像，內容必須與 `.claude` 版完全相同（`selftest` 會檢查；`learn` 會自動同步）。下文 `H` = `python .claude/skills/hkexnews/scripts/hkexnews.py`（macOS／Linux 用 `python3`）。
+- **腳本**：`.claude/skills/hkexnews/scripts/hkexnews.py`（只用 Python 標準函式庫，Windows／macOS／Linux／雲端都能跑；不需要 API key）。`.agents/skills/hkexnews/` 是給 Gemini、Codex 的鏡像，內容必須與 `.claude` 版完全相同（`selftest` 會檢查；`learn` 會自動同步）。下文 `H` = `python .claude/skills/hkexnews/scripts/hkexnews.py`（macOS／Linux 用 `python3`；Gemini、Codex 用 `.agents/...`）。
 
 ## 1. 執行流程（依序執行）
 
 1. **讀經驗庫、自檢**：先讀 §8 經驗庫，再跑 `H selftest --offline`（約 1 秒）。如果有 FAIL，就先依 §9 修好再繼續。
 2. **列清單**：`H list --code {5碼代號}`，核對公司、決算月、期別、語言與最後的「download 預定動作」（略過／下載／補抓英文版）；印出的 `LEARN?` 先記下來（§9）。
-3. **下載**：`H download --code {5碼代號}`。已有英文（或雙語）版的期別自動略過；只有中文版 → 補抓英文版（§5.4）；找不到公司資料夾會自動建 `{代號}{中文名}`；網路錯誤見 §4。
+3. **下載**：`H download --code {5碼代號}`。已有英文（或雙語）版的期別自動略過；只有中文版 → 補抓英文版（§5.4）；找不到公司資料夾會自動建 `{代號}{中文名}`；以代號開頭的資料夾不只一個時，加 `--out "<資料夾>"` 指定；網路錯誤見 §4。
 4. **轉檔**：如果步驟 3 印出 `CONVERT2MD_SCOPE=...`，就執行 `Convert2md` skill，`<SCOPE>` 填該公司資料夾的絕對路徑；否則（沒有新檔）跳過步驟 4、5。Convert2md 成功後會刪掉來源 PDF、只留 `.md`，所以下次 `download` 看到英文 `.md` 就略過該期別。年報常 150～300 頁：如果 `convert_pdf_to_markdown` 回「timed out after 60s」，伺服器仍在背景寫檔，所以不要重送，等 `.md` 大小連續 30 秒不變（見 Convert2md「錯誤處理」表）。
 5. **驗證**：`H verify --code {5碼代號} --prune-zh`。如果有 ❌：CID 亂碼 → 刪 PDF，加 `--lang zh` 重抓；「應是英文卻是中文」→ 查 FILE_LINK；公司名對不上 → 刪掉後重查 `list`。`--prune-zh` 只刪「英文版已驗證通過」那一期的中文檔。
 6. **回報**：讀執行報告，寫明期別、語言、文件編號、刊發日、略過／下載／補抓英文版／刪除的中文檔、缺口與推測原因（未刊發、新上市等）。
@@ -184,9 +184,9 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 1. 找出根因，直接改 `scripts/hkexnews.py` 和／或 `SKILL.md`；問題出在 `Convert2md` 時，改 `.claude/skills/Convert2md/`，步驟 4 一併同步到 `.agents/skills/Convert2md/`。
 2. 在 `selftest` 補一個案例，鎖住新發現的行為。
 3. 跑 `H selftest`（線上）→ 預期全部 PASS。
-4. 把 `.claude/skills/hkexnews/` 整個複製到 `.agents/skills/hkexnews/`（也可用 collectStk 的 `selfcheck.py` 修正模式，見 collectStk §10），再跑一次 `H selftest --offline` 確認鏡像一致。`learn` 寫的經驗會自動兩邊同步；手動改檔後要自己同步。
+4. 同步鏡像：執行 collectStk 的 `selfcheck.py` 修正模式（指令見 collectStk §10.2 第 1 步；會把 `.claude/skills/hkexnews/` 整個複製到 `.agents/skills/hkexnews/`），再跑一次 `H selftest --offline` 確認鏡像一致。`.claude/skills/hkexnews/` 是唯一編輯來源；`learn` 寫的經驗會自動兩邊同步，手動改檔後要自己同步。
 5. 在 §10 變更紀錄加一行：日期、問題、修法（改腳本行為時順便升 `VERSION`，因為 selftest 會檢查 §10 有寫本版）。
-6. 重跑剛才失敗的步驟確認修好；commit 訊息以 `fix(hkexnews):`（經驗回寫用 `docs(hkexnews):`）開頭並 push（被 collectStk 呼叫時由 collectStk 統一 push）。
+6. 重跑剛才失敗的步驟確認修好；commit 訊息以 `fix(hkexnews):`（純經驗更新用 `docs(hkexnews):`）開頭並 push（被 collectStk 呼叫時由 collectStk 統一 push）。
 7. 如果修不好（例：HKEXnews 故障、代理擋 host），就停止修改，回報使用者，並在 `Log/hkexnews_error.md` 留紀錄。
 
 ## 10. 變更紀錄

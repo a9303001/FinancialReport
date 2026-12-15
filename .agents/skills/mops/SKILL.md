@@ -54,10 +54,10 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 
 參數：
 - `plan`：`--code`（代號或簡稱）、`--html F…`（MCP 清單檔，可多個；接受 HTML、Firecrawl／Apify 回傳 JSON、文字）、`--route`（搭配 `--html`，預設 `list.firecrawl_stealth`）、`--annual N`（預設 2）、`--quarter M`（預設 1）、`--lang zh|en`（預設 zh；英文版當備援）、`--out DIR`、`--env blocked_ip|open_ip`（強制環境）、`--name`（OpenAPI 查不到時的簡稱）。
-- `download`：`--code`、`--force`（已有也重抓）、`--try-direct`（被判定封鎖時仍試直連一次）、`--no-create`（資料夾不存在時報錯；預設自動建 `{代號}{簡稱}`）。
-- `ingest`：`--file`（清單原始檔名，會核對位元組數）或 `--target`（自訂檔名，如官網 IR 下載的 `6279_Quarter_2026Q3`）、`--from`（來源檔）、`--route`（預設依內容推定：Apify raw → `pdf.apify_raw_mcp`、markdown → `pdf.apify_markdown_mcp`、`--target` → `pdf.company_ir`）、`--link`（PDF 原始網址，同時記一筆 `--link-route` 成功，預設 `link.firecrawl_stealth`）、`--force`。
+- `download`：`--code`（預設上次 plan 的公司）、`--force`（已有也重抓）、`--try-direct`（被判定封鎖時仍試直連一次）、`--no-create`（資料夾不存在時報錯；預設自動建 `{代號}{簡稱}`）。
+- `ingest`：`--code`（預設上次 plan 的公司）、`--file`（清單原始檔名，會核對位元組數）或 `--target`（自訂檔名，如官網 IR 下載的 `6279_Quarter_2026Q3`）、`--from`（來源檔）、`--route`（預設依內容推定：Apify raw → `pdf.apify_raw_mcp`、markdown → `pdf.apify_markdown_mcp`、`--target` → `pdf.company_ir`）、`--link`（PDF 原始網址，同時記一筆 `--link-route` 成功，預設 `link.firecrawl_stealth`）、`--force`。
 - `learn`：`--route <階段.做法> [--ok|--fail] [--note "…"] [--env]`（`--env` 預設 `blocked_ip`；只給 `--note` = 只更新做法說明、不計數。`plan --html`、`ingest`、`download` 已自動計數，成功時不要再用 `--ok` 重複計）；`--code {代號} --note "…" [--ir URL]`（名稱、市場自動從 OpenAPI 補上）。
-- `verify`、`lessons`：`--code`（預設上次 plan 的公司）。
+- `verify`：`--code`（預設上次 plan 的公司）。`lessons`：`--code` 只顯示這家公司的經驗（不填 = 列出全部公司；路徑統計一律全部列出）。
 
 結束碼：`0` 成功、`1` 一般錯誤（寫 `Log/mops_error.md`）、`3` 腳本 bug（`SCRIPT_BUG`）、`4` 需要 AI 走 MCP（看最後一行 `NEED_MCP=list|pdf`）。
 
@@ -108,7 +108,13 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 
 1. **連結**：`firecrawl_scrape` 腳本印出的 step=9 網址（stealth、html）→ 取 `https://doc.twse.com.tw/pdf/…_{yyyyMMdd_HHmmss}.pdf`。連結有時效，拿到就馬上做第 2 步。
 2. **PDF**：Apify `call-actor`：`actor: "apify/web-fetch"`、`input: {"url": "<連結>", "formats": ["raw"]}`、`waitSecs: 45`、`callOptions: {"timeout": 300}`；未完成就 `get-actor-run`（`waitSecs: 45`）等到 `SUCCEEDED`（1.6 MB 約 80～95 秒）。actor 抓檔上限 120 秒、input 沒有逾時參數：`FAILED`「Timed out after 120s」→ `M learn --route pdf.apify_raw_mcp --fail --note "…"`，用同一個連結再跑一次（算第 2 次；1264 Q3 第 2 次 79 秒成功）。
-3. **取回**：`get-dataset-items`（`datasetId`、`fields: "raw,fetch.contentLengthBytes"`、`limit: 1`）。結果是 base64、通常超過上限而被自動存成檔案（訊息會給路徑）→ 直接用路徑，不要讀進對話。如果你的環境不會自動存檔、會把整段 base64 塞進對話：先試 `curl` 下載 `call-actor`／`get-actor-run` 回傳的 `output.dataset` 簽名網址並加 `&fields=raw,fetch.contentLengthBytes&limit=1`（`curl -sS -m 60 -o <SCRATCH>/apify_{代號}.json "<簽名網址>&fields=raw,fetch.contentLengthBytes&limit=1"`；4417 Q3 1.77 MB JSON 直接落地、`ingest` 位元組相符 [2026-12]），不行再改走 `pdf.apify_markdown_mcp` 或 `pdf.company_ir`。
+3. **取回**：`get-dataset-items`（`datasetId`、`fields: "raw,fetch.contentLengthBytes"`、`limit: 1`）。
+   - 結果是 base64，通常超過上限而被自動存成檔案（訊息會給路徑）→ 直接用那個路徑，不要讀進對話，因為整段 base64 會塞爆對話。
+   - 如果你的環境不會自動存檔：先用 `curl` 下載 `call-actor`／`get-actor-run` 回傳的 `output.dataset` 簽名網址（4417 Q3 1.77 MB JSON 直接落地、`ingest` 位元組相符 [2026-12]）：
+     ```bash
+     curl -sS -m 60 -o <SCRATCH>/apify_{代號}.json "<簽名網址>&fields=raw,fetch.contentLengthBytes&limit=1"
+     ```
+   - 還是不行 → 改走 `pdf.apify_markdown_mcp` 或 `pdf.company_ir`。
 4. **落地**：`M ingest --code {代號} --file {清單原始檔名} --from <第 3 步檔案路徑> --link <第 1 步連結>`。腳本會解 base64、核對位元組數＝清單大小、存成正確檔名、記錄路徑成功。全部落地後回到 §1 步驟 8（Convert2md）。
 
 ### 4.3 失敗處理（固定上限，避免卡死）
@@ -169,7 +175,7 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 1. 找出根因，直接改 `scripts/mops.py` 和／或 `SKILL.md`、`references/sources.md`；問題出在 `Convert2md` 時，改 `.claude/skills/Convert2md/`，步驟 4 一併同步到 `.agents/skills/Convert2md/`。
 2. 在 `selftest` 補一個案例，鎖住新發現的行為（新檔名代碼、新舊檔名格式）。
 3. 跑 `M selftest`（線上）→ 預期全部 PASS。
-4. 把 `.claude/skills/mops/` 整個複製到 `.agents/skills/mops/`（`.env` 除外；也可用 collectStk 的 `python .claude/skills/collectStk/scripts/selfcheck.py --fix`，見 collectStk §10），再跑一次 `M selftest --offline` 確認鏡像一致。`.claude/skills/mops/` 是唯一編輯來源；`learned.json` 由腳本兩邊同時寫。
+4. 同步鏡像：執行 collectStk 的 `selfcheck.py` 修正模式（`python .claude/skills/collectStk/scripts/selfcheck.py --fix`，見 collectStk §10.2 第 1 步；會把 `.claude/skills/mops/` 整個複製到 `.agents/skills/mops/`，`.env` 除外），再跑一次 `M selftest --offline` 確認鏡像一致。`.claude/skills/mops/` 是唯一編輯來源；`learned.json` 由腳本兩邊同時寫。
 5. 在 §10 變更紀錄加一行：日期、問題、修法。
 6. 重跑剛才失敗的步驟確認修好；commit 訊息以 `fix(mops):`（純經驗更新用 `docs(mops):`）開頭並 push（被 collectStk 呼叫時由 collectStk 統一 push）。
 7. 如果修不好（例：TWSE 端故障、需要使用者的 token），就停止修改，回報使用者，並在 `Log/mops_error.md` 留紀錄。
