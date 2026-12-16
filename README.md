@@ -176,7 +176,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `sector-router` | 產業分流：分析任何個股時載入；讀 `sector.md` 當線索、依最新財報重新判定產業（可多個），載入對應 `sector-*` 並套用共通框架（護城河、10 分鐘快篩、財報警訊、評價原則），再寫回 `sector.md`（`scripts/sector_md.py` 的 `check`／`list`／`missing`） |
 | `sector-*`（18 個） | `healthcare`、`consumer-services`、`business-services`、`banks`、`insurance`、`software`、`hardware`、`semiconductors`、`media`、`telecom`、`consumer-goods`、`materials`、`industrials`、`autos`、`energy`、`utilities`、`reits`、`real-estate`；每個含產業本質、護城河、必看 KPI、財報科目、附註必讀、紅旗、評價方法 |
 | `InvestFolder` | 說明 `Invest/` 持股活頁簿 `checkSheet.xlsx` 的結構：`Arr` 目前持股、每檔持股的買賣紀錄表（`summary` 輸出交易摘要、實收股利、成本殖利率）、`長`（持有 ≥ 1 年才賣）／`短`（未滿 1 年賣）已實現紀錄、名稱含「貸」的貸款投資表、表名加 `e`＝當年股利已領完；`scripts/invest_folder.py` 的 `check` 發現文件與活頁簿不符時自動修正 Skill（只讀，不改活頁簿） |
-| `rg` | ripgrep 執行檔選用規範（PATH／內建 Grep → `D:\Prog_install\ripgrep\rg.exe` → 其他搜尋方式） |
+| `rg` | ripgrep 執行檔選用規範：內建優先（Grep 工具／`grep_search` → PATH 中的 `rg`），都找不到才用 `D:\Prog_install\ripgrep\rg.exe`，再不行改 `git grep` 等；附自動選執行檔指令、Grep↔rg 參數對照與搜尋注意事項（必給路徑、隱藏資料夾、PDF） |
 
 ### 排程（Routines）
 
