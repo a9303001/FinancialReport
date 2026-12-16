@@ -143,7 +143,7 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 ## 7. 寫回經驗（每次執行完都要做，讓下次直接用、不重踩坑）
 
 ### 7.1 自動記錄（腳本已做，不用手動）
-- `plan`／`download`／`ingest` 自動記錄各路徑成敗到 `learned.json` 的 `routes.{環境}`；`plan` 自動更新公司的 `en_lag_days`。
+- `plan`／`download`／`ingest` 自動記錄各路徑成敗到 `learned.json` 的 `routes.{環境}`；`plan` 自動更新公司的 `en_lag_days`（中英文全部期別）與 `en_lag_days_fin`（只算財報，季報「英文版尚未上傳」提醒只用這個）。
 
 ### 7.2 AI 手動記錄（腳本看不到的事）
 1. **MCP 失敗**：每次 MCP 路徑失敗都要 `M learn --route {路徑} --fail --note "{錯誤原文／HTTP 狀態／秒數}"`（成功會由 `plan --html`、`ingest` 自動計數；想補充做法說明用 `M learn --route {路徑} --note "…"`，不加 `--ok`）。
@@ -182,6 +182,7 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 
 ## 10. 變更紀錄
 
+- 2026-12-17：季報「英文版尚未上傳（通常晚約 N 天）」用的是年報＋財報混算的 `en_lag_days`，1521 年報 F04/FE4 同日上傳 → 誤報 0 天；實際財報英文版晚 65 天（2025Q4 AI1 03-16、AIA 05-20）→ `en_lag_days()` 加 `kind` 參數，`plan` 另記 `en_lag_days_fin`，提醒只用財報時差；selftest 補「英文版時差分財報／年報」。驗證：1521 plan 重跑顯示 65 天。
 - 2026-12-14：雲端容器 UTC 使 `mops_Summary_{yyyyMMdd}`、verify 標頭、`learned.json` 日期比台北晚一天（6121／6781 台北 12-14 04:00 執行卻寫 20261213）→ `mops.py` 開頭設 `TZ=Asia/Taipei` + `time.tzset()`（Windows 無 tzset 則沿用本機時區，本機即台北）。
 - 2026-12-11：金控（2881）的 `mtype=A` 清單頁只回子公司選單、0 個財報列 → `list_urls()` 的財報網址加 `check2858=Y`（表單隱藏欄位；6279 實測一般公司結果不變），`references/sources.md` §S1 清單列同步更新，selftest 補案例。
 - 2026-12-10：§4.2 第 3 步補「curl 下載 Apify `output.dataset` 簽名網址」取回 PDF base64 的做法（4417 Q3 實測：get-dataset-items 單頁上限 262 KB，簽名網址 curl 直接得 1.77 MB JSON，`ingest` 1,328,920 bytes 與清單相同）。

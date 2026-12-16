@@ -14,7 +14,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 # 檔頭最早出現的關鍵字決定種類（與 edinet.py 同一套規則；決算短信封面有「半期報告書提出予定日」，不可只搜有無）
@@ -65,6 +65,7 @@ RULES = [  # (regex on file stem, category, period-group builder)
     (r"^AnalysisResult$", "分析結果"),
 ]
 DATE_RE = re.compile(r"(20\d{2})[-/](\d{1,2})[-/](\d{1,2})")
+COLLECT_MARK_RE = re.compile(r"抓取時間|最後更新|資料範圍|整理日期|查詢時間")
 
 
 def content_kind(p: Path) -> str:
@@ -89,19 +90,22 @@ def content_kind(p: Path) -> str:
 def latest_date(p: Path) -> str | None:
     """輿情檔內出現過、且不晚於今天的最新日期（判斷上次收集到哪一天，§8.1）。
     內文常提到未來日期（貸款到期、交割日），所以超過今天的一律排除。"""
-    today = date.today().isoformat()
+    today = datetime.now(timezone(timedelta(hours=8))).date().isoformat()  # 台北日期；雲端容器 UTC 會差一天
     try:
         text = p.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return None
-    ds = []
-    for y, m, d in DATE_RE.findall(text):
-        try:
+    def dates(s: str) -> list[str]:
+        out = []
+        for y, m, d in DATE_RE.findall(s):
             if 1 <= int(m) <= 12 and 1 <= int(d) <= 31:
-                ds.append(f"{y}-{int(m):02d}-{int(d):02d}")
-        except ValueError:
-            pass
-    ds = [d for d in ds if d <= today]
+                out.append(f"{y}-{int(m):02d}-{int(d):02d}")
+        return [x for x in out if x <= today]
+
+    # 先看收集標記行（§8.4 範本的抓取時間／最後更新／資料範圍、彙整檔的整理日期）：
+    # 內文提到的已過期限日（如「重整方案期延到 2026-12-11」）會被誤當成收集日（1521 2026-12）。
+    marked = [d for line in text.splitlines() if COLLECT_MARK_RE.search(line) for d in dates(line)]
+    ds = marked or dates(text)
     return max(ds) if ds else None
 
 
