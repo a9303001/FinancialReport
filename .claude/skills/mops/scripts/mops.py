@@ -350,12 +350,14 @@ def select(rows: list[dict], annual_n: int, quarter_n: int, lang: str) -> list[d
     return pick
 
 
-def en_lag_days(rows: list[dict]) -> list[int]:
-    """同期別中文版與英文版上傳日相差幾天（給「英文版何時會出」的判斷用）。"""
+def en_lag_days(rows: list[dict], kind: str | None = None) -> list[int]:
+    """同期別中文版與英文版上傳日相差幾天（給「英文版何時會出」的判斷用）。
+    kind="fin" 只算財報、"annual" 只算股東會年報：年報中英文常同日上傳（1521 F04/FE4 同日），
+    財報英文版卻晚約 2 個月（1521 2025Q4 AI1 03-16、AIA 05-20），混算會誤報季報英文版時差（2026-12）。"""
     out = []
     zh = {(r["kind"], r["fy"], r.get("q"), r.get("scope")): r for r in rows if r.get("lang") == "zh"}
     for r in rows:
-        if r.get("lang") == "en":
+        if r.get("lang") == "en" and (kind is None or r["kind"] == kind):
             z = zh.get((r["kind"], r["fy"], r.get("q"), r.get("scope")))
             if z and z["uploaded"] and r["uploaded"]:
                 out.append((date.fromisoformat(r["uploaded"]) - date.fromisoformat(z["uploaded"])).days)
@@ -689,9 +691,10 @@ def _cmd_plan(a) -> int:
         r["step9"] = step9_url(code, r)
         plan["selected"].append(r)
     refresh_cover(plan)
-    lags = en_lag_days(rows)
+    lags, fin_lags = en_lag_days(rows), en_lag_days(rows, "fin")
     if lags:
-        record_company(code, name=c["abbr"], market=c["market"], en_lag_days=sorted(lags)[len(lags) // 2])
+        record_company(code, name=c["abbr"], market=c["market"], en_lag_days=sorted(lags)[len(lags) // 2],
+                       en_lag_days_fin=sorted(fin_lags)[len(fin_lags) // 2] if fin_lags else None)
     save_plan(plan)
 
     n_a = sum(r["kind"] == "annual" for r in sel)
@@ -713,7 +716,7 @@ def _cmd_plan(a) -> int:
         gaps.append(f"季報只有 {n_q}/{a.quarter} 份")
     if c["market"] == "興櫃":
         gaps.append("興櫃公司只申報半年報（H1）與年度財報，沒有 Q1／Q3")
-    lag = load_learned().get("companies", {}).get(code, {}).get("en_lag_days")
+    lag = load_learned().get("companies", {}).get(code, {}).get("en_lag_days_fin")  # 只用財報時差（見 en_lag_days）
     for r in plan["selected"]:
         has_en = any((classify_file(x) or {}).get("lang") == "en" for x in r.get("alternates", []))
         if r["kind"] == "fin" and r["lang"] == "zh" and not has_en and lag is not None:
@@ -1121,6 +1124,8 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     check("合併優於個體", select([dict(by["202603_6279_AI1.pdf"], code="AI3", scope="個體", file="x_AI3.pdf"),
                                  by["202603_6279_AI1.pdf"]], 0, 1, "zh")[0]["scope"] == "合併")
     check("英文版時差", en_lag_days(rows) == [36, 0], str(en_lag_days(rows)))
+    check("英文版時差分財報／年報", en_lag_days(rows, "annual") == [0] and en_lag_days(rows, "fin") == [36],
+          f'{en_lag_days(rows, "annual")} {en_lag_days(rows, "fin")}')
     check("step=9 網址", step9_url("6279", by["202603_6279_AI1.pdf"]).endswith(
         "step=9&kind=A&co_id=6279&filename=202603_6279_AI1.pdf&colorchg=1"))
 
