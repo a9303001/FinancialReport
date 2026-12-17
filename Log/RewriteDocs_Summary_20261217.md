@@ -98,6 +98,7 @@
   - 28 條：對應逐項判定第 1～29 項 ✅（利差行一字未改，只移位置，算在一字未動）
   - 0 條：未對應
   - 上面 33 條摘要型規則所在的每一行都包含在這 2,535 條裡，所以也一併逐行勾到。逐行清單存在 scratchpad 的 `rule_tickoff_lines.txt`（暫存，不 commit）。
+  - 33 條摘要型規則另外逐條在最終檔中找到承載行（例：`InvestFolder` L16「只讀不寫」、L19 `data_only=True`、L165 `first_buy`；`Routines_Move2History.md` L11「位元級完全相同」、L59 `A = R − T`、L60 `B = H ∩ T`；`README.md` L197「新增一間公司」；`llms.txt` L13 閱讀順序），33／33 都找到。
   - 結果：151 條全部勾到，沒有規則遺失。逐條清單存在 scratchpad 的 `rule_tickoff.txt`（暫存，不 commit）。
 - 複核：用 `difflib` 對 12 個檔列出全部 32 個變更區塊，每塊都印出完整舊行與新行逐一對照。32 塊＝上表 31 項，其中利差行的移位算 2 塊（刪＋插）。每一項判定都和實際 diff 一致。
 
