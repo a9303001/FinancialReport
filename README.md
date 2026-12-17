@@ -177,7 +177,6 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `sector-*`（18 個） | `healthcare`、`consumer-services`、`business-services`、`banks`、`insurance`、`software`、`hardware`、`semiconductors`、`media`、`telecom`、`consumer-goods`、`materials`、`industrials`、`autos`、`energy`、`utilities`、`reits`、`real-estate`；每個含產業本質、護城河、必看 KPI、財報科目、附註必讀、紅旗、評價方法 |
 | `InvestFolder` | 說明 `Invest/` 持股活頁簿 `checkSheet.xlsx` 的結構：`Arr` 目前持股、每檔持股的買賣紀錄表（`summary` 輸出交易摘要、實收股利、成本殖利率）、`長`（持有 ≥ 1 年才賣）／`短`（未滿 1 年賣）已實現紀錄、名稱含「貸」的貸款投資表、表名加 `e`＝當年股利已領完；`scripts/invest_folder.py` 的 `check` 發現文件與活頁簿不符時自動修正 Skill（只讀，不改活頁簿） |
 
-
 ### 排程（Routines）
 
 | 檔案 | 觸發 | 行為 |
