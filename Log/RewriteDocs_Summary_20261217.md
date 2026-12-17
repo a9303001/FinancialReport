@@ -2,7 +2,7 @@
 
 ## 1. 總覽
 
-- 範圍內 51 個檔（根目錄 10 個 `.md`＋`llms.txt`、`.claude/skills` 40 個 `.md`）分 4 組全部讀完。每個檔都寫了規則清單與問題清單（暫存於 scratchpad `rules/`，共 49 份，不 commit）。只修有證據的具體問題。
+- 範圍內 50 個檔（根目錄 10 個 `.md`＋`llms.txt`、`.claude/skills` 39 個 `.md`）分 4 組全部讀完。每個檔都寫了規則清單與問題清單（暫存於 scratchpad `rules/`，共 50 份，不 commit）。只修有證據的具體問題。
 - 上一輪完整重寫在 2026-12-15。之後動過的範圍內檔案：`mops/SKILL.md`（+1 行變更紀錄，核對無誤）、使用者刪除 `rg` Skill（`2feb799`），以及使用者修改 `README.md`、`index.md` 與本 routine（`13b704b`）。
 - 修改的檔：
   - 根目錄 4 個：`index.md`、`README.md`、`Routines_Move2History.md`、`llms.txt`。
@@ -31,6 +31,22 @@
   - 腳本內寫的 `SKILL.md §N` 對應它自己所在的 Skill，也都存在。
   - 路徑引用只有 `.env`（gitignore 的密鑰檔）和 `sector-` 前綴樣式不是實體檔，屬正常。
 - 兩張輪替表：32 間公司的「執行日期 × 公司資料夾」完全相同、順序相同。32 個公司資料夾都存在，也都有 `AnalysisResult.md`。
+
+## 2.1 規則逐條核對（§5 步驟 3 第 2 項）
+
+- 規則清單：範圍內 50 個檔各一份。`rg` Skill 已在本輪前刪除，所以範圍是根目錄 10 個 `.md`＋`llms.txt`，加上 `.claude/skills` 39 個 `.md`。上一版報告寫 51 是誤算。`CLAUDE.md` 的清單本輪補上。
+- 12 個有修改的檔：用程式比對舊版（`05e3f8b`）與新版的每一行。舊版行原封不動留在新版的共 3,226 行；改寫或移除的非空行共 29 行，逐行說明如下。
+- 有修改的行：
+  - **只改日期或事實**：`index.md` 日期 4 行（未改規則）。
+  - **補資訊，原規則保留**：
+    - `index.md` FAQ、對照表；`README.md` 2 行；`llms.txt` 1 行。
+    - `collectStk` 5 行；`edinet` 2 行；`InvestFolder` 2 行。
+    - `StockAnalysis` 第 10 條指令與說明 2 行、F11 描述 1 行。
+    - `stateAnalysis` 1 行；`output_template.md` 四階段辭典 1 行（日本版定義保留為例子）。
+  - **只移位置**：`output_template.md` 利差行（內容一字不改）。
+  - **合併為引用**：`sector-energy` 1 行（60–65 改引 §7 的 60–75，見 §3 B）。
+  - **規則語意變更**：`StockAnalysis` 口徑 1 行、`Routines_Move2History.md` 2 行，已列在 §5。
+- 未修改的 38 個檔：規則清單只用來找問題，內容沒動，規則不會少。
 
 ## 3. 各組／各檔修改重點
 
