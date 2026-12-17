@@ -45,11 +45,6 @@
 - `mops` §2：文件寫「`verify`、`lessons` 的 `--code` 預設上次 plan 的公司」，與腳本不符 → 改成實際行為（`download`、`ingest`、`verify` 用 `load_plan` 預設上次 plan；`lessons --code` 只是篩選，不填列全部）。
 - `edgar/references/lessons.md`、`mops/references/sources.md`：核對後無需修改，所有經驗與 `[yyyy-mm]` 標記保留。
 
-### D `collectStk`、`Convert2md`、`ArrangePublicOpinionMd`、`rg`、`InvestFolder`
-- `collectStk/SKILL.md` §9 第 2 步：重抄的 Convert2md `save_path` 與 150 頁逾時規則改為引用 Convert2md 步驟 3b 與錯誤處理表。`references/*.md` 4 檔核對後無需修改。
-- `Convert2md`：步驟 3b 與不可違反規則 6 重複 → 改引用；步驟 5 寫明被其他 Skill 呼叫時回報給呼叫方。
-- `ArrangePublicOpinionMd`：§2 公司資料夾排除清單補 `Invest`（見 §6）。`rg`：無需修改。
-- `InvestFolder`：§1 註明 `CalcRate.xlsb` 不在 repo；§3.3 註明 `Analysis/MyBuy.md` 不在 repo；§11 同步改用 `selfcheck.py --fix`；§12 整理變更紀錄。
 
 ### E `StockAnalysis`
 - §8.1 第 8、9 步與 §1 Step 7、8 重複 → 合併成一步引用；§3.4 開頭兩行與 §3.3.2、§4.4 第 6.1 小節重複 → 合併到 6.1；§3.1「REIT 另加」混入通用的股數變化規則 → 拆成獨立一條；「本地」5 處統一成「本機」（與 `AGENTS.md` 一致）。被引用的章節號全部保留。

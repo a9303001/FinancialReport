@@ -14,8 +14,7 @@
       "Bash(timeout 25 \"/c/Program Files/nodejs/npx.cmd\" -y firecrawl-mcp)",
       "PowerShell($env:Path = \"C:\\\\Program Files\\\\nodejs;\" + $env:Path; $job = Start-Job -ScriptBlock { & \"C:\\\\Program Files\\\\nodejs\\\\npx.cmd\" -y firecrawl-mcp 2>&1 }; Start-Sleep -Seconds 15; Receive-Job $job; Stop-Job $job; Remove-Job $job -Force)",
       "PowerShell(Write-Output $env:TEMP)",
-      "Bash(\"D:/Prog_install/ripgrep/rg.exe\" --version)",
-      "Bash(\"D:/Prog_install/ripgrep/rg.exe\" -n \"AGENTS\" \"D:/FinancialReport\" --glob \"*.md\" -l)",
+
       "Bash(claude mcp *)",
       "PowerShell(claude mcp list 2>&1)",
       "PowerShell(node -v)",

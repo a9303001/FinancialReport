@@ -138,7 +138,7 @@ grep -rnoE "\.claude/skills/[A-Za-z0-9_./-]+" --include=*.md *.md .claude/skills
 
 ### 步驟 2 — 先讀完全部，再動手
 
-1. 依這個順序**完整讀完**每個範圍內的檔案（不要只讀開頭）：`AGENTS.md` → `index.md` → `README.md` → 所有 `Routines_*.md`（本檔除外）與 `hourAnalysis.md` → `sector-router` → 18 個 `sector-*` → `collectStk` → 4 個下載 Skill → `Convert2md` → `ArrangePublicOpinionMd` → `StockAnalysis` → `collectState` → `stateAnalysis` → `rg`。
+1. 依這個順序**完整讀完**每個範圍內的檔案（不要只讀開頭）：`AGENTS.md` → `index.md` → `README.md` → 所有 `Routines_*.md`（本檔除外）與 `hourAnalysis.md` → `sector-router` → 18 個 `sector-*` → `collectStk` → 4 個下載 Skill → `Convert2md` → `ArrangePublicOpinionMd` → `StockAnalysis` → `collectState` → `stateAnalysis`
 2. 每讀一個檔，在 `$SCRATCH/rules/<檔名>.md` 寫下：
    - **規則清單**：這個檔的每一條規則、步驟、門檻、數字、路徑，一行一條，編號。這是你等一下檢查「規則有沒有少」的依據。
    - **問題清單**：矛盾、重複、過時、失效引用、模糊、和其他檔案衝突的地方。
@@ -153,7 +153,7 @@ grep -rnoE "\.claude/skills/[A-Za-z0-9_./-]+" --include=*.md *.md .claude/skills
 | A | `AGENTS.md`、`CLAUDE.md` | 規則內容不變，只改清楚；`CLAUDE.md` 不動 |
 | B | `sector-router`、18 個 `sector-*` | 統一章節結構與用詞，對齊 router §5、§6 |
 | C | `edinet`、`edgar`、`hkexnews`、`mops`（含 references） | 統一流程寫法；子指令與參數和腳本一致 |
-| D | `collectStk`（含 references）、`Convert2md`、`ArrangePublicOpinionMd`、`rg` | collectStk 守住 450／150 行上限 |
+| D | `collectStk`（含 references）、`Convert2md`、`ArrangePublicOpinionMd` | collectStk 守住 450／150 行上限 |
 | E | `StockAnalysis` | 篇幅最長，優先刪重複；章節號不變 |
 | F | `collectState`、`stateAnalysis`（含 references） | 守住 selftest 的預算與樣板骨架 |
 | G | `index.md`、`README.md`、`Routines_*.md`（本檔除外）、`hourAnalysis.md`、`llms.txt` | 最後做，才能反映 A～F 改完的實況 |
