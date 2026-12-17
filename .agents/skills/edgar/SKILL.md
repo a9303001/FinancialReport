@@ -161,5 +161,6 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 
 ## 10. 變更紀錄
 
+- 2026-12-17：`write_summary()` 的 `Log/edgar_Summary_{yyyyMMdd}.md` 檔名與標頭日期改用台北時間（原用 `date.today()`，雲端容器為 UTC 會少一天；寫法與 edinet、hkexnews 相同）。驗證：`selftest --offline` 全過。
 - 2026-11-26 v1.0.0：新建。從 collectStk 移出所有 SEC EDGAR 處理（原 collectStk §7.3 美股、`references/sites_us_global.md` §7.3-US、§9 第 5 點 HTML 自轉）。功能：ticker/CIK 查詢、submissions 分頁補抓、companyfacts DEI 命名、外國發行人 6-K 財報判斷（依期末日）、EX-13、既有檔（檔名 + 檔頭）判定、`_EDGAR` 並存、`Log/edgar_error.md`／`edgar_Summary`、`verify` 補來源標頭、`lesson`／`hint` 經驗學習、`.agents` 鏡像；Convert2md 新增 `--html` 與 `scripts/html2md.py`。
   - 開發實測即修：`list` 少 `--no-create` 參數 → SCRIPT_BUG（已修）；TM 6-K 期末日誤取比較期 2025-06-30、半年報 EX-99.2 認不出「through／first half ended」→ 改「足夠常出現的日期中取最新且 ≤ 提交日」並補 2 個 selftest；html2md 跨欄表頭錯位一欄 → 移到有資料的欄並補 selftest。
