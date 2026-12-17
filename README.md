@@ -100,7 +100,7 @@ FinancialReport/
 
 ## 給 AI 助手的讀取方式
 
-- **檔名規則**：看 [`index.md` §3](index.md#s3)。先讀 `AnalysisResult.md` 與 `sector.md`，再讀 `*_PublicOpinion.md`，最後才讀年報、季報全文。
+- **檔名規則**：看 [`index.md` §3](index.md#s3)。閱讀順序依 [`index.md` §5](index.md#s5)：先讀 `AnalysisResult.md`，再讀最新年報與季報、`*_PublicOpinion.md`，最後讀 `sector.md` 並重新判定產業。
 - **取檔順序**（本機 → GitHub MCP → Contents API → raw → 網頁）：見 [`index.md`](index.md) §2；API 回 `403` 就改用 raw 網址。
 - **檢索與分析流程**（找公司資料夾 → 讀分析檔 → 讀年報季報 → 讀輿情 → deep research → 判定產業並載入 `sector-*` Skill → 產出分析 → 回報資料狀態）：見 [`index.md`](index.md) §5。
 - **分析必備項目與公式**：見 [`AGENTS.md`](AGENTS.md)「二、個股分析規則」（§3 必備數據、§3.1～§3.3 公式、§4 年報季報、§5 股數變化、§6 輿情平台、§7 產業 Skill、§8 不做技術分析）與「三、REIT 分析規則」；摘要在 [`index.md`](index.md) §7。`StockAnalysis` Skill 另在 `AnalysisResult.md` 加列近五年營業利益率中位數、近 5 年逐年 FCF Margin 與每股 FCF、5 年每股 FCF 中位數。
@@ -187,7 +187,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `Routines_jp_state.md`／`Routines_hk_state.md` | 排程 | 依序跑 `collectState` → `stateAnalysis`（hk 含中國房地產），更新 `<cc>_state/AnalysisResult.md` |
 | `Routines_RewriteDocs.md` | 不定期 | 重寫並最佳化根目錄 `.md` 與所有 Skill 文件，規則與意思不變 |
 | `hourAnalysis.md` | 臨時 | 使用者臨時指定的個股分析清單，逐一執行 `StockAnalysis` |
-| `Analysis/Reit_Hk.md`／`Analysis/Reit_Jp.md` | 不定期 | 港股 REIT 殖利率 Top10／日股 REIT 殖利率 Top20（Top10 詳細檔）篩選與分析 |
+| `Analysis/Reit_Hk.md`／`Analysis/Reit_Jp.md` | 不定期 | 港股 REIT 殖利率 Top10／日股 REIT 殖利率 Top20（每檔一個詳細檔）篩選與分析 |
 
 - **輪替表的唯一真實依據是 `Routines_collectStk.md`**：新增或停止追蹤公司時改這張表，同步改 `Routines_StockAnalysis.md` 的對應條目（日期 × 資料夾與順序相同），再跑 `Routines_Move2History.md` 同步資料夾（見 `Prompt/prompt.md`）。
 - **推送分支（全 repo 統一）**：Claude Code 雲端或指定 feature 分支 → push 該分支並開 PR（[`.github/workflows/auto-merge.yml`](.github/workflows/auto-merge.yml) 會自動合併進 `master`）；本機直接執行 → push `master`。

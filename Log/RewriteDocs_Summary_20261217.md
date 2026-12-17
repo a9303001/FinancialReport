@@ -2,67 +2,113 @@
 
 ## 1. 總覽
 
-- 上一輪完整重寫在 2026-12-15（`Log/RewriteDocs_Summary_20261215.md`），當時 51 個範圍內 `.md` 已逐檔讀完並對照規則清單。本輪先用 `git diff 9084a7f HEAD` 找出之後動過的範圍內檔案，只改有具體問題的地方：
-  - 2026-12-16～17 的變動：`mops/SKILL.md`（+1 行變更紀錄，已核對無問題）、使用者刪除 `rg` Skill（commit `2feb799`）並修改 `README.md`、`index.md`、本 routine（commit `13b704b`）。
-  - 全部範圍內檔案另做自動掃描：frontmatter、強調符號、行數上限、§ 引用（`selfcheck.py` E2）、兩張輪替表逐列比對、四個下載 Skill 的 selftest。
-- 修改的檔：根目錄 2 個（`index.md`、`README.md`），Skill 文件 2 個（`collectStk/SKILL.md`、`edgar/SKILL.md`），腳本 2 個（最小修正），鏡像刪除 1 個（`.agents/skills/rg/`）。
-- 總行數 7,594 → 7,597（+3）。行數有變的檔：
-  - `index.md` 416 → 419（+3：還原被誤併掉的 4 列對照表，扣掉使用者刪除的 `rg` 列）
-  - `README.md` 215 → 214（-1：刪掉 Skill 表中間的空行）
-  - `.claude/skills/edgar/SKILL.md` 165 → 166（+1：§10 變更紀錄）
+- 範圍內 51 個檔（根目錄 10 個 `.md`＋`llms.txt`、`.claude/skills` 40 個 `.md`）分 4 組全部讀完。每個檔都寫了規則清單與問題清單（暫存於 scratchpad `rules/`，共 49 份，不 commit）。只修有證據的具體問題。
+- 上一輪完整重寫在 2026-12-15。之後動過的範圍內檔案：`mops/SKILL.md`（+1 行變更紀錄，核對無誤）、使用者刪除 `rg` Skill（`2feb799`），以及使用者修改 `README.md`、`index.md` 與本 routine（`13b704b`）。
+- 修改的檔：
+  - 根目錄 4 個：`index.md`、`README.md`、`Routines_Move2History.md`、`llms.txt`。
+  - Skill 文件 10 個：`collectStk`、`edgar`、`edinet`、`sector-energy`、`StockAnalysis`、`InvestFolder`、`stateAnalysis` 的 SKILL.md 與 `references/output_template.md`。
+  - 腳本 3 個，都是最小修正。
+  - 刪除 1 個鏡像：`.agents/skills/rg/`。
+- 總行數 7,594 → 7,598（+4）。行數有變的檔：
+  - `index.md` 416 → 420（+4）：還原被誤併掉的 4 列對照表，`rg` 列不還原，再補一個 `s5` 錨點。
+  - `README.md` 215 → 214（-1）：刪掉 Skill 表中間的空行。
+  - `.claude/skills/edgar/SKILL.md` 165 → 166（+1）：§10 補一筆變更紀錄。
+  - 其他檔只改寫既有行，行數不變。
 
 ## 2. 驗證結果（§5 步驟 4，最後一次）
 
 - `selfcheck.py --fix`／`selfcheck.py`：`0 error, 0 warning`
-- `state_analysis_tools.py selftest`：`✅ 0 個 FAIL｜WARN 0`（SKILL.md 13,861／25,000 字元）
+- `state_analysis_tools.py selftest`：`✅ 0 個 FAIL｜WARN 0`
 - `sector_md.py check`：結束碼 0
-- `diff -rq .claude/skills .agents/skills`：只有 `Convert2md/scripts/__pycache__`（`.gitignore` 已排除、不進 git；`selfcheck.py` 的 IGNORE 也略過它）。git 追蹤的內容完全一致。
-- 行數 > 1000 的檔：沒有（`collectStk/SKILL.md` 439 ≤ 450）
-- frontmatter：30 個 Skill 全部 OK
-- `edinet`／`edgar`／`hkexnews`／`mops` 的 `selftest --offline`：全部通過
-- 兩張輪替表：`Routines_collectStk.md` 與 `Routines_StockAnalysis.md` 32 間公司的「執行日期 × 公司資料夾」完全相同、順序相同；32 個公司資料夾都存在且都有 `AnalysisResult.md`；`History/` 29 家、7 家沒有分析檔（與 `index.md` §9.2 一致）。
+- `diff -rq .claude/skills .agents/skills`：只差 `Convert2md/scripts/__pycache__`。它被 `.gitignore` 排除，selfcheck 也略過；git 追蹤的內容完全一致。
+- 行數 > 1000 的檔：沒有（`collectStk/SKILL.md` 439 ≤ 450）。
+- frontmatter：30 個 Skill 全部 OK。
+- 腳本 selftest：
+  - `edinet`／`edgar`／`hkexnews`／`mops` 的 `selftest --offline` 全部通過。
+  - `check_result.py selftest` 35/35；`invest_folder.py selftest` 48/48；`invest_folder.py check` DRIFT 0。
+- 引用地圖：步驟 1 的兩個 grep，改前 267 筆、改後 269 筆。可對到「檔案或 Skill＋§編號」的引用逐一比對目標檔的標題，改前改後都全部解析成功，沒有新增斷鏈。
+  - `collectStk §5.1` 是 §5 指引表裡的一列，不是標題。
+  - 腳本內寫的 `SKILL.md §N` 對應它自己所在的 Skill，也都存在。
+  - 路徑引用只有 `.env`（gitignore 的密鑰檔）和 `sector-` 前綴樣式不是實體檔，屬正常。
+- 兩張輪替表：32 間公司的「執行日期 × 公司資料夾」完全相同、順序相同。32 個公司資料夾都存在，也都有 `AnalysisResult.md`。
 
 ## 3. 各組／各檔修改重點
 
 ### A `AGENTS.md`、`CLAUDE.md`
-- 上一輪後沒有變動；`CLAUDE.md` 仍是一行 `@AGENTS.md`。無需修改。
+- 讀完，沒有問題；`CLAUDE.md` 仍是一行 `@AGENTS.md`。無需修改。
 
 ### B `sector-router`＋18 個 `sector-*`
-- 上一輪後沒有變動，自動檢查通過。無需修改。
+- §1～§7 骨架完整。§8 以後的例外（banks、insurance、reits）都和 router §7 列的例外一致，交叉引用全部存在。
+- `sector-energy` §6 紅旗寫「Brent 60–65 美元」，同檔 §7 評價方法寫「60–75 美元」，同一個 mid-cycle 油價有兩個區間。§6 改成「區間見 §7」。
 
 ### C `edinet`、`edgar`、`hkexnews`、`mops`
-- `edgar/scripts/edgar.py` `write_summary()`：`Log/edgar_Summary_{yyyyMMdd}.md` 的檔名與標頭日期改用台北時間（上輪待確認第 3 項；寫法和 edinet、hkexnews 相同）。`edgar/SKILL.md` §10 補變更紀錄。
-- `mops/SKILL.md`：12-17 新增的 `en_lag_days_fin` 說明與變更紀錄核對過，和 `learned.json`、腳本一致。
+- `edgar.py` `write_summary()`：執行報告的檔名與標頭日期改用台北時間，寫法和 edinet、hkexnews 相同（上輪待確認第 3 項）。§10 補變更紀錄。
+- `edinet` §1 第 6 步：原寫「CID 亂碼 → 改抓英文版（`--format english`）」。但腳本的 english 格式下載的是 ZIP（`edinet.py` 第 90 行），Convert2md 不會轉。改成「先從 IR Bank 或官網 IR 取 PDF；english 是 ZIP，要先解壓」。
+- `edinet` §1 第 2 步：Ullet 被寫成 collectStk §7.3 日股的來源之一，但 collectStk 那一列並沒有它。改寫為「另可用 `AGENTS.md` 二 §4.3 列的 Ullet」。
+- 4 個下載 Skill 的子指令和參數全部對得上 `--help`。
 
 ### D `collectStk`、`Convert2md`、`ArrangePublicOpinionMd`
-- `collectStk/scripts/selfcheck.py` E4：原本只檢查 `.claude/skills` 有的資料夾，所以使用者刪掉 `.claude/skills/rg` 後，`.agents/skills/rg` 殘留且 selfcheck 顯示 0 error（`diff -rq` 卻有輸出）。新增「鏡像多出的 skill」檢查，`--fix` 會刪除它。已用它刪除 `.agents/skills/rg/`。腳本開頭說明與 `collectStk/SKILL.md` §10 第 1 步同步寫上這一點。
-- `collectStk/SKILL.md` §8.3（輿情的「具體財務事件要回查本機財報」）：原寫「先 `rg` 公司資料夾」，`rg` Skill 刪除後就沒有地方說明要用哪個工具 → 改成「先用內建 Grep 工具（沒有時用 `rg` 或 `grep -rn`）」。
+- `selfcheck.py` E4 原本只檢查 `.claude/skills` 有的資料夾，所以 `.agents/skills/rg` 殘留也沒被抓到。現在會檢查鏡像多出來的 skill，`--fix` 會刪除它；腳本說明和 SKILL §10 已同步更新。
+- §5 命名表「同名但文件種類不同」原本只寫日股 `_EDINET`、美股 `_EDGAR`。補上港股 `_HKEX`（同名檔是中文版時用 `_EN`）與台股 `_MOPS`。
+- 同一節的舊檔名辨識補上 `hkexnews.py`、`mops.py`；§11 報告的台股欄補「是否 `_MOPS` 並存」。
+- §8.3「先 `rg` 公司資料夾」改成「先用內建 Grep 工具（沒有時用 `rg` 或 `grep -rn`）」，因為 `rg` Skill 已刪除。
+- `Convert2md`、`ArrangePublicOpinionMd`、`references/*.md`：讀完，沒有問題。
 
-### E `StockAnalysis`、F `collectState`、`stateAnalysis`
-- 上一輪後沒有變動，selftest 通過。無需修改。
+### E `StockAnalysis`、`InvestFolder`
+- `StockAnalysis` §5.1.1 股數口徑寫「三選一」，和 `AGENTS.md` 二 §2（用最新流通在外股數）及同檔 §3.3 的「預設期末流通在外」矛盾。改成「預設期末流通在外；其他口徑只用在就地標註」（見 §5）。
+- 「不可違反規則」第 10 條的驗收指令補上 `--extra <題數>`，因為不加的話，F05 不會檢查「你問的問題」每題都有答案。
+- §3.2 原寫「F11 依此擋用語」，但腳本只擋其中的常見用語，改成照實描述。
+- `InvestFolder`：結束碼 3 補「selftest 有 FAIL」（`invest_folder.py` 第 653 行）；匯率範例更新為 2026-12-17 活頁簿實際值，並註明「以活頁簿為準」。
+
+### F `collectState`、`stateAnalysis`
+- `stateAnalysis` §8 原寫「其餘寫作規則與 StockAnalysis 相同」，但兩邊在術語寫法、code block、每單位化三處不同。改成「不同時以本檔為準」。
+- `output_template.md`：
+  - 十章「利差」行移到必備五項之後，和 SKILL §4.2 的順序一致。
+  - 四階段辭典原本只寫日本版定義（港股定義不同），改成「各階段定義見國家模組」，日本版當例子。
+- `state_analysis_tools.py` 兩處註解和程式不符，已更正：docstring 的「距 1000 行」改成 800（`MAX_LINES`），「3 行內」改成 `FORCED_TOP`（6）。邏輯沒動，selftest 通過。
+- `collectState`、`jp.md`、`hk.md`：讀完，沒有問題。
 
 ### G 根目錄
-- `index.md`（檔案對照表）：commit `13b704b` 刪除 `rg` 列時，誤把 `sector-router` 列截斷並和 `Routines_*.md` 列黏成一行，`sector-*`、`InvestFolder`、`Routines_*.md` 三列一起消失。已從 `9084a7f` 版還原這 4 列（`rg` 列依使用者意圖不還原）。`last_updated`、`dateModified`、頁尾日期與 §3 實測日期更新為 2026-12-17。
-- `README.md` Skill 表：刪掉 `rg` 列後留下空行，Markdown 會把表格切成兩段，`InvestFolder` 後面的內容不再屬於表格 → 刪除空行。
-- `Routines_collectStk.md`、`Routines_StockAnalysis.md`、`Routines_Move2History.md`、`Routines_hk_state.md`、`Routines_jp_state.md`、`hourAnalysis.md`、`llms.txt`：核對後無需修改（`llms.txt` 沒有提到 `rg`，公司數 32／29 正確）。
+- `index.md` 檔案對照表：commit `13b704b` 刪 `rg` 列時，誤把 `sector-router` 列截斷，`sector-*`、`InvestFolder`、`Routines_*.md` 三列也一起消失。已從 `9084a7f` 版還原這 4 列。
+- `index.md` 其他修改：
+  - 新增 `s5` 錨點。
+  - FAQ 的 PDF 說明補上 `History/7736虎山/` 還留著已轉檔的 PDF。
+  - 日期與 §3 實測日期更新為 2026-12-17。
+- `README.md`：
+  - Skill 表刪掉 `rg` 列後留下的空行（它會把表格切成兩段）。
+  - 日股 REIT 篩選寫「Top10 詳細檔」，實際是 Top20 每檔一個（`JpReitScreenerResult/` 有 20 個詳細檔），已更正。
+  - 閱讀順序改成和 `index.md` §5 一致。
+- `llms.txt`：閱讀順序改成和 `index.md` §5 一致；其他事實核對無誤。
+- `Routines_Move2History.md`：
+  - 規則 6 的還原指令 `git checkout .` 還原不了已暫存的 `git mv`，改用 `git reset --hard HEAD`。Step 0 已確認工作區乾淨，所以安全。
+  - Step 4 第 4 點原要求「沒有孤立的 D」，和 Step 3 第 2 點刪除重複檔互相矛盾，改成重複檔的 `D` 算例外。
+- `Routines_collectStk.md`、`Routines_StockAnalysis.md`、`Routines_hk_state.md`、`Routines_jp_state.md`、`hourAnalysis.md`：讀完，沒有問題。
 
 ## 4. 刪除項目
 
-- `.agents/skills/rg/SKILL.md`：鏡像殘留。使用者已在 `.claude/skills` 刪除 `rg` Skill，並把它從本 routine 的範圍移除。
+- `.agents/skills/rg/SKILL.md`：鏡像殘留。使用者已刪除 `.claude/skills/rg`，也把它從本 routine 的範圍移除。
 - 沒有刪除任何規則。
 
 ## 5. 規則語意變更
 
-- 無。
+- `StockAnalysis` §5.1.1：股數口徑由「三選一」改為「預設期末流通在外，其他口徑只做就地標註」。原因是和 `AGENTS.md` 二 §2 矛盾，依 §4 第 1 條以 `AGENTS.md` 為準；同檔 §3.3 本來就這樣寫。
+- `Routines_Move2History.md` Step 4 第 4 點：允許 Step 3 第 2 點刪除的位元級重複檔顯示為 `D`。原因是原規則和同檔 Step 3 衝突，每次刪重複檔都會驗證失敗。
+- `Routines_Move2History.md` 規則 6：還原指令改成 `git reset --hard HEAD`。原指令實測無效（`git mv` 後跑 `git checkout .` 仍是 `R` 狀態）。
 
 ## 6. 範圍外的修改
 
 - 沒有修改範圍外資料夾。
-- 腳本最小修正 2 個：`edgar/scripts/edgar.py`（台北日期）、`collectStk/scripts/selfcheck.py`（E4 孤兒鏡像）。兩者 `py_compile` 通過；`edgar.py selftest --offline` 全過；`selfcheck.py` 0 error。
-- selftest 第一次跑（鏡像尚未同步時）產生的 `Log/edgar_error.md`（未追蹤，只有本輪的 SELFTEST_FAIL）已刪除。
+- 腳本最小修正 3 個，全部通過 `py_compile` 與各自的 selftest：
+  - `edgar/scripts/edgar.py`：台北日期。
+  - `collectStk/scripts/selfcheck.py`：E4 抓鏡像多出的 skill。
+  - `stateAnalysis/scripts/state_analysis_tools.py`：只改註解。
+- selftest 在鏡像同步前產生的 `Log/edgar_error.md` 已刪除。它未被追蹤，內容只有本輪的 SELFTEST_FAIL。
+- 本輪前半段的 commit 已經由 `auto-merge.yml` 合進 `master`（PR #1037）。後半段的 commit 推到同一個工作分支。
 
 ## 7. 待使用者確認
 
-1. **`rg` Skill 刪除是否刻意**：本輪當作刻意刪除處理（同時改了本 routine 的範圍）。如果要保留，請還原 `.claude/skills/rg/`，`.agents` 鏡像會由 `selfcheck.py --fix` 自動補回。另外 `.claude/settings.local.json` 有一處被刪成空行（`13b704b`，範圍外，未動），JSON 陣列裡的空行不影響解析，但可以順手清掉。
-2. **手機同步編輯容易弄壞表格**：這次 `index.md` 被誤併 4 列。建議手機端只改單一列，或改完後跑 `python3 .claude/skills/collectStk/scripts/selfcheck.py`。
-3. 上輪（2026-12-15）待確認第 4～10 項仍未處理，需要你決定：selftest 參數比對規則、hk 第 3 盞燈定義、`collectStk/references` 籌碼／技術面描述、電信轉售歸屬、`sector-router` §7 經驗日期格式、`Analysis/MyBuy.md` 比對邏輯、範圍外輿情檔舊章節號。第 3 項（edgar UTC 日期）本輪已修。
+1. **刪除 `rg` Skill 是否刻意**：本輪當作刻意處理。如果要保留，請還原 `.claude/skills/rg/`，`selfcheck.py --fix` 會自動補回鏡像。另外 `.claude/settings.local.json` 留有一個空行（`13b704b`，範圍外，未動）。
+2. **用手機改表格容易弄壞**：這次 `index.md` 被誤併 4 列。改完建議跑一次 `python3 .claude/skills/collectStk/scripts/selfcheck.py`。
+3. **`check_result.py` F11 漏擋部分技術面用語**：例如跳空缺口、量能、成交張數、距高點、單日／單週漲跌幅、主力進出、大戶持股。這次只改了文件描述；要不要把這些補進 `TECH_RE`，請決定。
+4. **日股來源要不要正式加 Ullet**：`AGENTS.md` 二 §4.3 有列 Ullet，但 collectStk §7.3 日股列沒有。要不要加進 collectStk，請決定。
+5. **上輪（2026-12-15）待確認第 4～10 項仍未處理**：selftest 參數比對規則、hk 第 3 盞燈定義、`collectStk/references` 的籌碼／技術面描述、電信轉售歸屬、`sector-router` §7 經驗日期格式、`Analysis/MyBuy.md` 比對邏輯、範圍外輿情檔的舊章節號。第 3 項（edgar UTC 日期）本輪已修。

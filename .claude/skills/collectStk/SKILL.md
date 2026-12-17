@@ -212,10 +212,10 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 | 季報 | `{TICKER}_Quarter_{FY}Q{N}.{ext}` | `5306_Quarter_2026Q2.pdf` |
 | 半年報 | `{TICKER}_Quarter_{FY}H1.{ext}` | `2245_Quarter_2026H1.pdf` |
 | J-REIT（6 個月一期） | `{TICKER}_AnnualReport_{YYYY}{Mon}`／`{TICKER}_Quarter_{YYYY}{Mon}`（決算短信） | `2971_AnnualReport_2026Jul` |
-| 與既有同名但文件種類不同 | 日股 `_EDINET`、美股 `_EDGAR`（edinet.py／edgar.py 自動處理） | `2971_AnnualReport_2026Jul_EDINET.pdf` |
+| 與既有同名但文件種類不同 | 日股 `_EDINET`、美股 `_EDGAR`、港股 `_HKEX`（同名檔是中文版時英文版加 `_EN`）、台股 `_MOPS`（各下載腳本自動處理） | `2971_AnnualReport_2026Jul_EDINET.pdf` |
 
 - `{FY}` 是財報所屬年度／期間，不是申報日或下載日；檔名不加時間戳或表單代碼。3 月決算公司用會計年度結束年（2026 年 4～6 月 → `{TICKER}_Quarter_2027Q1`；2026/4–9 半期報 → `2027H1`）。
-- 舊檔名不用改名，`inventory.py`、`edinet.py`、`edgar.py` 都認得：`{TICKER}_annual_{FY}`、`{TICKER}_quarter_{FY}Q{N}`、`{TICKER}_interim_{FY}`、`{TICKER}_QuarterlyReport_{FY}Q{N}`、台股 `{FY}_{TICKER}_{申報日}F04/FE4`（年報）、`{yyyyMM}_{TICKER}_AI1`（季報）、美股 `{TICKER}_10K_{期末日}`／`{TICKER}_10Q_{期末日}`／SEC 原檔名 `{ticker}-{YYYYMMDD}`、日股 `…有価証券報告書…{期末日}`、`…決算短信…`。
+- 舊檔名不用改名，`inventory.py` 與各下載腳本（`edinet.py`、`edgar.py`、`hkexnews.py`、`mops.py`）都認得：`{TICKER}_annual_{FY}`、`{TICKER}_quarter_{FY}Q{N}`、`{TICKER}_interim_{FY}`、`{TICKER}_QuarterlyReport_{FY}Q{N}`、台股 `{FY}_{TICKER}_{申報日}F04/FE4`（年報）、`{yyyyMM}_{TICKER}_AI1`（季報）、美股 `{TICKER}_10K_{期末日}`／`{TICKER}_10Q_{期末日}`／SEC 原檔名 `{ticker}-{YYYYMMDD}`、日股 `…有価証券報告書…{期末日}`、`…決算短信…`。
 
 ### 7.2 下載驗證（每份下載完立刻做）
 
@@ -402,7 +402,7 @@ Phase 0 開 `<SCRATCH>/collectStk_issues.md`，每遇到下列狀況就立刻記
 ## 1. 成功紀錄
 | 股號/名稱 | 資料來源 | 產生/下載的檔案 | 狀態/備註 |
 | :--- | :--- | :--- | :--- |
-（日股寫 EDINET docID、提出日、是否 `_EDINET` 並存；港股寫 HKEX 文件編號、刊發日、是否 `_HKEX` 並存；美股寫 SEC accession、提交日、期末日、是否 `_EDGAR` 並存、最新流通股數；台股寫 TWSE 原始檔名、清單大小、上傳日、mops 取得路徑）
+（日股寫 EDINET docID、提出日、是否 `_EDINET` 並存；港股寫 HKEX 文件編號、刊發日、是否 `_HKEX` 並存；美股寫 SEC accession、提交日、期末日、是否 `_EDGAR` 並存、最新流通股數；台股寫 TWSE 原始檔名、清單大小、上傳日、mops 取得路徑、是否 `_MOPS` 並存）
 
 **本期重點**：（條列近三個月的關鍵事件與輿情，利多與利空都要寫；提到金額時附每股金額，股數寫明來源）
 

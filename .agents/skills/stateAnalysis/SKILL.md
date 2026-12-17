@@ -193,4 +193,4 @@ jp → JPY；hk → HKD（人民幣計價 REIT 併入市場平均時先換 HKD�
   4. 站點細節寫回 `collectState` §4／§5 或 `collectStk` §4（`collectStk/references/` 對應市場檔），本 Skill 不記。
   5. `.claude/` 與 `.agents/` 兩份必須完全相同（`diff -r`），因為 Gemini 讀 `.agents/`。
   6. `<OUT>` 列在 collectState `state_tools.py` 的 `PROTECTED`；改輸出檔名或待辦章號（第十四章）時，要同步 `collectState` §2 第 3 步（盤點）。
-  7. 本 Skill 讀者是一般人，所以必須有名詞小辭典（這點與 StockAnalysis 不同）；其餘寫作規則與 StockAnalysis 相同。
+  7. 本 Skill 讀者是一般人，所以必須有名詞小辭典。本檔的寫作規則（白話（英文）術語寫法、零 code block、總體金額免每單位化）和 StockAnalysis 不同時，以本檔為準。

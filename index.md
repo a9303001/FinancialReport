@@ -217,6 +217,7 @@ last_updated:    2026-12-17
 | `.claude/skills/`、`.agents/skills/` | Skill 定義（兩份內容相同，供不同 agent 載入） |
 
 ---
+<a id="s5"></a>
 
 ## 5. AI 檢索流程（Retrieval Protocol）
 
@@ -281,7 +282,7 @@ A: **`master`**。用 `main` 組的網址都會 404。
 A: `<FOLDER>/AnalysisResult.md`：最新深度分析結論，第一行是更新時間戳，比整包年報省約 90% token。
 
 **Q: 有 PDF 嗎？需要 PDF parser 嗎？**
-A: 不需要。財報 PDF 由 `Convert2md` Skill 轉成 UTF-8 Markdown 後刪除原檔；只有 `Prompt/` 的參考文件（已附同名 `.md`）和少數轉檔失敗、待換來源的檔保留 PDF。
+A: 不需要。財報 PDF 由 `Convert2md` Skill 轉成 UTF-8 Markdown 後刪除原檔；只有 `Prompt/` 的參考文件（已附同名 `.md`）、少數轉檔失敗或待換來源的檔，以及部分 `History/` 封存資料夾（例：`History/7736虎山/`，已附同名 `.md`）保留 PDF。
 
 **Q: 中文資料夾名怎麼組網址？**
 A: UTF-8 逐位元組 percent-encoding；或直接用 [§9](#s9) 的現成網址。

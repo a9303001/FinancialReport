@@ -14,11 +14,11 @@ description: 用金融廳 EDINET API v2 下載日股（含 J-REIT 投資法人�
 ## 1. 執行流程（依序執行）
 
 1. **自檢**：`E selftest --offline`（約 1 秒）。如果有 FAIL，就先依 §9 修好再繼續。
-2. **檢查 key**：`E checkkey`。如果結束碼是 2（key 錯誤，腳本已寫 `Log/edinet_error.md`），就把修法（§3、§4）告訴使用者，本次改走 collectStk §7.3 日股的其他來源（株探、官網 IR、IR Bank `irbank.net/{代碼}/ir`、Ullet、富途 `{代碼}-JP/announcement`），繼續往下做。
+2. **檢查 key**：`E checkkey`。如果結束碼是 2（key 錯誤，腳本已寫 `Log/edinet_error.md`），就把修法（§3、§4）告訴使用者，本次改走 collectStk §7.3 日股的其他來源（株探、官網 IR、IR Bank `irbank.net/{代碼}/ir`、富途 `{代碼}-JP/announcement`；另可用 `AGENTS.md` 二 §4.3 列的 Ullet），繼續往下做。
 3. **列清單**：`E list --code {代碼}`，核對公司、期別、預定檔名。如果對到多家，就改用 4 碼代碼或 EDINET コード。
 4. **下載**：`E download --code {代碼}`。已涵蓋的期別自動略過（§5.2）；找不到公司資料夾會自動建 `{代碼}{社名}`；以代碼開頭的資料夾不只一個時，加 `--out "<資料夾>"` 指定。份數不足（新上市、變更決算期、延期提出）就加 `--full-scan` 重跑。
 5. **轉檔**：如果步驟 4 印出 `CONVERT2MD_SCOPE=...`，就執行 `Convert2md` skill，`<SCOPE>` 填該公司資料夾的絕對路徑；否則（沒有新檔）跳過步驟 5、6。Convert2md 成功後會刪掉來源 PDF、只留 `.md`，所以下次 `download` 看到 `.md` 就略過該期別。
-6. **驗證**：`E verify --code {代碼}`。如果有 ❌：CID 亂碼 → 改抓英文版（`--format english`）或 IR Bank；公司名對不上 → 刪掉重抓。
+6. **驗證**：`E verify --code {代碼}`。如果有 ❌：CID 亂碼 → 改從 IR Bank 或官網 IR 取 PDF；`--format english` 下載的是 ZIP（§5 非 pdf 格式），要先解壓出 PDF 才能交給 Convert2md；公司名對不上 → 刪掉重抓。
 7. **回報**：讀執行報告，寫明期別、docID、提出日、略過／下載／缺口與推測原因（未提出、延期、新上市等）。
 8. **經驗回寫與自我修正**：每次都依 §9 做。
 9. **提交**：`git add` 公司資料夾的新 `.md`、`Log/edinet_*`、（有修正時）skill 檔與 `.agents` 鏡像 → commit → push。被 collectStk 呼叫時，由 collectStk 統一 push。
