@@ -47,6 +47,35 @@
   - **合併為引用**：`sector-energy` 1 行（60–65 改引 §7 的 60–75，見 §3 B）。
   - **規則語意變更**：`StockAnalysis` 口徑 1 行、`Routines_Move2History.md` 2 行，已列在 §5。
 - 未修改的 38 個檔：規則清單只用來找問題，內容沒動，規則不會少。
+- 規則清單錨點勾選：用程式比對 12 個修改檔的規則清單錨點（反引號內的名稱、帶單位的數字）在新檔是否都在。151 條中 150 條勾到；唯一沒勾到的是 `sector-energy` L71「Brent 60–65 美元」，那是刻意改成引用 §7（見 §3 B）。
+- 29 行逐行判定（舊行 → 新寫法：判定）：
+  1. `InvestFolder` 結束碼列 → 原 0／1／2／3 定義全留，3 補「selftest FAIL」：保留＋補充
+  2. `InvestFolder` G 欄匯率 → 「手動輸入」規則留，數值改成活頁簿實際值：事實更新
+  3. `StockAnalysis` 第 10 條說明 → 原句全留，補 `--extra` 用法：保留＋補充
+  4. `StockAnalysis` 第 10 條指令 → 原指令加 `--extra <題數>`：保留＋補充
+  5. `StockAnalysis` §3.2 F11 描述 → 「不寫的完整用語」清單不變，只改腳本擋多少的描述：描述更正
+  6. `StockAnalysis` §5.1.1 口徑種類 → 三種口徑都還在，改成預設＋例外：規則語意變更（§5 第 1 條）
+  7. `collectStk` §5 命名表並存列 → `_EDINET`、`_EDGAR` 留，補 `_HKEX`／`_EN`／`_MOPS`：保留＋補充
+  8. `collectStk` §5 舊檔名辨識 → 全部舊檔名樣式留，補腳本名：保留＋補充
+  9. `collectStk` §8.3 第 6 條 → 回查本機財報規則全留，只改搜尋工具寫法：保留
+  10. `collectStk` §10 第 1 步 → E1～E9、W1～W3 全留，E4 補孤兒鏡像：保留＋補充
+  11. `collectStk` §11 報告欄位 → 四市場欄位全留，台股補 `_MOPS`：保留＋補充
+  12. `edinet` §1 第 2 步 → 其他來源清單全留，Ullet 改註出處：保留＋出處更正
+  13. `edinet` §1 第 6 步 → CID 亂碼與公司名不符兩個處理都留，english 改寫實際行為：描述更正
+  14. `sector-energy` §6 紅旗 → 紅旗條件留，油價區間改引用 §7：合併為引用
+  15. `stateAnalysis` §8 第 7 條 → 名詞小辭典規則留，「其餘相同」改成「不同時以本檔為準」：描述更正
+  16. `output_template.md` 利差行 → 一字不改，移到負債比率後：只移位置
+  17. `output_template.md` 四階段辭典 → 日本版定義留作例子，補「見國家模組」：保留＋補充
+  18. `README.md` 閱讀順序 → 四種檔都在，順序改成和 `index.md` §5 一致：描述更正
+  19. `README.md` REIT 篩選列 → Top10／Top20 留，詳細檔數更正：事實更正
+  20. `Routines_Move2History.md` 規則 6 → 「驗證未過不 commit、保留現場回報」留，還原指令換成有效的：規則語意變更（§5 第 3 條）
+  21. `Routines_Move2History.md` Step 4 第 4 點 → 原條件留，補重複檔例外：規則語意變更（§5 第 2 條）
+  22～24. `index.md` 3 處 `last_updated`／`dateModified` → 日期更新：事實更新
+  25. `index.md` §3 實測句 → 結論不變，日期更新：事實更新
+  26. `index.md` FAQ PDF → 原例外全留，補 `History/` 封存資料夾：保留＋補充
+  27. `index.md` 對照表 `sector-router` 列 → 還原成 `9084a7f` 原文，並補回 3 列：修復損壞
+  28. `index.md` 頁尾日期 → 日期更新：事實更新
+  29. `llms.txt` 閱讀順序 → 五種檔都在，順序改成和 `index.md` §5 一致：描述更正
 
 ## 3. 各組／各檔修改重點
 
