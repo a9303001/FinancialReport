@@ -9,7 +9,7 @@
   E1 SKILL.md / references 提到的 references/*.md、scripts/*.py、其他 skill 腳本路徑都存在
   E2 collectStk 內文的 §編號引用都對得到章節；其他 skill 引用「collectStk §X」也對得到
   E3 .claude/skills/*/scripts/*.py 全部能編譯（所有 skill）
-  E4 .claude/skills 與 .agents/skills 每個 skill 資料夾內容相同（--fix：以 .claude 為準複製過去）
+  E4 .claude/skills 與 .agents/skills 每個 skill 資料夾內容相同、鏡像沒有多出的 skill（--fix：以 .claude 為準複製過去、刪多出的）
   E5 git 追蹤了 .env（API key 外洩風險）
   E6 edinet.py selftest --offline 失敗（edinet 自己的命名／去重／參數／鏡像檢查）
   E7 hkexnews.py selftest --offline 失敗（hkexnews 的標題解析／FY／去重／參數／鏡像檢查）
@@ -144,6 +144,15 @@ def check_mirror(fix: bool) -> None:
             fixed.append(f"E4 已把 .claude/skills/{d.name} 同步到 .agents/skills/{d.name}（{len(diff)} 個檔不同）")
         else:
             errors.append(f"E4 .agents/skills/{d.name} 與 .claude 不同：{', '.join(diff[:5])}（用 --fix 同步）")
+    # 鏡像多出來的資料夾（.claude/skills 已刪除的 skill）也算不同，--fix 一併刪除
+    for d in sorted(p for p in MIRROR.iterdir() if p.is_dir() and p.name not in IGNORE):
+        if (MASTER / d.name).is_dir():
+            continue
+        if fix:
+            shutil.rmtree(d)
+            fixed.append(f"E4 已刪除 .agents/skills/{d.name}（.claude/skills 已無此 skill）")
+        else:
+            errors.append(f"E4 .agents/skills/{d.name} 在 .claude/skills 已不存在（用 --fix 刪除）")
 
 
 # ---------------------------------------------------------------- E5 secrets
