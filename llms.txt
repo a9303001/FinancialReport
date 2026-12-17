@@ -10,7 +10,7 @@ API base: `https://api.github.com/repos/a9303001/FinancialReport/contents` (add 
 
 Layout: one folder per company, named `<ticker><name>` (e.g. `02318中國平安`) or the bare US ticker (e.g. `UHS`). Chinese folder names need UTF-8 percent-encoding in URLs — ready-made encoded URLs for all 61 companies are listed in `index.md` §9.
 
-Read order for a single company: `AnalysisResult.md` (latest deep-dive analysis, timestamp on line 1) → `sector.md` (which sector skills apply) → latest annual report → latest quarterly / interim report → `<YYYY>_PublicOpinion.md` (market sentiment).
+Read order for a single company (same as `index.md` §5): `AnalysisResult.md` (latest deep-dive analysis, timestamp on line 1) → latest annual report → latest quarterly / interim report → `<YYYY>_PublicOpinion.md` (market sentiment) → `sector.md` (a hint only; re-classify the sector from the latest reports).
 
 ## Core documents
 
