@@ -34,6 +34,7 @@
 
 ## 5. MCP 預檢與使用紀錄
 - **預檢結果**：可用：Firecrawl、Bright Data、Apify、Exa、Playwright、yfinance、curl｜停用：無
+- **MCP 自動核准（排程指示「auto approve mcp permission」）**：已生效。repo `.claude/settings.json` 的 `permissions.allow` 含 `mcp__*` 及各 MCP 的萬用字元（brightdata、firecrawl-mcp、Apify、Exa、playwright、yfinance、sec-edgar-mcp、pymupdf4llm-mcp 等），另有 `PermissionRequest` 自動允許 hook。本輪 6 個 MCP 的所有呼叫（預檢加正式抓取，共約 20 次）都直接執行，沒有出現 `MCP tool call requires approval`，也沒有核准卡片 → 不需要使用者另外處理。依 §10.3，AI 不改權限設定檔；目前設定已足夠。
 
 | MCP 服務名稱 | 工具/函式 | 用途 |
 | :--- | :--- | :--- |
