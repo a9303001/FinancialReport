@@ -39,7 +39,7 @@ python3 $S summary --since 2026-11-01   # 另列出這天之後的個股表交�
 | `--since YYYY-MM-DD` | 無 | 列出這天（含）之後的個股表交易；`MyBuy_Analysis` 用上一版結果檔的日期偵測持股異動 |
 
 - 需要 `openpyxl`（`pip install openpyxl`）。讀 `CalcRate.xlsb` 另需 `pyxlsb`（`pip install pyxlsb`）；Windows 用 `python` 取代 `python3`。
-- 結束碼：`0` 無 DRIFT；`1` 有 DRIFT（依 §11 修正）；`2` 找不到活頁簿或缺 `openpyxl`；`3` 腳本錯誤（輸出 `SCRIPT_BUG`＋traceback，依 §11 修腳本）。
+- 結束碼：`0` 無 DRIFT；`1` 有 DRIFT（依 §11 修正）；`2` 找不到活頁簿或缺 `openpyxl`；`3` 腳本錯誤（輸出 `SCRIPT_BUG`＋traceback，依 §11 修腳本）或 `selftest` 有 FAIL（印 `FAIL #N`）。
 
 ## 1. 資料夾結構
 
@@ -92,7 +92,7 @@ Invest/
 | D | 股數 | 目前持股數 | 參照個股表 D |
 | E | 買進價 | 平均成本，**負數**（現金流出），原幣 | 參照個股表 E |
 | F | 買進市值 | 總成本，**負數**，原幣 | 參照個股表 F |
-| G | 匯率 | 原幣兌台幣，手動輸入（2026-12 版：HKD 4.2174、JPY 0.2055、USD 33.035、TWD 1） | 手動 |
+| G | 匯率 | 原幣兌台幣，手動輸入（2026-12-17 讀到：HKD 4.2226、JPY 0.2049、USD 33.063、TWD 1；會隨手動更新變動，要用時以活頁簿為準） | 手動 |
 | H | NTD市值 | `=-G*F`；實際是**台幣成本**，不是現在市值 | 公式 |
 | I | 買進% | `=H/H26`，台幣成本占總成本比重 | 公式 |
 | J | Price | 現價，手動輸入（非即時） | 手動 |

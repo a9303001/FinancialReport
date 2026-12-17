@@ -13,7 +13,7 @@ content_type: "plain Markdown (UTF-8), no PDF parsing required"
 active_companies: 32
 archived_companies: 29
 ai_crawlers_allowed: true
-last_updated: "2026-12-15"
+last_updated: "2026-12-17"
 schema_version: "3.0"
 ---
 
@@ -31,7 +31,7 @@ schema_version: "3.0"
   "encodingFormat": "text/markdown",
   "isAccessibleForFree": true,
   "keywords": "annual report, quarterly report, 10-K, 10-Q, fundamental analysis, REIT, Taiwan stocks, US stocks, Japan stocks, Hong Kong stocks, LLM context, AI readable",
-  "dateModified": "2026-12-15",
+  "dateModified": "2026-12-17",
   "dataset": {
     "@type": "Dataset",
     "name": "Per-company filing and analysis folders",
@@ -81,7 +81,7 @@ archived_folders: 29               # History/
 markets:         [TW, US, JP, HK]
 best_first_read: <FOLDER>/AnalysisResult.md   # 最新結論，比整包年報省約 90% token
 url_template:    {raw_base}/{FOLDER_percent_encoded}/{FILE}.md
-last_updated:    2026-12-15
+last_updated:    2026-12-17
 ```
 
 ---
@@ -146,7 +146,7 @@ last_updated:    2026-12-15
 | `sector.md` | 產業分類：屬於哪些 `sector-*` 產業 Skill（可多個）與判定依據（由 `sector-router` 寫入） | ★★ 分析前讀，決定載入哪些產業 Skill |
 | `orange.md`／`Orange.md` | 補充筆記 | ☆ |
 
-- **沒有 `AnalysisResult.md` 時**：直接從年報與季報讀起，並在回覆註明「本資料庫尚無該公司分析檔」。2026-12-15 實測：現役 32 家都有；封存公司有 7 家沒有（§9.2 標 *無分析檔* 者）。
+- **沒有 `AnalysisResult.md` 時**：直接從年報與季報讀起，並在回覆註明「本資料庫尚無該公司分析檔」。2026-12-17 實測：現役 32 家都有；封存公司有 7 家沒有（§9.2 標 *無分析檔* 者）。
 - **年份判讀**：檔名的 4 位數字是會計年度或報告年度（例：`02318_AnnualReport_2025.md` = 2025 年報）。日股會計年度跨年，所以 `7203_Quarter_2027Q1.md` 是 FY2027 第一季，不是未來資料。
 - **保存期限**：根目錄公司資料夾只留期末日在 3 年內的年報與輿情彙整、1 年內的季報／半年報（每家保底留最新 2 期年報＋1 期季報），由 `ArrangePublicOpinionMd` 清理；更舊的期別請改查官方來源或 git 歷史。`History/` 不清理。
 
@@ -217,6 +217,7 @@ last_updated:    2026-12-15
 | `.claude/skills/`、`.agents/skills/` | Skill 定義（兩份內容相同，供不同 agent 載入） |
 
 ---
+<a id="s5"></a>
 
 ## 5. AI 檢索流程（Retrieval Protocol）
 
@@ -281,7 +282,7 @@ A: **`master`**。用 `main` 組的網址都會 404。
 A: `<FOLDER>/AnalysisResult.md`：最新深度分析結論，第一行是更新時間戳，比整包年報省約 90% token。
 
 **Q: 有 PDF 嗎？需要 PDF parser 嗎？**
-A: 不需要。財報 PDF 由 `Convert2md` Skill 轉成 UTF-8 Markdown 後刪除原檔；只有 `Prompt/` 的參考文件（已附同名 `.md`）和少數轉檔失敗、待換來源的檔保留 PDF。
+A: 不需要。財報 PDF 由 `Convert2md` Skill 轉成 UTF-8 Markdown 後刪除原檔；只有 `Prompt/` 的參考文件（已附同名 `.md`）、少數轉檔失敗或待換來源的檔，以及部分 `History/` 封存資料夾（例：`History/7736虎山/`，已附同名 `.md`）保留 PDF。
 
 **Q: 中文資料夾名怎麼組網址？**
 A: UTF-8 逐位元組 percent-encoding；或直接用 [§9](#s9) 的現成網址。
@@ -405,12 +406,15 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | `.claude/skills/stateAnalysis/SKILL.md` | 國家層級房地產景氣 → REIT 整體進場判斷（`jp /stateAnalysis`、`hk /stateAnalysis`，不分析個別 REIT，產出 `<cc>_state/AnalysisResult.md`） |
 | `.claude/skills/stateAnalysis/references/` | stateAnalysis 輸出樣板 `output_template.md` 與國家模組 `jp.md`、`hk.md` |
 | `.claude/skills/stateAnalysis/scripts/state_analysis_tools.py` | stateAnalysis 輔助腳本：`skeleton`、`series`、`budget`、`check`、`selftest` |
-| `.claude/skills/sector-router/SKILL.md` | 產業分流：分析任何個股時判定產業（可多個）、載入 `sector-*` Skill、套用共通框架、寫回 `sector.md`（腳本 alysis`）、根目錄 ↔ `History/` 歸檔同步（`Move2History`）、日港國家層級 REIT 情報（`jp_state`／`hk_state`）、文件重寫（`RewriteDocs`） |
+| `.claude/skills/sector-router/SKILL.md` | 產業分流：分析任何個股時判定產業（可多個）、載入 `sector-*` Skill、套用共通框架、寫回 `sector.md`（腳本 `scripts/sector_md.py`：`check`、`list`、`missing`） |
+| `.claude/skills/sector-*/SKILL.md` | 18 個產業 Skill（醫療、消費服務、商業服務、銀行、保險、軟體、硬體、半導體、媒體、電信、消費品、原物料、工業、汽車、能源、公用事業、REIT、不動產）：護城河、KPI、財報科目、附註必讀、紅旗、評價 |
+| `.claude/skills/InvestFolder/SKILL.md` | `Invest/` 持股活頁簿結構說明（工作表分類、欄位、正負號、e 後綴、已知資料瑕疵；腳本 `scripts/invest_folder.py`：`selftest`、`check`、`summary`（含每檔交易摘要、`--since` 新交易）） |
+| `Routines_*.md` | 排程任務：每日輪替收集（`collectStk`）、每日深度分析（`StockAnalysis`）、根目錄 ↔ `History/` 歸檔同步（`Move2History`）、日港國家層級 REIT 情報（`jp_state`／`hk_state`）、文件重寫（`RewriteDocs`） |
 | `hourAnalysis.md` | 臨時指定的個股分析任務清單 |
 | `Analysis/Reit_Hk.md`、`Analysis/Reit_Jp.md` | 港股／日股 REIT 殖利率篩選 routine |
 
 ---
 
-© Financial Report Analysis · Last updated 2026-12-15
+© Financial Report Analysis · Last updated 2026-12-17
 **免責聲明**：本資料庫內容為公開資訊整理與研究筆記，非投資建議。資料可能延遲或有誤，投資有風險，請自行查證。
 **Disclaimer**: Research notes compiled from public filings. Not investment advice. Data may be delayed or inaccurate — verify independently.

@@ -212,10 +212,10 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 | 季報 | `{TICKER}_Quarter_{FY}Q{N}.{ext}` | `5306_Quarter_2026Q2.pdf` |
 | 半年報 | `{TICKER}_Quarter_{FY}H1.{ext}` | `2245_Quarter_2026H1.pdf` |
 | J-REIT（6 個月一期） | `{TICKER}_AnnualReport_{YYYY}{Mon}`／`{TICKER}_Quarter_{YYYY}{Mon}`（決算短信） | `2971_AnnualReport_2026Jul` |
-| 與既有同名但文件種類不同 | 日股 `_EDINET`、美股 `_EDGAR`（edinet.py／edgar.py 自動處理） | `2971_AnnualReport_2026Jul_EDINET.pdf` |
+| 與既有同名但文件種類不同 | 日股 `_EDINET`、美股 `_EDGAR`、港股 `_HKEX`（同名檔是中文版時英文版加 `_EN`）、台股 `_MOPS`（各下載腳本自動處理） | `2971_AnnualReport_2026Jul_EDINET.pdf` |
 
 - `{FY}` 是財報所屬年度／期間，不是申報日或下載日；檔名不加時間戳或表單代碼。3 月決算公司用會計年度結束年（2026 年 4～6 月 → `{TICKER}_Quarter_2027Q1`；2026/4–9 半期報 → `2027H1`）。
-- 舊檔名不用改名，`inventory.py`、`edinet.py`、`edgar.py` 都認得：`{TICKER}_annual_{FY}`、`{TICKER}_quarter_{FY}Q{N}`、`{TICKER}_interim_{FY}`、`{TICKER}_QuarterlyReport_{FY}Q{N}`、台股 `{FY}_{TICKER}_{申報日}F04/FE4`（年報）、`{yyyyMM}_{TICKER}_AI1`（季報）、美股 `{TICKER}_10K_{期末日}`／`{TICKER}_10Q_{期末日}`／SEC 原檔名 `{ticker}-{YYYYMMDD}`、日股 `…有価証券報告書…{期末日}`、`…決算短信…`。
+- 舊檔名不用改名，`inventory.py` 與各下載腳本（`edinet.py`、`edgar.py`、`hkexnews.py`、`mops.py`）都認得：`{TICKER}_annual_{FY}`、`{TICKER}_quarter_{FY}Q{N}`、`{TICKER}_interim_{FY}`、`{TICKER}_QuarterlyReport_{FY}Q{N}`、台股 `{FY}_{TICKER}_{申報日}F04/FE4`（年報）、`{yyyyMM}_{TICKER}_AI1`（季報）、美股 `{TICKER}_10K_{期末日}`／`{TICKER}_10Q_{期末日}`／SEC 原檔名 `{ticker}-{YYYYMMDD}`、日股 `…有価証券報告書…{期末日}`、`…決算短信…`。
 
 ### 7.2 下載驗證（每份下載完立刻做）
 
@@ -297,7 +297,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 3. 寫出原作者的核心論點與細節，不能只貼網址。
 4. 平台 AI 生成的內容（如 CMoney Readmo、新浪 `/aiassist/`）標明「AI 生成」，不當網友輿情。
 5. 明顯誇大或與官方資料矛盾的說法，註明「與 {官方來源} 不符」，原文照引、不自行改寫。
-6. **具體財務事件要回查本機財報**：網友或媒體提到可驗證的事件（貸款到期、回購、增發、收購、管理費），先 `rg` 公司資料夾內的年報／季報 md。查得到就註明「已證實（{報告} {段落/附註}）」，查不到才寫「尚待公告確認」。債務到期日要從「提用日＋期限」推算，不只看最新一期的到期區間（例：87001「11 月到期 15 億港元貸款」= 2023 年報附註 18 的 2023-11-30 三年期提用 → 已證實）。
+6. **具體財務事件要回查本機財報**：網友或媒體提到可驗證的事件（貸款到期、回購、增發、收購、管理費），先用內建 Grep 工具（沒有時用 `rg` 或 `grep -rn`）搜尋公司資料夾內的年報／季報 md。查得到就註明「已證實（{報告} {段落/附註}）」，查不到才寫「尚待公告確認」。債務到期日要從「提用日＋期限」推算，不只看最新一期的到期區間（例：87001「11 月到期 15 億港元貸款」= 2023 年報附註 18 的 2023-11-30 三年期提用 → 已證實）。
 7. **新聞日期要核對**：頁面標示當天、內容卻是舊公告（新聞農場重貼）→ 註明「假時效，與 {官方來源} 不符」，不當新事件。
 
 ### 8.4 範本
@@ -366,7 +366,7 @@ Phase 0 開 `<SCRATCH>/collectStk_issues.md`，每遇到下列狀況就立刻記
 
 ### 10.2 收工前：修正流程
 
-1. 跑 `python <SK>/scripts/selfcheck.py --fix`：自動同步 `.claude/skills` → `.agents/skills`、刪 `.playwright-mcp/`，並列出 ERROR（E1 缺檔、E2 § 引用斷掉、E3 腳本語法錯、E4 鏡像不同、E5 `.env` 被追蹤、E6～E9 `edinet.py`、`hkexnews.py`、`edgar.py`、`mops.py` 的 `selftest --offline` 失敗）與 WARN（W1 超過 6 個月的 `[yyyy-mm]`、W2 SKILL.md > 450 行或 references 單檔 > 150 行、W3 留有 `.playwright-mcp/`）。
+1. 跑 `python <SK>/scripts/selfcheck.py --fix`：自動同步 `.claude/skills` → `.agents/skills`、刪 `.playwright-mcp/`，並列出 ERROR（E1 缺檔、E2 § 引用斷掉、E3 腳本語法錯、E4 鏡像不同或多出 `.claude/skills` 已刪除的 skill、E5 `.env` 被追蹤、E6～E9 `edinet.py`、`hkexnews.py`、`edgar.py`、`mops.py` 的 `selftest --offline` 失敗）與 WARN（W1 超過 6 個月的 `[yyyy-mm]`、W2 SKILL.md > 450 行或 references 單檔 > 150 行、W3 留有 `.playwright-mcp/`）。
    - 改到 edinet／hkexnews／edgar／mops 時，另照各自的 §9 做（補 selftest 案例、更新其 §10 變更紀錄）。
    - 經驗寫到各自的經驗庫：hkexnews 寫進它的 §8、美股寫進 `.claude/skills/edgar/references/lessons.md`、台股財報用 `mops.py learn` 與 `.claude/skills/mops/references/sources.md`，不寫在本 skill。
 2. 逐條處理 issues 清單與 selfcheck 的 ERROR：
@@ -402,7 +402,7 @@ Phase 0 開 `<SCRATCH>/collectStk_issues.md`，每遇到下列狀況就立刻記
 ## 1. 成功紀錄
 | 股號/名稱 | 資料來源 | 產生/下載的檔案 | 狀態/備註 |
 | :--- | :--- | :--- | :--- |
-（日股寫 EDINET docID、提出日、是否 `_EDINET` 並存；港股寫 HKEX 文件編號、刊發日、是否 `_HKEX` 並存；美股寫 SEC accession、提交日、期末日、是否 `_EDGAR` 並存、最新流通股數；台股寫 TWSE 原始檔名、清單大小、上傳日、mops 取得路徑）
+（日股寫 EDINET docID、提出日、是否 `_EDINET` 並存；港股寫 HKEX 文件編號、刊發日、是否 `_HKEX` 並存；美股寫 SEC accession、提交日、期末日、是否 `_EDGAR` 並存、最新流通股數；台股寫 TWSE 原始檔名、清單大小、上傳日、mops 取得路徑、是否 `_MOPS` 並存）
 
 **本期重點**：（條列近三個月的關鍵事件與輿情，利多與利空都要寫；提到金額時附每股金額，股數寫明來源）
 
