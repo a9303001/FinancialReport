@@ -1,6 +1,6 @@
 ---
 company_folder: EVTC
-updated: 2026-12-02
+updated: 2026-12-19
 basis_period: FY2025 10-K＋2026 Q3 10-Q
 special: []
 sectors:
@@ -22,4 +22,4 @@ sectors:
 - **未載入業務**：無
 - **判定依據**：2026 Q3 10-Q Note 16 分部資料顯示公司不揭露分部 GAAP 營業利益而以 Segment Adjusted EBITDA 為核心績效指標；波多黎各三大支付與 IT 外包分部合計佔 66.9%，屬技術型商業服務主業，拉美分部隨併購 Sinqia 與 Dimensa 擴張至 33.1%，具顯著垂直金融軟體特性故加載 `sector-software`
 - **資料來源**：`EVTC/EVTC_AnnualReport_2025.md`（Segment Information）、`EVTC/EVTC_Quarter_2026Q3.md`（Note 16 Segment Information）
-- **與上次差異**：首次判定
+- **與上次差異**：產業不變（2026-12-19 重新判定：仍以 2026 Q3 10-Q 分部 Adjusted EBITDA 為依據，比重 66.9%／33.1% 未變，尚無新季報）
