@@ -35,7 +35,7 @@
 
 ## §5.6 雪球
 
-1. 先用 Bright Data `web_fetch`（舊名 `scrape_as_markdown`）抓 `https://xueqiu.com/S/{代號}`（可跳過內建工具）。單篇長文 `xueqiu.com/{用戶id}/{貼文id}` 也用 Bright Data（`text` 格式），第一次常回空白，重試 1 次即可取得全文與「发布于」時間 [2026-12]。2026-11 對 `S/SZ003816`、`S/01044` 個股頁皆 45 秒逾時，連續失敗時可直接跳第 2 步。
+1. 先用 Bright Data `web_fetch`（舊名 `scrape_as_markdown`）抓 `https://xueqiu.com/S/{代號}`（可跳過內建工具）。單篇長文 `xueqiu.com/{用戶id}/{貼文id}` 也用 Bright Data（`text` 格式），第一次常回空白，重試 1 次即可取得全文與「发布于」時間 [2026-12]。2026-11 對 `S/SZ003816`、`S/01044` 個股頁皆 45 秒逾時；2026-12-22 對 `S/SH600660` 回 200 但只有行情框、沒有討論流 → 個股頁直接跳第 2 步（Bright Data 只留給單篇）[2026-12]。
 2. Bright Data 失敗或回 `bad_endpoint`（KYC）→ `firecrawl_scrape` 搭 `proxy: stealth`、`formats: ["markdown"]`、`waitFor: 5000`（必須帶：2026-12 實測不帶時只回行情頁框、沒有討論流），可取個股頁討論流（作者、相對時間「N小时前」或 `MM-DD HH:MM`、單篇網址與摘要）。2026-11 曾用 `formats: ["query"]` directQuote 成功，但 2026-11-30 該格式回空，改用 markdown [2026-12]。Apify 只拿到 WAF 外殼、Playwright 回 567，兩者略過。
 3. Bright Data 與 Firecrawl 都不可用（預檢停用或失敗）→ 直接用 Exa `web_search_exa`（query 寫「雪球 {公司名} {代號} 讨论 {年月}」）[2026-11]：
    - 會回傳雪球單篇頁的索引全文，含「发布于 YYYY-MM-DD HH:MM」、回覆數與部分留言（Exa `Published` 欄位標 `Z` 但實為北京時間，以「发布于」為準）。
