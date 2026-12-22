@@ -87,7 +87,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - 日銀 `boj.or.jp`：金融政策會合（年 8 次）、短觀（4/7/10/12 月）
 - 10 年 JGB：財務省 `mof.go.jp/jgbs/reference/interest_rate/jgbcm.csv`（當月）、`…/data/jgbcm_all.csv`（歷史），cp932（每營業日）[2026-11]
 - CPI（含民営家賃）：`stat.go.jp/data/cpi/sokuhou/tsuki/pdf/zenkoku.pdf` 固定網址每月覆寫（20 日前後）[2026-11]
-- 國交省 `mlit.go.jp`：不動產價格指數（月底；2026-11-30 恢復公布 4 月分，5 月分以後官方稱 12 月上旬補發）、地價公示／基準地價（3/9 月）、建築著工 `mlit.go.jp/report/press/content/kencha{令和年}{月2碼}.pdf`（月底）[2026-12]
+- 國交省 `mlit.go.jp`：不動產價格指數（月底；2026-11-30 恢復公布，2026-12-11 已補到 8 月分與第 2 季）、地價公示／基準地價（3/9 月）、建築著工 `mlit.go.jp/report/press/content/kencha{令和年}{月2碼}.pdf`（月底）[2026-12]
 - 不動產經濟研究所新築公寓：列表 `fudousankeizai.co.jp/mansion`，PDF 在 `/share/mansion/{id}/…pdf`（中旬）[2026-11]
 - 東日本 REINS 月例速報：`reins.or.jp` 用 curl／Exa／Firecrawl 都失敗（憑證鏈不完整；TLS 驗證保持開啟）→ 改用 `jutaku-s.com`＋`prbase-realestate.com` 交叉核對（10 日前後）[2026-11]
 - 毎月勤労統計 `mhlw.go.jp/toukei/itiran/roudou/monthly/…/houdou*.pdf`（上旬）、內閣府 GDP `esri.cao.go.jp/…/gaiyou*.pdf`（季後中旬）；經產省商業動態 curl 403 → 改 e-Stat／Exa [2026-11]
@@ -113,7 +113,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 ### 4.2 香港（hk）— 另跑 §5
 
 **A 官方／政策**
-- HKMA：每日隔夜／1M HIBOR、基本利率 `api.hkma.gov.hk/…/daily-monetary-statistics/daily-figures-interbank-liquidity`；3M 在 `monthly-statistical-bulletin/er-ir/hk-interbank-ir-daily`（有延遲）；貨幣與按揭統計（每月）[2026-11]
+- HKMA：每日隔夜／1M HIBOR、基本利率 `api.hkma.gov.hk/…/daily-monetary-statistics/daily-figures-interbank-liquidity`；3M 在 `monthly-statistical-bulletin/er-ir/hk-interbank-ir-daily`（有延遲）；連不上時改讀銀行公會 `hkab.org.hk/tc/rates/hibor`（全天期當日定盤）[2026-12]；貨幣與按揭統計（每月）[2026-11]
 - 差估署 RVD Excel：`rvd.gov.hk/doc/en/statistics/his_data_{n}.xls`（3 住宅租金、4 住宅售價、8 寫字樓租金、9 寫字樓售價、12 零售；「所有類別」第 29 欄；`Last-Modified`＝發布日；需 `xlrd`）（月底）[2026-11]
 - 土地註冊處、統計處（零售、失業、GDP、CPI）新聞稿：經 `info.gov.hk/gia/general/{yyyyMM}/{dd}.htm` 按日索引找（只掃窗口內約 30 頁，請求最少）[2026-11]
 - 中原 CCL：`hk.centanet.com/CCI/index`，漲跌號解析 `window.__NUXT__`（每週五）[2026-11]
@@ -128,7 +128,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 **D REIT 市場**：只收市場層級（口徑見 `stateAnalysis/references/hk.md`「REIT 市場口徑」）：全名單收盤、殖利率、市值，以及新上市、除牌、合併、大型增資等影響整體市場的 HKEXnews 公告。
 - 上市 REIT 11 檔 [2026-11-20 核對]：00823 領展、02778 冠君、00778 置富、00435 陽光、00808 泓富、00405 越秀、01881 富豪、87001 匯賢（RMB）、01426 春泉、01503 招商局商業、02191 順豐（2026-10-29 公布出售全部物業後清盤除牌，完成後刪除）。每次執行都核對新上市／除牌並改寫這一行，因為 `stateAnalysis/references/hk.md` 的市場範圍以這一行為準。
 - 公告：用 `hkexnews` skill 搜尋 `hkexnews.py search --code {代號} --from {WINDOW_START} --type all --json`，PDF 用 `hkexnews.py fetch --url {search 回傳的 url} --dest {路徑} --code {代號}`。網址一律用 `search` 回傳的 `url`，因為中文版編號＝英文 +1 且多 `_c`，自己組會 404（見 hkexnews §4.1）。
-- 名單＋收盤＋殖利率＋市值：curl `hkex.com.hk/market-data/securities-prices/real-estate-investment-trusts`，grep `return "evL…"` 取 token → `www1.hkex.com.hk/hkexwidget/data/getreitfilter?lang=eng&token={token}&sort=5&order=0&all=1&qid=1&callback=cb`（Referer `hkex.com.hk`）[2026-11]
+- 名單＋收盤＋殖利率＋市值：curl `hkex.com.hk/market-data/securities-prices/real-estate-investment-trusts`，grep `return "evL…"` 取 token → `www1.hkex.com.hk/hkexwidget/data/getreitfilter?lang=eng&token={token}&sort=5&order=0&all=1&qid=1&callback=cb`（Referer `hkex.com.hk`）[2026-11]；連不上時改讀 `etnet.com.hk/www/tc/stocks/sector_reit.php`（伺服器渲染的 11 檔報價、市值、周息率）[2026-12]
 - `Log/hkexnews_error.md` 出現 `URL_FIXED` 就代表呼叫端自己組了網址（2026-12-09 中文編號漏 `_c`，11 檔全部 404）→ 改用 `search` 回傳的 `url` [2026-12]
 - 恒生 REIT 指數沒有免授權來源，以 HKEX 殖利率表代替 [2026-11]
 
