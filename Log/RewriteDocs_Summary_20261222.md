@@ -85,10 +85,9 @@
 ## 1. 總覽
 
 - 上面第一次執行合併進 `master` 後，範圍內檔案一字未改（之後只有 `2245詠勝昌/`、`2249湧盛/` 的分析檔更新）。
-- **這輪是複查，沒有整份重寫，也沒有重讀全部檔案**：
-  - 完整讀過：`AGENTS.md`、`CLAUDE.md`、`README.md`、`index.md`、`llms.txt`、`hourAnalysis.md`、5 個範圍內的 `Routines_*.md`、`collectStk/SKILL.md` 與 `references/sites_hk_cn.md`、`sites_jp.md`。
-  - 其他 Skill 檔只跑腳本檢查、引用檢查和關鍵字搜尋，沒有逐行重讀，也沒有寫 §5 步驟 2 要求的規則清單。
-- 修改 4 個文件（另同步 `.agents/skills/` 鏡像）；總行數 7,599 → 7,599，各檔行數都沒變。
+- **範圍內 50 個檔全部完整讀過**（根目錄 10 個 `.md`＋`llms.txt`、39 個 Skill `.md`），每個檔都有規則清單與問題清單（暫存於 scratchpad `rules/`，不 commit）。
+- **沒有整份重寫**：文字已符合 §2 寫法標準，所以只改有證據的錯誤，其餘一字未動。
+- 修改 5 個文件（另同步 `.agents/skills/` 鏡像）；總行數 7,599 → 7,599，各檔行數都沒變。
 
 ## 2. 驗證結果
 
@@ -99,11 +98,14 @@
 - 引用地圖：改前、改後都是 269 筆。`mops/references/sources.md` 引用的 `collectStk §5.1` 不是 SKILL.md 的標題，而是 §5 指引表的一列，內容在 `references/sites_tw.md`，屬正常
 - 輪替表：`Routines_collectStk.md`、`Routines_StockAnalysis.md`、`index.md` §4.1 的 32 間公司，日期、資料夾、順序完全相同，資料夾都存在；`index.md` §9 的 61 個網址都對得到實際檔案或資料夾
 
+- 規則逐條核對：以這輪開始前的版本為準，每個非空行算一條規則，共 5,696 條。5,689 條一字未動；7 條有改寫，都只是補參數或檔名，原意保留（`index.md` L140；`collectStk/SKILL.md` L110、L132；`sites_hk_cn.md` L17；`sites_jp.md` L17；`sites_tw.md` L12、L15）
+- 範例核對：`StockAnalysis` 三組樣板（FCF 年序、REIT 配息、每股化）的算式重算後都正確；`stateAnalysis` §4.1 各章預算合計等於寫明的 523 行
+
 ## 3. 修改重點
 
-- `collectStk/SKILL.md` §3.1、§3.0.2，`sites_hk_cn.md` §4.3，`sites_jp.md` §4.4：
-  - 問題：三處都教用 Firecrawl 的 `query` 格式，但沒寫 `queryOptions.prompt` 必填；實測只給 `formats: ["query"]` 會報錯。
-  - 修正：完整參數只寫在 §3.1，其他兩份檔與 §3.0.2 改成引用。用みんかぶ 7203 頁實測，補上 `prompt` 後成功取得目標株価與三項評價；該列驗證月份更新為 `[2026-12]`。
+- `collectStk/SKILL.md` §3.1、§3.0.2，`sites_hk_cn.md` §4.3，`sites_jp.md` §4.4，`sites_tw.md` §4.2（CMoney、財報狗兩列）：
+  - 問題：五處都教用 Firecrawl 的 `query` 格式，但沒寫 `queryOptions.prompt` 必填；實測只給 `formats: ["query"]` 會報錯。
+  - 修正：完整參數只寫在 §3.1，其他三份檔與 §3.0.2 改成引用。用みんかぶ 7203 頁實測，補上 `prompt` 後成功取得目標株価與三項評價；該列驗證月份更新為 `[2026-12]`。
 - `index.md` §3：並存檔的檔名樣式原本只列 `_EDINET`、`_EDGAR`，補上 `_HKEX`、`_EN`（港股）與 `_MOPS`（台股），和 `collectStk` §7.1 一致。
 
 ## 4～6. 刪除項目、規則語意變更、範圍外的修改
