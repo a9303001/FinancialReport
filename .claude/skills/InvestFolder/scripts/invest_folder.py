@@ -100,7 +100,7 @@ def dividend_done(sheet_name: str, company_name=None) -> bool:
 
 def base_name(sheet_name: str, company_name=None) -> str:
     n = norm(sheet_name)
-    return n[:-1] if dividend_done(n, company_name) else n
+    return n[:-1].rstrip(".") if dividend_done(n, company_name) else n
 
 
 def parse_sheet_ref(formula) -> tuple[str, str] | None:
@@ -620,6 +620,7 @@ def selftest() -> int:
         (dividend_done("jp.Sone", "JP.Sone"), False), (dividend_done("jp.Sonee", "JP.Sone"), True),
         (dividend_done("Mae"), False), (dividend_done("e"), False), (dividend_done("湧盛", "湧盛"), False),
         (base_name("弘帆e", "弘帆"), "弘帆"),
+        (dividend_done("hk.春泉Reits.e", "hk.春泉Reits"), True), (base_name("hk.春泉Reits.e", "hk.春泉Reits"), "hk.春泉Reits"),
         (parse_sheet_ref("=台產e!A39"), ("台產e", "A39")), (parse_sheet_ref("='hk.平安'!$B$14"), ("hk.平安", "B14")),
         (parse_sheet_ref("=-G2*F2"), None), (parse_sheet_ref(12), None),
         (currency_of("hk.中移", 4.2), "HKD"), (currency_of("jp.RS", 0.2), "JPY"), (currency_of("台產e", 1), "TWD"),
