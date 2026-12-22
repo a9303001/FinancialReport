@@ -107,7 +107,7 @@ MCP 分兩類，故障原因與修法不同：
 | Bright Data `Residential Failed (bad_endpoint)` | 帳號未完成 KYC | 只停用需要 residential 的站（雪球、LIHKG），其他照用 |
 | Bright Data `502 origin_bad_gateway` | 閘道暫時故障，不算帳號級 | 照 §3.1 試 2 次即換，不空等 `retry_after` |
 | Bright Data 預檢 `Page timed out ... did not load within 45 s`（連 `example.com` 也逾時） | 暫時性逾時，不是帳號級（2026-12-05 預檢逾時後，同輪仍成功抓到雪球單篇） | 列為「可用（預檢逾時）」，本輪照用；個別站點再失敗才照 §3.1 換工具 [2026-12] |
-| 雲端代理回 `connect_rejected`（`curl` rc=56，host 未放行） | 環境網路政策擋直連，不是網站封鎖 | 本輪 `curl` 直連改走 MCP；新聞與公告頁用 `firecrawl_scrape` 搭 `formats: ["query"]` + `queryOptions.mode: directQuote` 只取正文；財報 PDF 無法落地時，報告列出檔名與下載網址供下次補抓 |
+| 雲端代理回 `connect_rejected`（`curl` rc=56，host 未放行） | 環境網路政策擋直連，不是網站封鎖 | 本輪 `curl` 直連改走 MCP；新聞與公告頁用 `firecrawl_scrape` 的 `query` 格式只取正文（參數見 §3.1）；財報 PDF 無法落地時，報告列出檔名與下載網址供下次補抓 |
 
 預檢結果寫成一行並寫進報告 §5，例：`可用：Firecrawl、Bright Data、Exa、Playwright、yfinance、curl｜停用：Apify（Monthly usage hard limit exceeded）`。
 
@@ -129,7 +129,7 @@ MCP 分兩類，故障原因與修法不同：
 
 1. **先查 §4 站點知識庫**：該站有已驗證的免 MCP 捷徑（官方 API、SSR 頁、替代站）就直接用，成功即止。
 2. **內建工具**：`curl`／`WebFetch`。
-3. **MCP 鏈**：`firecrawl_scrape` → Bright Data `web_fetch` → Apify → Playwright，依序遞補，任一成功即止；預檢停用的直接略過。Apify 抓一般網頁用 `apify--web-fetch` 或 `apify/rag-web-browser`（`query` 填網址、`maxResults: 1`，一次約 0.01 CU）。
+3. **MCP 鏈**：`firecrawl_scrape` → Bright Data `web_fetch` → Apify → Playwright，依序遞補，任一成功即止；預檢停用的直接略過。Apify 抓一般網頁用 `apify--web-fetch` 或 `apify/rag-web-browser`（`query` 填網址、`maxResults: 1`，一次約 0.01 CU）。`firecrawl_scrape` 要只取指定段落的原文時，用 `formats: ["query"]` 搭 `queryOptions: {"prompt": "<要取的內容>", "mode": "directQuote"}`（約 5 credits）；`prompt` 必填，缺了會回 `formats "query" needs queryOptions with a non-empty prompt`。工具 schema 沒列出 `query`，但 2026-12-22 實測可用；如果失敗或回空，就改 `formats: ["markdown"]` [2026-12]。
 4. **索引**：整條鏈失敗，或 §4 註明「只能取索引」時，用 `firecrawl_search`／Bright Data `search_engine`／Exa `web_search_exa`／`WebSearch`（搭 `site:` 或 `allowed_domains`），依 §3.6 標註。
 
 執行規則：
