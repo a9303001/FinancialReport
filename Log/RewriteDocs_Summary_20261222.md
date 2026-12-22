@@ -77,3 +77,40 @@
 3. **香港第 3 盞燈的定義**（12-15 提出）：`hk.md` 五盞燈寫「一線二手環比連 6 月 ≥ 0」，同檔 4 個月規則卻寫「≥ 3 城聯合通過 → 燈 3 可轉綠」，兩個條件不同。建議擇一；這會影響燈號，所以沒有代為決定。
 4. **順豐房託（02191）預計 2026-12-24 最後交易**：除牌後，`collectState` §4.2 的 11 檔名單要改成 10 檔，下次跑 hk 時會核對。
 5. **12-15 提出、仍未處理的其他項目**：selftest 參數比對規則、`collectStk/references` 的籌碼與技術面描述、電信轉售的產業歸屬、`sector-router` §7 經驗日期格式、範圍外輿情檔的舊章節號。
+
+---
+
+# 同日第二次執行（2026-12-22 14:52 台北時間，排程觸發）
+
+## 1. 總覽
+
+- 上面第一次執行合併進 `master` 後，範圍內檔案一字未改（之後只有 `2245詠勝昌/`、`2249湧盛/` 的分析檔更新）。
+- **這輪是複查，沒有整份重寫，也沒有重讀全部檔案**：
+  - 完整讀過：`AGENTS.md`、`CLAUDE.md`、`README.md`、`index.md`、`llms.txt`、`hourAnalysis.md`、5 個範圍內的 `Routines_*.md`、`collectStk/SKILL.md` 與 `references/sites_hk_cn.md`、`sites_jp.md`。
+  - 其他 Skill 檔只跑腳本檢查、引用檢查和關鍵字搜尋，沒有逐行重讀，也沒有寫 §5 步驟 2 要求的規則清單。
+- 修改 4 個文件（另同步 `.agents/skills/` 鏡像）；總行數 7,599 → 7,599，各檔行數都沒變。
+
+## 2. 驗證結果
+
+- `selfcheck.py`：`0 error, 0 warning`；`state_analysis_tools.py selftest`：`0 個 FAIL｜WARN 0`；`sector_md.py check`：檢查 32 個、失敗 0 個
+- `diff -rq .claude/skills .agents/skills`：沒有輸出；超過 1000 行的檔：沒有；`collectStk/SKILL.md` 439 行（上限 450）
+- frontmatter：30 個 Skill 全部 OK
+- 修改前另跑：4 個下載 Skill 的 `selftest --offline` 全過、`check_result.py selftest` 35/35、`invest_folder.py selftest` 50/50、`check` DRIFT 0（這輪沒有改腳本）
+- 引用地圖：改前、改後都是 269 筆。`mops/references/sources.md` 引用的 `collectStk §5.1` 不是 SKILL.md 的標題，而是 §5 指引表的一列，內容在 `references/sites_tw.md`，屬正常
+- 輪替表：`Routines_collectStk.md`、`Routines_StockAnalysis.md`、`index.md` §4.1 的 32 間公司，日期、資料夾、順序完全相同，資料夾都存在；`index.md` §9 的 61 個網址都對得到實際檔案或資料夾
+
+## 3. 修改重點
+
+- `collectStk/SKILL.md` §3.1、§3.0.2，`sites_hk_cn.md` §4.3，`sites_jp.md` §4.4：
+  - 問題：三處都教用 Firecrawl 的 `query` 格式，但沒寫 `queryOptions.prompt` 必填；實測只給 `formats: ["query"]` 會報錯。
+  - 修正：完整參數只寫在 §3.1，其他兩份檔與 §3.0.2 改成引用。用みんかぶ 7203 頁實測，補上 `prompt` 後成功取得目標株価與三項評價；該列驗證月份更新為 `[2026-12]`。
+- `index.md` §3：並存檔的檔名樣式原本只列 `_EDINET`、`_EDGAR`，補上 `_HKEX`、`_EN`（港股）與 `_MOPS`（台股），和 `collectStk` §7.1 一致。
+
+## 4～6. 刪除項目、規則語意變更、範圍外的修改
+
+- 都沒有。
+
+## 7. 待使用者確認
+
+1. 第一次執行列的 5 項都還在，沒有新增規則面的疑問。
+2. **這個排程今天跑了兩次**：第一次的 commit 在 09:14，這次 14:52 觸發。如果不是刻意的，建議檢查是否有重複的排程。
