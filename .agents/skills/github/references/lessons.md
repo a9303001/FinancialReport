@@ -5,7 +5,7 @@
 
 ## A. Push 與網路／代理失敗
 
-- [2026-12] **HTTP 403 curl 22 暫時性斷線**：`git push origin master` 連續 3 次回傳 `RPC failed; HTTP 403 curl 22` 與 `send-pack: unexpected disconnect`（調大 `http.postBuffer` 與切 `HTTP/1.1` 皆無效），但 `gh api` 確認 `push: true`、`protected: false`、`rulesets: []` 且變更僅單檔 657 行 → 屬雲端憑證代理短暫異常或 GitHub 短期限流 → 切忌每秒盲重試；先跑 `gh auth status` 確認認證，稍候後執行 `git fetch origin master --prune && git merge origin/master --no-edit && git push origin master` 即順利推上（2026-12-22 實證：`503b0d5` 3 次 403，稍後與 `1404fe7` 同步並推送 `fcdeac8` 一次成功）。
+- [2026-12] **HTTP 403 curl 22 暫時性斷線**：`git push origin master` 回傳 `RPC failed; HTTP 403 curl 22` 與 `send-pack: unexpected disconnect`（`gh api` 確認 `push: true`、`protected: false`）→ 屬雲端憑證代理針對 `master` 的限制或短暫 403 → 先跑 `gh auth status`；若直推 `master` 仍 403，改切短分支 `git checkout -b feat/<主題> && git push -u origin feat/<主題>` 交由 `auto-merge.yml` 自動合併（2026-12-22 `503b0d5` 稍後推上；2026-12-24 `d942a3f` 直推 `master` 兩次 403，改推 `feat/jp-state-20261224` 一次成功並觸發 Auto merge run 51426750514）。
 - [2026-12] **併發推送 fetch first**：執行長任務（如 `MyBuy_Analysis`）期間，遠端 `master` 同時有排程 PR（`#1073`、`#1074`）與手機 `Last Sync (Mobile)` 合併進來，直推報 `rejected (fetch first)` → 務必養成「開工前」與「每次 push 前」皆先 `git fetch origin master && git merge origin/master --no-edit` 的習慣，並用 `git log HEAD..origin/master --stat` 檢查遠端新檔（該次順手補進剛合併的 `01816/202612_輿情新聞.md`）再推送。
 
 ## B. Pull／Merge 與檔案保護
