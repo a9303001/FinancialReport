@@ -10,18 +10,6 @@
 
 > **載入並執行 `StockAnalysis` Skill**（`.claude/skills/StockAnalysis/SKILL.md`，內容同 `.agents/skills/StockAnalysis/SKILL.md`），傳入以下參數：
 
-- `COMPANY_NAME`：2245 詠勝昌
-- `MARKET`：台股
-- `COMPANY_FOLDER`：2245詠勝昌
-- `EXTRA_ANALYSIS`：
-  1. 上市櫃進度
-  2. 未來電動車時代對其 EPS 影響？
-
----
-## 個股分析 2
-
-> **載入並執行 `StockAnalysis` Skill**（`.claude/skills/StockAnalysis/SKILL.md`，內容同 `.agents/skills/StockAnalysis/SKILL.md`），傳入以下參數：
-
 - `COMPANY_NAME`：2249 湧盛
 - `MARKET`：台股
 - `COMPANY_FOLDER`：2249湧盛
