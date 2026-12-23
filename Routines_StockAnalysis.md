@@ -321,14 +321,7 @@ git commit -m "StockAnalysis: 執行日期 {日} - {COMPANY_NAME}"   # 例：Sto
   4. 未來電動車時代對其 EPS 影響？
 
 ### 執行日期 13
-
-**2245詠勝昌**
-- `COMPANY_NAME`：2245 詠勝昌
-- `MARKET`：台股
-- `COMPANY_FOLDER`：2245詠勝昌
-- `EXTRA_ANALYSIS`：
-  1. 上市櫃進度
-  2. 未來電動車時代對其 EPS 影響？
+不執行（無對應公司）。
 
 ### 執行日期 14
 
