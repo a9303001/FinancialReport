@@ -2,9 +2,10 @@
 """check_result.py — 驗收 StockAnalysis 產出的 AnalysisResult.md 版面。
 
 對應 SKILL.md：§4（段落標題與順序、第 1 段十欄）、§5.3（零表格）、§6.5（決策區每行 ≤ 120 字元、不寫空話）、
-§8.3（全檔 ≤ 1000 行、各段行數預算）、§3.3.3／§3.3.4（第 4 段有「5 年每股 FCF 中位數」一行，金融業可寫 FCF 不適用）、
+§8.3（全檔 ≤ 1000 行、各段行數預算）、§3.3.3／§3.3.4（F10：第 4 段有「FCF 判讀」一行，金融業可寫 FCF 不適用；全檔不寫每股 FCF 中位數與常態 FCF Yield）、
 §3.2（F11：不做技術分析，擋線型、指標、量價、52 週高低、短線籌碼用語）、
-§4.4／§5.1.1（F12：口徑聲明給 AI 看，只能放全檔最後的第 12 段）。
+§4.4／§5.1.1（F12：口徑聲明給 AI 看，只能放第 12 段）、
+§3.3.4／§4.4（F13：FCF 計算過程給 AI 看，只能放全檔最後的第 13 段）。
 只檢查「看得到的版面」，不檢查數字對不對。
 
 用法：
@@ -28,8 +29,12 @@ TS_RE = re.compile(r"^> \*\*更新時間（Last Updated）：\d{4}/\d{2}/\d{2} \
 H2_RE = re.compile(r"^## (\d+)\. (.+?)\s*$")
 FIELD_RE = re.compile(r"^- \*\*(.+?)\*\*：(.*)$")
 TABLE_ROW_RE = re.compile(r"^\s*\|.*\|\s*$")
-# SKILL.md §3.3.4：第 4 段必須有 `- **5 年每股 FCF 中位數**：`（標題可加括號註記，如「（4 年）」）
-FCF_MEDIAN_RE = re.compile(r"^\s*- \*\*[^*]*每股 FCF 中位數[^*]*\*\*：")
+# SKILL.md §3.3.4：第 4 段必須有 `- **FCF 判讀**：`（給人看）
+FCF_READ_RE = re.compile(r"^- \*\*FCF 判讀[^*]*\*\*：\s*\S")
+# SKILL.md §3.3：已移除的指標（每股／每口／每單位 FCF 中位數，以及用它算的常態 FCF Yield）；「FCF Margin 中位數」不受影響
+FCF_MEDIAN_RE = re.compile(r"(每股|每口|每單位) ?FCF ?(的 ?)?中位|常態 ?FCF ?Yield")
+# SKILL.md §3.3.4：FCF 算式（FCF 還原小標，或「FY20XX：OCF … − CapEx …」逐年算式）只放第 13 段
+FCF_CALC_RE = re.compile(r"^- \*\*[^*]*FCF[^*]*(還原|OCF − CapEx，)|^\s+- (FY\d{4}|TTM)[^：]*：.*OCF.*−.*(CapEx|CAPEX)")
 # SKILL.md §3.3.2：金融業以一行「FCF⋯：不適用」取代
 FCF_NA_RE = re.compile(r"^\s*- \*\*[^*]*FCF[^*]*\*\*：\s*不適用")
 # SKILL.md §4.4／§5.1.1：口徑聲明只放第 12 段，別段不可再有口徑聲明小標
@@ -60,8 +65,9 @@ TITLES = {
     10: "輿情彙整",
     11: "變更摘要與資料缺口",
     12: "口徑聲明（給 AI 看）",
+    13: "FCF 計算過程（給 AI 看）",
 }
-OPTIONAL = {9}
+OPTIONAL = {9, 13}  # 13 由 F13 檢查：只有金融業 FCF 不適用時可省略
 # SKILL.md §4.2 第 1 段十欄（順序固定）
 CARD_FIELDS = [
     "結論", "一句話看懂公司", "現在貴不貴", "最大利多", "最大風險",
@@ -72,7 +78,7 @@ VAGUE = ("持續觀察", "審慎樂觀", "有待觀察", "值得關注")
 NEWS_H3 = "### 本輪最重要的 3 件新事"
 ASK_H3 = "### 你問的問題"
 # SKILL.md §8.3.1 行數預算（建議值，超過只 WARN）；0 代表「第 0–1 段合計」
-BUDGET = {1: 20, 2: 30, 3: 30, 4: 165, 5: 150, 6: 320, 7: 80, 8: 25, 9: 20, 10: 70, 11: 35, 12: 15}
+BUDGET = {1: 20, 2: 30, 3: 30, 4: 165, 5: 150, 6: 320, 7: 65, 8: 25, 9: 20, 10: 70, 11: 35, 12: 15, 13: 20}
 MAX_LINES = 1000
 DECISION_MAX = 120
 OTHER_MAX = 200
@@ -189,13 +195,29 @@ def check_text(text: str, extra: int = 0) -> tuple[list[str], list[str], str]:
         elif extra:
             fails.append(f"F05 EXTRA_ANALYSIS 有 {extra} 題，第 2 段缺小標 `{ASK_H3}`（§4.3）")
 
-    # F10 第 4 段「5 年每股 FCF 中位數」
+    # F10 第 4 段「FCF 判讀」；全檔不寫每股 FCF 中位數
     s4 = section(4)
+    fcf_na = False
     if s4:
         body4 = [lines[i] for i in range(s4[0] + 1, s4[1]) if not fence[i]]
-        if not any(FCF_MEDIAN_RE.match(b) or FCF_NA_RE.match(b) for b in body4):
-            fails.append("F10 第 4 段缺 `- **5 年每股 FCF 中位數**：` 一行（§3.3.3、§3.3.4）；"
-                         "金融業改寫 `- **FCF Margin／每股 FCF／5 年每股 FCF 中位數**：不適用 —— ⋯`（§3.3.2）")
+        fcf_na = any(FCF_NA_RE.match(b) for b in body4)
+        if not fcf_na and not any(FCF_READ_RE.match(b) for b in body4):
+            fails.append("F10 第 4 段缺 `- **FCF 判讀**：` 一行（§3.3.4）；"
+                         "金融業改寫 `- **FCF Margin／每股 FCF**：不適用 —— ⋯`（§3.3.2）")
+    for i, ln in enumerate(lines):
+        if not fence[i] and FCF_MEDIAN_RE.search(ln):
+            fails.append(f"F10 L{i+1} 出現每股 FCF 中位數或常態 FCF Yield：已移除，不再顯示（§3.3）")
+
+    # F13 FCF 計算過程只在第 13 段
+    s13 = section(13)
+    if s4 and not fcf_na:
+        if not s13:
+            fails.append(f"F13 缺段落 `## 13. {TITLES[13]}`：FCF 算式給 AI 看，放全檔最後（§4.4）")
+        elif not any(FCF_CALC_RE.match(lines[i]) for i in range(s13[0] + 1, s13[1]) if not fence[i]):
+            fails.append("F13 第 13 段沒有 FCF 還原算式（§4.4）")
+    for i, ln in enumerate(lines):
+        if not fence[i] and FCF_CALC_RE.match(ln) and not (s13 and s13[0] < i < s13[1]):
+            fails.append(f"F13 L{i+1} FCF 算式要移到第 13 段：{ln.strip()[:36]}⋯（§3.3.4）")
 
     # F12 口徑聲明只在第 12 段
     s12 = section(12)
@@ -322,7 +344,10 @@ GOOD = """> **更新時間（Last Updated）：2026/12/02 09:15:00 (UTC+8)**
 ## 4. 關鍵數字
 
 - **PE**：10 倍　判讀：便宜　資料日期：2026-12-01
-- **5 年每股 FCF 中位數**：80 JPY（FY2021–FY2025）　判讀：最新 95 JPY ＝ 中位數 1.19 倍　資料日期：2026-06-30
+- **FCF Margin 與每股 FCF（近 5 年，每股 ÷ 1,000 萬股）**
+  - FY2025：FCF 9.5 億 JPY（每股 95 JPY）｜營收 95 億 JPY（每股 950 JPY）｜FCF Margin 10.0%
+- **FCF 判讀**：⚪ 合格，配息有現金撐
+  - FCF Margin 中位數 10.0%｜達標 3/5｜負值 0 年
 
 ## 5. 多空詳細
 
@@ -354,6 +379,13 @@ GOOD = """> **更新時間（Last Updated）：2026/12/02 09:15:00 (UTC+8)**
 
 - **股數數值**：1,000 萬股
 - **口徑種類**：期末流通在外（扣庫藏股）
+
+## 13. FCF 計算過程（給 AI 看）
+
+> 這段給 AI 重算與核對 FCF 用；投資人看第 4 段的整理表與判讀即可。
+
+- **FCF 還原（OCF − CapEx，億 JPY）**
+  - FY2025：OCF 15.0 − CapEx 5.5 ＝ FCF 9.5（每股 95）；÷ 營收 95 ＝ 10.0%
 """
 
 
@@ -379,16 +411,22 @@ def selftest() -> int:
     expect("決策區空話", GOOD.replace("可續抱", "持續觀察"), "F07")
     expect("表格", GOOD.replace("內容\n\n## 6.", "| a | b |\n|---|---|\n| 1 | 2 |\n\n## 6.", 1), "F08")
     expect("超過 1000 行", GOOD + "\n" * 1000, "F09")
-    no_med = GOOD.replace("- **5 年每股 FCF 中位數**：80 JPY（FY2021–FY2025）　判讀：最新 95 JPY ＝ 中位數 1.19 倍　資料日期：2026-06-30\n", "")
-    expect("缺 5 年每股 FCF 中位數", no_med, "F10")
-    expect("中位數只寫在第 7 段不算", no_med.replace("## 7. 公式還原\n\n內容", "## 7. 公式還原\n\n- **5 年每股 FCF 中位數**：80 JPY"), "F10")
-    expect("缺第 12 段口徑聲明", GOOD.split("## 12. ")[0], "F03")
+    read_line = "- **FCF 判讀**：⚪ 合格，配息有現金撐\n"
+    expect("缺 FCF 判讀", GOOD.replace(read_line, ""), "F10")
+    expect("判讀只寫在第 7 段不算", GOOD.replace(read_line, "").replace("## 7. 公式還原\n\n內容", "## 7. 公式還原\n\n" + read_line), "F10")
+    expect("出現 5 年每股 FCF 中位數", GOOD.replace(read_line, read_line + "- **5 年每股 FCF 中位數**：80 JPY\n"), "F10")
+    expect("出現常態 FCF Yield", GOOD.replace("可續抱", "常態 FCF Yield 8%"), "F10")
+    calc = GOOD[GOOD.index("- **FCF 還原"):]
+    expect("缺第 13 段", GOOD.split("## 13. ")[0], "F13")
+    expect("第 13 段沒有算式", GOOD.replace(calc, "內容\n"), "F13")
+    expect("FCF 算式仍放第 7 段", GOOD.replace("## 7. 公式還原\n\n內容", "## 7. 公式還原\n\n" + calc), "F13")
+    expect("第 13 段放在第 12 段前", GOOD.replace("## 12. 口徑", "## 13. 口徑"), "F03")
+    expect("缺第 12 段口徑聲明", GOOD.split("## 12. ")[0] + "## 13. " + GOOD.split("## 13. ")[1], "F03")
     expect("第 12 段缺股數數值", GOOD.replace("- **股數數值**", "- **數值**"), "F12")
     expect("口徑聲明仍放第 4 段", GOOD.replace("## 5. 多空詳細", "### 4.3 口徑聲明\n\n- **股數數值**：1,000 萬股\n\n## 5. 多空詳細"), "F12")
-    fs, _, _ = check_text(no_med.replace("- **PE**：10 倍", "- **FCF Margin／每股 FCF／5 年每股 FCF 中位數**：不適用 —— 銀行業\n- **PE**：10 倍"), 0)
-    cases.append(("金融業寫 FCF 不適用可過", not fs, fs))
-    fs, _, _ = check_text(GOOD.replace("**5 年每股 FCF 中位數**", "**5 年每股 FCF 中位數（4 年）**"), 0)
-    cases.append(("標題加（4 年）可過", not fs, fs))
+    na = GOOD.split("## 13. ")[0].replace(read_line, "- **FCF Margin／每股 FCF**：不適用 —— 銀行業\n")
+    fs, _, _ = check_text(na, 0)
+    cases.append(("金融業寫 FCF 不適用、省略第 13 段可過", not fs, fs))
     fs, _, _ = check_text(GOOD.replace("## 6. 深入分析", "```\n| a | b |\n```\n\n## 6. 深入分析"), 0)
     cases.append(("code block 內的 | 不算表格", not fs, fs))
     cases.append(("行數算法同 awk", count_lines("a\nb") == 2 and count_lines("a\nb\n") == 2, []))
