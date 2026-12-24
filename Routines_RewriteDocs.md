@@ -8,7 +8,7 @@
 > **執行方式**：全自動，中途不停下來問使用者。要使用者決定的事先照 §4 處理，寫進報告。
 > **你的角色**：文件與工具維護者。不做個股分析，不更新財報資料。
 
-## 使用者的六項要求（每次執行都要全部做到）
+## 使用者的七項要求（每次執行都要全部做到）
 
 1. **`.claude/` 與 `.agents/` 底下所有檔案都要最佳化**。
 2. **根目錄的所有檔案都要最佳化**，不只 `.md`。
@@ -16,12 +16,13 @@
 4. **`references/` 裡沒在用的資訊直接刪除**，不必先問，也不必等它過期（§2.3 B）。
 5. **`.agents/` 與 `.claude/` 內容要相同**。
 6. **改完的文件與設定檔，Claude Code 與 Gemini Antigravity 都能直接用**（§2.6）。
+7. **每個 `.md` 檔不能超過 800 行**，本檔與報告也算；腳本與設定檔不受限（§2.6 第 2 點）。
 
 **完成條件**（五項都要實際跑過，並把輸出留在對話裡）：
 
 - 涵蓋檢查（§5 步驟 4）列出的每一個檔，都在報告裡有自己的一行說明。
 - `docs_check.py check`：0 個 FAIL，其中包含「`.agents/` 與 `.claude/` 相同」。
-- 篇幅檢查（§2.6 第 2 點的指令）：沒有輸出，且 `AGENTS.md` ≤ 24,000 bytes。
+- `.md` 上限檢查（§2.6 第 2 點的指令）：沒有輸出，且 `AGENTS.md` ≤ 24,000 bytes。
 - `docs_check.py unused`：0 個候選，或剩下的每一個都在報告寫明為什麼留。
 - `docs_check.py lost`：不見的東西全部說得出是合併、搬移、過時或沒在用。
 
@@ -99,7 +100,7 @@ git ls-files .claude ':(glob)*'      # .claude/ 全部檔案＋根目錄全部�
    - Claude／Gemini 工具對照表 → `collectStk/SKILL.md`
    - 產業共通框架 → `sector-router`；產業細節 → 各 `sector-*`
 10. **表格只放真正的對照表**，規則和步驟用條列。
-11. **篇幅**：以不增加為原則；為了拆長行或補漏而變長時，在報告寫一句原因。上限見 §2.6 第 2 點（§3 第 4 條有更嚴的上限時照那邊）。
+11. **篇幅**：每個 `.md` ≤ 800 行（§2.6 第 2 點；§3 第 4 條有更嚴的上限時照那邊）。以不增加為原則；為了拆長行或補漏而變長時，在報告寫一句原因。
 12. **語言**：繁體中文（台灣用語），依 `AGENTS.md` 四。程式碼、指令、路徑、Skill 名稱保留原文。
 
 **Skill 專用**：
@@ -207,25 +208,31 @@ git grep -lF "<網域或關鍵字>" -- . ':!.claude' ':!.agents' ':!History' ':!
   - `https://antigravity.google/docs/skills`、`/docs/rules`、`/docs/mcp`、`/docs/permissions`、`/docs/hooks`
   - `https://code.claude.com/docs/en/skills`、`/docs/en/mcp`
 
-**2. 篇幅上限**（Gemini 較嚴，照它的；超過的部分會被截斷或漏讀）
+**2. `.md` 檔上限**（使用者要求 800 行；bytes 上限來自 Gemini）
 
-- 每個 `.md` 必須 ≤ 800 行**且** ≤ 46,080 bytes，因為 Gemini 載入 Skill 後單次讀檔最多回傳這麼多。中文一字 3 bytes，常常行數沒超過、bytes 先超過。
+- **每個 `.md` 必須 ≤ 800 行且 ≤ 46,080 bytes**：§1.1 範圍內的 `.md`、本任務新增的 `.md` 與報告都算。
+  - 腳本、JSON 與設定檔不受這個上限限制，不必為了行數拆檔。
+  - 原因：Gemini 載入 Skill 後，單次讀檔最多回傳這麼多，超過的部分容易漏讀。中文一字 3 bytes，常常行數沒超過、bytes 先超過。
 - `SKILL.md` 目標 ≤ 500 行（兩家官方的共同建議）。
 - `AGENTS.md` 必須 ≤ 24,000 bytes，因為規則檔超過時會從尾端截掉。
 - 所有 `description` 的總長不可比改前大，因為全部 Skill 與 MCP 工具共用 20,000 tokens，超過時最長的會先被拿掉說明。
 
 ```bash
-git ls-files ':(glob)*.md' '.claude/*.md' | xargs wc -lc | awk '$3!="total" && ($1>800 || $2>46080)'   # 預期沒有輸出
+git ls-files -z '.claude/*.md' ':(glob)*.md' | xargs -0 wc -lc | awk '$3!="total" && ($1>800 || $2>46080)'   # 預期沒有輸出
 wc -c AGENTS.md                                                 # 預期 ≤ 24000
 grep -h '^description:' .claude/skills/*/SKILL.md | wc -c       # 和改前比，不可變大
 ```
 
-超過時依序處理（不可只為了過關而刪掉仍在用的規則）：
+指令只看 git 追蹤的檔，所以新檔要先 `git add` 再跑。
+
+**超過時依序處理**：
 
 1. 先依 §2.3 刪過時、沒在用與重複的內容。
-2. 還是超過，就把整節細節（長範例、對照表、少用的分支流程）搬到該 Skill 的 `references/<主題>.md`，只放一層。
-3. `SKILL.md` 保留原章節編號與標題，內容換成「做到這一步時讀 `references/<主題>.md`」；不可違反規則與步驟清單留在 `SKILL.md`。
+2. 還是超過，就把整節細節（長範例、對照表、少用的分支流程）搬出去，只放一層：Skill 搬到自己的 `references/<主題>.md`；根目錄文件搬到負責該主題的主檔（§2.2 第 9 條）。
+3. 原檔保留章節編號與標題，內容換成「做到這一步時讀 `<新檔>`」；不可違反規則與步驟清單留在原檔。
 4. 跑該 Skill 的 selftest，確認 §3 第 4 條的結構還在。
+
+**不可以這樣湊行數**：刪掉仍在用的規則、把多行併成一條長行（`long` 會抓到）、刪掉段落之間必要的空行。
 
 **3. 文件寫法**
 
@@ -257,7 +264,8 @@ grep -h '^description:' .claude/skills/*/SKILL.md | wc -c       # 和改前比�
    - `stateAnalysis/SKILL.md` ≤ 25,000 字元；§4.1 行數預算與 `references/output_template.md` 骨架要和 `state_analysis_tools.py` 一致。
    - `collectStk/SKILL.md` ≤ 450 行，`collectStk/references/*.md` 每檔 ≤ 150 行；參考檔的章節標題寫成 `## §4.3 名稱`。
    - `StockAnalysis/SKILL.md` §3.3.2 固定句、§4 段落標題、§6.5 條號、§8.3.1 預算要和 `check_result.py` 一致。
-   - `github/SKILL.md`＋`lessons.md` 合計 ≤ 1000 行。
+   - `github/SKILL.md`＋`lessons.md` 合計 ≤ 1000 行（兩檔各自仍要 ≤ 800 行）。
+   - `AnalysisResult.md` 的行數上限依 `StockAnalysis/SKILL.md` §8.3，不是本檔的 800 行，因為它不在 §1.1 範圍內。
 5. **輪替表一致**：`Routines_collectStk.md`、`Routines_StockAnalysis.md`、`index.md` §4.1 的「日期 × 公司資料夾」相同。這裡只整理文字，不增刪公司。
 6. **檔名與網址規則照舊**：分支 `master`、raw／API 網址格式、中文資料夾 percent-encoding、`{YYYY}_PublicOpinion.md`、`AnalysisResult.md`。
 7. **`Routines_*.md` 第一行的 `/goal` 保留**：Claude Code 與 Antigravity 都用它持續執行到完成。
@@ -296,7 +304,7 @@ python3 .claude/scripts/docs_check.py long       # 過長行清單
 python3 .claude/scripts/docs_check.py unused     # 沒在用的條目清單
 ```
 
-- 跑 §2.6 第 2 點的三個指令，記下改前的數字；超過上限的檔列為優先。
+- 跑 §2.6 第 2 點的三個指令，記下改前的數字；超過 800 行或 46,080 bytes 的 `.md` 這次一定要處理完，列為該組的第一件事。
 - 核對 §2.6 第 1 點列的官方文件，讀取表與上限有變就先改本檔。
 - 讀最近一份 `Log/RewriteDocs_Summary_*.md`（被刪就用 `git log -- Log/` 找），把「未完成」「沒有修改的檔」「待使用者確認」列進這次的待辦；上次沒改到的檔這次優先看。
 - 如果有另一個 session 正在做同一件事（open PR 或遠端分支有 `docs(RewriteDocs)` commit），就以它的結果為起點，先做它沒改的檔。
@@ -316,9 +324,9 @@ python3 .claude/scripts/docs_check.py unused     # 沒在用的條目清單
 | B | `sector-router`、18 個 `sector-*` | 骨架一致；優先 KPI 明確；法規與生效日現在還對 |
 | C | `edinet`、`edgar`、`hkexnews`、`mops` | 四個寫法一致；和腳本相符；經驗庫只留有在用的 |
 | D | `collectStk`、`Convert2md`、`ArrangePublicOpinionMd`、`InvestFolder` | 守住行數上限；`collectStk/references/` 逐條查有沒有在用 |
-| E | `StockAnalysis` | 最長；先刪重複，仍超過 §2.6 上限就把細節搬到 `references/` |
+| E | `StockAnalysis` | 最長；先刪重複，仍超過 `.md` 上限就把細節搬到 `references/` |
 | F | `collectState`、`stateAnalysis` | 守住字元上限與樣板骨架 |
-| G | `.claude/scripts/`、`.claude/mcp-patch/`、設定檔 | 腳本依 §2.4；設定檔（含根目錄 `.mcp.json`）依 §2.5、§2.6 |
+| G | `.claude/scripts/`、`.claude/mcp-patch/`、設定檔 | 腳本依 §2.4；設定檔（含根目錄 `.mcp.json`）依 §2.5、§2.6；`.md` 上限寫進 `check`（步驟 3） |
 | H | 根目錄其餘檔案 | 最後做，才能反映 A～G |
 
 每個 Skill 的做法：文件與腳本一起看 → 照 §2.1 改文件 → 照 §2.3 清 `references/` 與經驗庫 → 照 §2.4 改腳本 → 照 §2.6 確認兩邊能用。
@@ -334,8 +342,12 @@ git status --short                               # 只能有範圍內的檔
 git commit -m "docs(RewriteDocs): B sector skills 補優先 KPI"
 ```
 
-- `check` 會跑全部 Skill 的自我檢查（下載 Skill 是離線版）、設定檔、frontmatter、行數上限、輪替表、重複標題與鏡像。它的行數上限是 1000，比 §2.6 寬，所以篇幅要另外跑 §2.6 的指令。
-- `lost` 一次只比一個檔，搬到 `references/` 的內容也會列成不見；在新檔找得到就算沒漏。
+- 每組 `git add` 之後、commit 之前跑一次 §2.6 第 2 點的指令，這一組的 `.md` 不可出現在輸出裡。
+- `check` 會跑全部 Skill 的自我檢查（下載 Skill 是離線版）、設定檔、frontmatter、行數上限、輪替表、重複標題與鏡像。
+- **讓 `check` 自動把關**：如果 `docs_check.py` 的 `MAX_LINES` 還大於 800，就在所有 `.md` 都合格之後做，太早改會讓其他排程的 `check` 失敗。
+  1. `MAX_LINES` 改成 800，並加上 46,080 bytes 上限。
+  2. 補 selftest 案例，再跑 `selftest` 與 `check`。
+- `lost` 一次只比一個檔，搬到別檔的內容也會列成不見；在新檔找得到就算沒漏。
 - commit 訊息必須以 `docs(RewriteDocs)` 開頭，因為步驟 4 靠它找出這次改過的檔。
 
 ### 步驟 4 — 涵蓋檢查與收尾
@@ -356,12 +368,13 @@ git commit -m "docs(RewriteDocs): B sector skills 補優先 KPI"
 
 ### 6.1 報告 `Log/RewriteDocs_Summary_<YYYYMMDD>.md`
 
-日期用台北時間（`TZ=Asia/Taipei date +%Y%m%d`）；同日已有報告就在檔尾加一節「第 N 輪」。內容依序：
+日期用台北時間（`TZ=Asia/Taipei date +%Y%m%d`）；同日已有報告就在檔尾加一節「第 N 輪」；加了會超過 800 行就另存 `…_<YYYYMMDD>_2.md`。內容依序：
 
 1. **總覽**：範圍幾個檔、改了幾個、沒改幾個、未完成幾個（三者相加等於範圍）；總行數改前 → 改後。
 2. **驗證**：
    - `check` 最後一行，以及 `long`、`unused` 改前 → 改後的數量；`unused` 剩下的候選逐條寫為什麼留。
-   - Claude／Gemini 相容：超過上限的檔改前 → 改後、MCP 啟動結果、哪些沒在 Gemini 端實測。
+   - `.md` 上限：改前超過的每個檔列出改前 → 改後的行數與 bytes、內容搬到哪個檔。
+   - Claude／Gemini 相容：MCP 啟動結果、哪些沒在 Gemini 端實測。
 3. **各檔改善**：一檔一行，寫改了什麼問題。
 4. **沒有修改的檔**：一檔一行，寫查了什麼、看到什麼；沒有就寫「無」。
 5. **刪除項目、規則語意變更與設定檔修改**：逐條附原因（§2.3 A／B 第幾點、§2.5 第幾點）；沒有就寫「無」。
