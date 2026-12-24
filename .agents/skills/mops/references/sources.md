@@ -1,7 +1,7 @@
 # mops 參考：台股財報來源知識庫
 
 > **用途**：記錄 mops skill 的站點行為（§S1～§S3）與官網 IR 路徑（§S4），讓下次直接套用。流程與指令在 `../SKILL.md`；路徑成敗統計在 `../learned.json`（腳本自動維護）。
-> **格式**：§S1、§S3 一站一條（做法 → 限制 → 備援），§S2 是清單檔名代碼對照表，§S4 一家公司一條；`[yyyy-mm]` = 最後驗證月份。維護規則見 `../SKILL.md` §7.3。
+> **格式**：§S1、§S3 一站一條（做法 → 限制 → 備援），§S2 是清單檔名代碼對照表，§S4 一家公司一條；`[yyyy-mm]` = 最後一次用到或驗證的月份；沒在用的條目直接刪。維護規則見 `../SKILL.md` §7.3。
 
 ## §S1 官方來源（TWSE／MOPS）
 
@@ -24,9 +24,8 @@
   - 做法（雲端，直連回 307 + 947 bytes）：Apify `call-actor`（`apify/web-fetch`、`formats: ["markdown"]`）→ `get-dataset-items`（`fields: markdown`）取全文。
   - 做法（台灣 IP）：`curl -sL -c cj -b cj`。
   - 連結可從 `poorstock.com/earningcall/{代號}` 取得；存成 `{代號}_Presentation_{yyyyMMdd}.md`。
-- **TWSE OpenAPI** `openapi.twse.com.tw/v1/opendata/t187ap03_L`（上市公司基本資料）[2026-12]：雲端可直連 JSON，是 `mops.py lookup` 的資料來源（代號、簡稱、英文簡稱、已發行普通股數（每股化用）、官網）。
+- **TWSE OpenAPI** `openapi.twse.com.tw/v1/opendata/t187ap03_L`（上市公司基本資料）[2026-12]：雲端可直連 JSON，是 `mops.py lookup` 的資料來源，查代號也用它（代號、簡稱、英文簡稱、已發行普通股數（每股化用）、官網）。
 - **TPEx OpenAPI** `tpex.org.tw/openapi/v1/mopsfin_t187ap03_O`（上櫃）、`mopsfin_t187ap03_R`（興櫃）[2026-12]：雲端可直連 JSON，用途同上；`DateOfListing` 可看出興櫃轉上櫃（2249：2026-10-22）。
-- **代號查詢** `twse.com.tw/rwd/zh/api/codeQuery`、`isin.twse.com.tw` [2026-11]：不使用（雲端 307／947 bytes 封鎖）→ 查代號改用上面兩個 OpenAPI。
 
 ## §S2 清單檔名規則（t57sb01）
 
@@ -41,17 +40,17 @@
 
 ## §S3 輔助來源（判斷「是否已公告」、PDF 抓不到時的替代）
 
-- **鉅亨網關鍵字 API** [2026-11]：雲端可直連。確認「董事會通過第 N 季財報」重訊是否已出（collectStk §5.1）；董事會到 TWSE 上傳隔 1 天～1 週以上，董事會當天清單不會有新檔。
+- **鉅亨網關鍵字 API** [2026-12]：雲端可直連。確認「董事會通過第 N 季財報」重訊是否已出（collectStk §5.1）；董事會到 TWSE 上傳隔 1 天～1 週以上，董事會當天清單不會有新檔。
 - **財報狗 e-report** `statementdog.com/analysis/{代號}/e-report` [2026-11]：只有 `firecrawl_scrape`（basic）穩定；可列出 `doc.twse.com.tw` 原始檔名，核對年度／季別。Exa 索引版本落後，不可用來判斷有無新財報。
-- **MoneyDJ MOPS 轉載稿** [2026-11]：SSR，`curl` 可讀。財報 PDF 全部路徑都失敗時，「第N季綜合損益表，每股盈餘X元」轉載（JSON-LD `articleBody`）可暫代損益表；只能當速報，不可存成 `_Quarter_` 財報檔；報告列出待補檔名。
+- **MoneyDJ MOPS 轉載稿** [2026-12]：SSR，`curl` 可讀。財報 PDF 全部路徑都失敗時，「第N季綜合損益表，每股盈餘X元」轉載（JSON-LD `articleBody`）可暫代損益表；只能當速報，不可存成 `_Quarter_` 財報檔；報告列出待補檔名。
 
 ## §S4 官網 IR 路徑（`pdf.company_ir` 路徑；上架通常晚於 TWSE）
 
-- 台產 2832：`tfmi.com.tw/investors-Financial` 列出 `/Files/TFMI/各單位上傳/財務部/財務報告/{yyyy}年/{民國年}年第{N}季財務報告.pdf`，`curl` 可下載 [2026-11]。
-- 胡連 6279 [2026-11]：`www.hulane.com.tw/financials`（季報）、`/conferences-and-meetings`（股東會年報），SSR，`curl` 可下載、0 CID。
+- 台產 2832：`www.tfmi.com.tw/investors-Financial`（不帶 `www` 會斷線）列出 `/Files/TFMI/各單位上傳/財務部/財務報告/{yyyy}年/{民國年}年第{N}季財務報告.pdf`，`curl` 可下載 [2026-12]。
+- 胡連 6279 [2026-12]：`www.hulane.com.tw/financials`（季報）、`/conferences-and-meetings`（股東會年報），SSR，`curl` 可下載、0 CID。
   - PDF：`/admin/uploads/Investor/財務報告/{yyyy}/胡連{民國年}Q{N}合併財報電子書.pdf`、`/admin/uploads/Investor/股東會/{yyyy}/胡連-{FY}年報(中文版).pdf`。
-- 新普 6121 [2026-11]：`simplo.com.tw/download.php?lang=tw&tb=2`（財報）／`tb=4`（法說）。
+- 新普 6121 [2026-12]：`simplo.com.tw/download.php?lang=tw&tb=2`（財報）／`tb=4`（法說）。
   - 下載鈕 `go_download('{base64}')` 解碼後 POST `include/download.php`（參數 `dl`），回傳頁含 `simplo.com.tw/archive/doc/download/{yyyy}Q{N}_新普合併財報.pdf`。
-- 湧盛 2249：`young-shine.com.tw/financialreport.html`，PDF 在 `pdf/財務報表/{民國年}Q{N}*.pdf`；只上架半年報與年報 [2026-11]。
-- AES-KY 6781：`advancedenergysolution.com.tw/download.php?lang=tw&tb=3&cid=-1`，下載為 JS `go_download`，不能直接 `curl`；上架晚 TWSE 數月 [2026-11]。
-- 弘帆 8433：`http://www.bonfame.com/zh-tw/company.php?act=finance`（https 回 curl rc=35），PDF 在 `http://www.bonfame.com/zh-tw/data/finance/cover/{id}.pdf`，有加密但可轉檔 [2026-11]。
+- 湧盛 2249：`young-shine.com.tw/financialreport.html`，PDF 在 `pdf/財務報表/{民國年}Q{N}*.pdf`；只上架半年報與年報 [2026-12]。
+- AES-KY 6781：`advancedenergysolution.com.tw/download.php?lang=tw&tb=3&cid=-1`，下載為 JS `go_download`，不能直接 `curl`；上架晚 TWSE 數月 [2026-12]。
+- 弘帆 8433：`http://www.bonfame.com/zh-tw/company.php?act=finance`（https 回 curl rc=35），PDF 在 `http://www.bonfame.com/zh-tw/data/finance/cover/{id}.pdf`，有加密但可轉檔 [2026-12]。

@@ -147,3 +147,83 @@
 5. **`.mcp.json` 的 `SEC_EDGAR_USER_AGENT`** 是一個 email，請確認是要公開給 SEC 的那一個。
 6. **順豐房託（02191）** 2026-12-24 最後交易；除牌後 `collectState` 的名單要從 11 檔改成 10 檔。
 7. `check_result.py` F11 仍漏擋部分技術面用語；`collectStk` §7.3 要不要加 Ullet（第 1 輪提出，未決定）。
+
+---
+
+# 第 3 輪（2026-12-24）
+
+新要求：`references/` 裡**已經沒在用**的資訊直接刪除，不必等它過期。
+
+## 1. 總覽
+
+- 範圍：`.claude/` 69 檔與根目錄 16 檔；`.agents/` 由 `docs_check.py sync` 產生。
+- 逐檔結果見 §3、§4。這輪多查兩個之前沒查的角度：條目有沒有人用、法規與生效日現在還對不對。
+
+## 2. 驗證
+
+- `docs_check.py check`：0 個 FAIL；四個下載 Skill 的線上 selftest 全過。
+- `docs_check.py unused`：18 → 0 個候選；`long`：37 → 10 行（剩下都是 `llms.txt` 的網址與說明行）。
+- `lost`：逐項看過，全部是下列刪除或合併。
+
+## 3. 各檔改善
+
+- `Routines_RewriteDocs.md`：§2.3 重寫成「A 過時／B 沒在用」兩類，附找候選的指令、判斷方法、哪些不算沒在用；流程與報告加 `unused`；階梯第 1 階加「法規與生效日上網查」。
+- `docs_check.py`：新增 `unused`，列出只服務已封存公司、沒人用過的網站、超過 12 個月的條目。
+- `edgar.py hint --forget`、`mops.py learn --forget`：以前沒有指令能移除一家公司。`Routines_Move2History.md` Step 5 加一步，公司下架時一起清。
+- `sector-materials`：**修錯**。歐盟碳邊境稅（CBAM）原寫 2026 年起付費，實際是 2026 年的進口開始計費、憑證 2027-02-01 開賣、2027-09-30 首次繳交。
+- `sector-hardware`：對等關稅已於 2026-02 被美國最高法院推翻，改成查 Section 232 與 301。
+- `sector-autos`：美國電動車購車抵免已於 2025-09-30 結束，改看抵免取消後的銷量。
+- `sector-insurance`：台灣一行拆 4 條，補 2026 年起海外債券匯率逐年攤銷的新制。
+- `sector-reits`：港股 REIT 的 90% 配發是證監會守則要求，不是免稅條件；補台灣基金型 REIT 尚未三讀。
+- `sector-real-estate`：修好寫錯的淨負債比率公式。
+- `sector-banks`：只有旗下有保險子公司的金控才加載保險 Skill。
+- `sector-energy`：日本燃料補貼 2026-03 已重啟，「退場節奏」改成「啟停與單價」。
+- `sector-router`：新增 §5.7，定義「長期／連續／過高」沒寫數字時的門檻；同步指令統一。
+- 其餘 `sector-*`（business-services、consumer-goods、consumer-services、healthcare、industrials、media、semiconductors、software、telecom、utilities）：把模糊的紅旗改成可判斷的條件，每檔 1～2 行。
+- `collectStk`、`hkexnews`、`mops`、`edgar`、`edinet`、`github`、`collectState`：維護規則加「沒在用就刪」、「用到就更新月份」；拆長行；鏡像同步統一用 `docs_check.py sync`。
+- `StockAnalysis`、`InvestFolder`、`edinet`、`README.md`、`Routines_Move2History.md`：「必要時／盡量」改成條件或目標值。
+- `Convert2md`、`ArrangePublicOpinionMd`、`Routines_StockAnalysis.md`：去掉多餘的實測日期；推送規則改引用 `github` Skill；重試次數統一為 4 次。
+- `README.md`、`index.md`：描述同步；18 個產業清單改指向 `sector-router` §4。
+- `inventory.py`：刪沒用到的 import。
+
+## 4. 沒有修改的檔
+
+下列都讀過或跑過檢查，沒有找到真正的問題，所以沒有為了改而改：
+
+- `AGENTS.md`（使用者規則）、`CLAUDE.md`（固定一行）、`Routines_collectStk.md`、`Routines_hk_state.md`、`Routines_jp_state.md`、`hourAnalysis.md`：步驟、引用與輪替表都一致。
+- `llms.txt`、`robots.txt`、`.gitignore`、`.gitattributes`：公司數與連結一致、規則有效。
+- `stateAnalysis/SKILL.md`、`output_template.md`、`collectStk/references/report_template.md`：和腳本一致。
+- 腳本（`edinet.py`、`github_ops.py`、`html2md.py`、`scan_pending.py`、`verify_and_report.py`、`check_md.py`、`selfcheck.py`、`check_result.py`、`state_tools.py`、`state_analysis_tools.py`、`invest_folder.py`、`sector_md.py`、`arrange_public_opinion.py`、`playwright-mcp.mjs`、`sitecustomize.py`）：selftest 全過；Python 檔另用 pyflakes 與 vulture 查過，沒有沒用到的程式碼。
+- 設定檔與 `.env.example`：依規則只檢查，建議見 §7。
+
+## 5. 刪除項目與規則語意變更
+
+**B 類（沒在用）**
+
+- 印尼整節 `collectStk` §4.5、`edgar` 的 TLK 特例與經驗：唯一的公司已封存（B1、B4）。
+- 小糸官網下載路徑（E-IR）：公司已封存（B1）。
+- 興櫃頁、TPEx 申請清單、券商承銷公告頁：現役沒有興櫃公司（B4）。
+- 三大法人、融資券、信用倍率、沽空等抓法：分析規則不寫技術面與籌碼（B2）。
+- `chartexchange.com`、證交所代號查詢 `codeQuery`／`isin`：沒人用過（B3）。
+- `stateAnalysis/references` 的 2016-01、2020-08、2021-09、2022、2023 錨點：現行報告都沒引用（B3）。
+
+**A 類（過時）**
+
+- `hkexnews` 經驗庫 8 條：正文已寫或腳本已自動處理（A3）。
+- 新浪停更提醒、舊轉址頁、`tfmi.com.tw` 不帶 www 的網址（A1；2832 官網改 `www.tfmi.com.tw`）。
+
+**語意變更**
+
+- `[yyyy-mm]` 的意思統一為「最後一次用到或驗證的月份」。
+- `sector-router` §5.7 與各紅旗的期數（連 3 年、連 3 季等）是這次訂的預設值，原文沒有數字。
+
+## 6. 腳本修改
+
+- `edgar.py`：`hint` 沒給內容時改為報 `BAD_ARGS`，以前會存進一筆空白公司；加 `--forget` 與 2 個 selftest 案例。
+- `mops.py`：加 `learn --forget` 與 1 個 selftest 案例；鏡像不同時的提示改指向 `docs_check.py sync`（`hkexnews.py` 同）。
+- `docs_check.py`：加 `unused`，selftest 13/13。
+
+## 7. 待使用者確認
+
+1. 上面第 2 輪 §7 的 7 項都還沒決定，全部沿用。
+2. `sector-router` §5.7 的預設門檻是否同意。

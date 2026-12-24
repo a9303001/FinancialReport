@@ -1027,9 +1027,16 @@ def _cmd_learn(a) -> int:
         result = True if a.ok else False if a.fail else None
         record_route(a.route, result, a.env, a.note or "", manual=True)
         print(f"[mops] 已記錄 {a.route} {'成功' if result else '失敗' if result is False else '說明'}（{a.env}）")
+    if a.code and a.forget:
+        d = load_learned()
+        if d.get("companies", {}).pop(a.code, None) is None:
+            raise MopsError("NOT_FOUND", f"learned.json 沒有 {a.code}")
+        save_learned(d)
+        print(f"[mops] 已從 learned.json 移除 {a.code}")
+        return 0
     if a.code:
         if not (a.note or a.ir):
-            raise MopsError("BAD_ARGS", "--code 要搭配 --note 或 --ir")
+            raise MopsError("BAD_ARGS", "--code 要搭配 --note、--ir 或 --forget")
         info = {}
         try:
             hit = lookup(a.code, load_companies())
@@ -1187,6 +1194,11 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         check("learned.json 合法、route 名稱格式正確", not bad, str(bad))
     except MopsError as e:
         check("learned.json 可讀", False, str(e))
+    try:
+        _cmd_learn(argparse.Namespace(route=None, code="0000", note=None, ir=None, forget=True))
+        check("learn --forget 不存在的公司 → NOT_FOUND", False, "沒有報錯")
+    except MopsError as e:
+        check("learn --forget 不存在的公司 → NOT_FOUND", e.kind == "NOT_FOUND", e.kind)
 
     print("[selftest] SKILL.md 與 CLI 參數一致")
     text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8") if (SKILL_DIR / "SKILL.md").is_file() else ""
@@ -1214,7 +1226,7 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     for rel in rels:
         a1, a2 = base_c / rel, base_a / rel
         check(f"鏡像一致 {rel}", a2.is_file() and a1.read_bytes() == a2.read_bytes(),
-              "不同或缺檔 → 跑 collectStk selfcheck.py --fix 或手動複製 .claude 版")
+              "不同或缺檔 → 跑 .claude/scripts/docs_check.py sync")
     gi = REPO_ROOT / ".gitignore"
     check(".gitignore 排除 .env", gi.is_file() and re.search(r"(?m)^\.env\s*$", gi.read_text(encoding="utf-8")) is not None)
 
@@ -1279,6 +1291,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--code", help="公司代號（記公司專屬經驗）")
     s.add_argument("--note", help="一句話經驗（含證據）")
     s.add_argument("--ir", help="公司官網 IR 財報頁網址")
+    s.add_argument("--forget", action="store_true", help="搭配 --code：移除整家公司（不再追蹤時）")
     s = sub.add_parser("lessons", help="顯示經驗庫")
     s.add_argument("--code", help="只看這家公司")
     s = sub.add_parser("selftest", help="自我檢查")

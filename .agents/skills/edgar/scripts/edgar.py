@@ -1083,6 +1083,14 @@ def _cmd_lesson(a) -> int:
 
 def _cmd_hint(a) -> int:
     h = load_hints()
+    if a.forget:
+        if h.pop(a.code.upper(), None) is None:
+            raise EdgarError("NOT_FOUND", f"company_hints.json 沒有 {a.code.upper()}")
+        save_hints(h)
+        print(f"[edgar] 已從 company_hints.json 移除 {a.code.upper()}")
+        return 0
+    if not (a.set or a.note):  # 否則會存進一筆空白的公司
+        raise EdgarError("BAD_ARGS", "hint 要搭配 --set、--note 或 --forget")
     e = h.setdefault(a.code.upper(), {})
     for kv in a.set or []:
         k, _, v = kv.partition("=")
@@ -1244,6 +1252,12 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         check("company_hints.json 是合法 JSON", True)
     except EdgarError as e:
         check("company_hints.json 是合法 JSON", False, str(e))
+    for label, kw, want in (("沒給內容 → BAD_ARGS", {}, "BAD_ARGS"), ("--forget 不存在的公司 → NOT_FOUND", {"forget": True}, "NOT_FOUND")):
+        try:
+            _cmd_hint(argparse.Namespace(**{"code": "ZZZZ", "set": None, "note": None, "forget": False, **kw}))
+            check(f"hint {label}", False, "沒有報錯")
+        except EdgarError as e:
+            check(f"hint {label}", e.kind == want, e.kind)
     lt = (SKILL_DIR / LESSONS_REL).read_text(encoding="utf-8") if (SKILL_DIR / LESSONS_REL).is_file() else ""
     check("lessons.md 存在且有 A–D 四節", all(s in lt for s in LESSON_SECTIONS.values()))
     for rel in ("SKILL.md", "scripts/edgar.py", ".env.example", HINTS_REL, LESSONS_REL):
@@ -1295,6 +1309,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--code", required=True)
     s.add_argument("--set", action="append", help="key=value；value 留空 = 刪除該 key")
     s.add_argument("--note", help="一句話備註")
+    s.add_argument("--forget", action="store_true", help="移除整家公司（已移到 History/、不再追蹤時）")
     for name in ("list", "download"):
         s = sub.add_parser(name)
         s.add_argument("--code", required=True, help="ticker / CIK / 公司名")

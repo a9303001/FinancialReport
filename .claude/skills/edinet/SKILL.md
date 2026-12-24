@@ -168,10 +168,10 @@ API 文件：EDINET API 仕様書 v2 `https://disclosure2dl.edinet-fsa.go.jp/gui
 
 修正流程：
 
-1. 找出根因，直接改 `scripts/edinet.py` 和／或 `SKILL.md`（必要時含 `.env.example`）；問題出在 `Convert2md` 時，改 `.claude/skills/Convert2md/`，步驟 4 一併同步到 `.agents/skills/Convert2md/`。
+1. 找出根因，直接改 `scripts/edinet.py` 和／或 `SKILL.md`（環境變數有變時含 `.env.example`）；問題出在 `Convert2md` 時，改 `.claude/skills/Convert2md/`，步驟 4 一併同步到 `.agents/skills/Convert2md/`。
 2. 在 `selftest` 補一個案例，鎖住新發現的行為。
 3. 跑 `E selftest`（線上）→ 預期全部 PASS。
-4. 同步鏡像：跑 `python .claude/skills/collectStk/scripts/selfcheck.py --fix`（把 `.claude/skills/edinet/` 整個複製到 `.agents/skills/edinet/`，`.env` 除外），再跑一次 `E selftest --offline` 確認鏡像一致。
+4. 同步鏡像：跑 `python .claude/scripts/docs_check.py sync`（預期 `剩餘差異 0`；`.env` 不會被複製），再跑一次 `E selftest --offline` 確認鏡像一致。
    - `.claude/skills/edinet/` 是唯一編輯來源；手動改檔後要自己同步。
 5. 在 §10 變更紀錄加一行：日期、問題、修法。
 6. 重跑剛才失敗的步驟確認修好；commit 訊息以 `fix(edinet):`（純經驗更新用 `docs(edinet):`）開頭並 push（被 collectStk 呼叫時由 collectStk 統一 push）。

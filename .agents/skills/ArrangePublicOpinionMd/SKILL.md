@@ -200,5 +200,5 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 ## 9. 完成後
 
 1. 回覆用繁體中文呈現 Section 1 統計與 Section 2 刪除清單，明確寫出刪了哪些年報／季報／輿情檔、哪些保底保留、哪些需人工確認。
-2. 在 git repo 內就 commit（例：`chore: ArrangePublicOpinionMd 保存期限清理與輿情年度彙整`）。雲端 session 或指定 feature 分支 → push 該分支並開 PR；本機直接執行 → push `master`；使用者另有指示時依使用者。
+2. 在 git repo 內就 commit（例：`chore: ArrangePublicOpinionMd 保存期限清理與輿情年度彙整`）。推送依 `github` Skill §1.3；使用者另有指示時依使用者。
 3. 修改本 Skill 後先跑 `--selftest`（預期 `selftest：OK`），再跑 `python3 .claude/scripts/docs_check.py sync` 鏡像到 `.agents/`，兩邊必須完全相同。

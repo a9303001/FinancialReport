@@ -51,7 +51,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 | `download` | 選檔 + 下載 + 寫執行報告 | `hkexnews.py download --code 01426` |
 | `verify` | Convert2md 後驗證 `.md`（存在、≥10KB、CID < 50、前 3 萬字有公司名／代號、下載英文版就必須是英文）；`--code` 預設上次 download 的公司；加 `--prune-zh` 刪被英文版取代的中文檔 | `hkexnews.py verify --code 01426 --prune-zh` |
 | `search` | 任意公告清單（collectState 收 REIT 公告、查單位數用） | `hkexnews.py search --code 00405 --from 2026-10-26 --type all --json` |
-| `fetch` | 下載單一公告 PDF（驗證 `%PDF` 檔頭、≥10KB，只收 hkexnews.hk 網址）；`--url` 用 `search --json` 回傳的 `url`、建議加 `--code`；404 會自動修正網址（§4.1） | `hkexnews.py fetch --url <search 回傳的 url> --dest <完整路徑>.pdf --code 00823` |
+| `fetch` | 下載單一公告 PDF（驗證 `%PDF` 檔頭、≥10KB）；`--url` 用 `search --json` 的 `url` 並加 `--code`；404 自動修正（§4.1） | `hkexnews.py fetch --url <search 回傳的 url> --dest <完整路徑>.pdf --code 00823` |
 | `learn` | 把一條經驗寫進本檔 §8 經驗庫並同步 `.agents` 鏡像 | `hkexnews.py learn --note "情況 → 做法／結果"` |
 
 `list`／`download` 參數：
@@ -199,18 +199,10 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 
 ## 8. 經驗庫（每次執行後由 §9 更新；`learn` 只寫在兩個標記之間）
 
-> 一行一條：`[yyyy-mm] 情況 → 做法／結果`。同一主題已有一行時直接改寫那一行（`Edit`），不追加重複的；失效的刪掉。兩個 `LEARN` 標記由 `hkexnews.py` 讀取，必須原樣保留。
+> 一行一條：`[yyyy-mm] 情況 → 做法／結果`。同一主題已有一行時直接改寫那一行（`Edit`），不追加重複的。直接刪掉：失效的、沒在用的（公司已移到 `History/`）、已寫進 §1～§7 或腳本已自動處理的。兩個 `LEARN` 標記由 `hkexnews.py` 讀取，必須原樣保留。
 
 <!-- LEARN:START -->
-- [2026-11] `titleSearchServlet.do` 帶 `t1code=40000&t2Gcode=-2&t2code=-2`（報告）與 `t1code=10000&t2Gcode=3&t2code=-2`（財務資料公告）各 1 次即可拿齊 6 類，再用 `LONG_TEXT` 的方括號分類；1000 天約 31 筆，不會超過 rowRange 200。
-- [2026-11] `prefix.do` 只回 1 筆前綴最相符（`08001` → `80016` 新鴻基地產－Ｒ），GEM／已除牌代號會查錯或拿不到中文名 → 改用 `activestock_sehk_e/_c.json`、`inactivestock_sehk_e/_c.json`。
-- [2026-11] 中英文版是不同編號、同刊發時間（中文 `_c.pdf`）；17 家抽查全部成對。repo 舊檔有不少是中文版（02318 年報 2024/2025、00941 年報 2024／中報 2026、87001 年報）→ v2 會自動補抓英文版。
-- [2026-11] 3 月決算公司（02633）年報標題是「2025/2026 Annual Report」、中報「2025/2026 Interim Report」（12 月刊發）、中期業績 11 月刊發 → 決算月靠全年業績標題「YEAR ENDED 31 MARCH」判斷。
 - [2026-11] 港股 REIT（01426、87001）沒有季度業績；01426 的 Q1/Q3「營運數據」公告不屬 13600，要用 `search --keyword "Operating Statistics"` 另找。
-- [2026-11] A+H 股（01816、03606、00883、00941）季度業績在 13600：標題寫法各異（「THIRD QUARTERLY REPORT」「FIRST THREE QUARTERS」「Nine Months Ended」），都判為 Q3。
-- [2026-11] 舊流程把中期**業績公告**存成 `02318_Interim_2026`、把中期報告存成 `_Quarter_{FY}Q2`／`_InterimReport_{FY}`、87001 用中文原檔名、01426 用 HKEX 編號檔名 → 都已納入 §5.3 判定。
-- [2026-11] 大檔（約 14MB／188 頁以上）convert_pdf_to_markdown 會回「timed out after 60s」，但背景仍在寫檔 → 不要重送，等 .md 大小連續 30 秒不變再跑 Convert2md 步驟 4。
-- [2026-12] 自己組公告網址會 404：中文版編號＝英文 +1 且多 `_c`（英文 `…01025.pdf`、中文 `…01026_c.pdf`）→ 一律用 `search --json` 的 `url`，fetch 加 `--code`；404 會自動修正並記 `URL_FIXED`（§4.1）。
 <!-- LEARN:END -->
 
 ## 9. 執行後經驗回寫與自我修正（每次執行完都要做）
@@ -236,7 +228,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 1. 找出根因，直接改 `scripts/hkexnews.py` 和／或 `SKILL.md`；問題出在 `Convert2md` 時，改 `.claude/skills/Convert2md/`，步驟 4 一併同步到 `.agents/skills/Convert2md/`。
 2. 在 `selftest` 補一個案例，鎖住新發現的行為。
 3. 跑 `H selftest`（線上）→ 預期全部 PASS。
-4. 同步鏡像：跑 `python .claude/skills/collectStk/scripts/selfcheck.py --fix`（把 `.claude/skills/hkexnews/` 整個複製到 `.agents/skills/hkexnews/`），再跑一次 `H selftest --offline` 確認鏡像一致。
+4. 同步鏡像：跑 `python .claude/scripts/docs_check.py sync`（預期 `剩餘差異 0`），再跑一次 `H selftest --offline` 確認鏡像一致。
    - `.claude/skills/hkexnews/` 是唯一編輯來源；`learn` 寫的經驗會自動兩邊同步，手動改檔後要自己同步。
 5. 在 §10 變更紀錄加一行：日期、問題、修法（改腳本行為時順便升 `VERSION`，因為 selftest 會檢查 §10 有寫本版）。
 6. 重跑剛才失敗的步驟確認修好；commit 訊息以 `fix(hkexnews):`（純經驗更新用 `docs(hkexnews):`）開頭並 push（被 collectStk 呼叫時由 collectStk 統一 push）。

@@ -126,7 +126,7 @@ gh api "repos/a9303001/FinancialReport/pulls?state=open&per_page=100" --jq '.[] 
 | 錯誤現象 | 常見根因 | 修復步驟 |
 | :--- | :--- | :--- |
 | `rejected ... (fetch first)`／`non-fast-forward` | 遠端剛有併發提交（PR 自動合併或手機 `Last Sync`） | 重做 §1.3 第 1 步，再推到同一個目的地 |
-| `RPC failed; HTTP 403 curl 22`＋`send-pack: unexpected disconnect` | 沒有大檔時，多為雲端憑證代理短暫 403 或限流 | ① `gh api repos/a9303001/FinancialReport --jq .permissions` 排除權限 → ② 稍候重做 §1.3 → ③ 仍失敗就改推短暫分支（§1.3 第 4 步），或請使用者從本機推 |
+| `RPC failed; HTTP 403 curl 22`＋`send-pack: unexpected disconnect` | 多為雲端憑證代理短暫 403 或限流 | ① 用 `gh api repos/a9303001/FinancialReport --jq .permissions` 確認有權限 → ② 重做 §1.3 → ③ 仍失敗就改推短暫分支（§1.3 第 4 步） |
 | `HTTP 401`／`Bad credentials`／`not logged in` | 憑證過期或撤銷 | 雲端：依 §3 請使用者重新連線；本機：檢查 PAT 效期與 `repo` 權限 |
 | `HTTP 403: GitHub GraphQL is not available` | Claude Code 雲端不支援 GraphQL | 改用 `gh api`（REST），寫法見 §3 |
 | `git branch -a` 只看到 `master` | `.git/config` 只追蹤單一分支 | 用 §1.4 的指令查遠端 |
@@ -147,13 +147,14 @@ gh api "repos/a9303001/FinancialReport/pulls?state=open&per_page=100" --jq '.[] 
      --key "<簡短主題鍵>" \
      --text "<錯誤訊息 → 根因 → 驗證有效的修法（附環境／日期證據）>"
    ```
-2. **更新流程**：如果新經驗改變了標準流程，就同步改本檔對應章節，並在 §6 加一行。
-3. **同步並檢查**：預期 `selftest: OK`；超過 1,000 行時先精簡再重跑。
+2. **清掉沒在用的**：同時把已失效、已寫進本檔、或環境已不使用的條目刪掉。
+3. **更新流程**：如果新經驗改變了標準流程，就同步改本檔對應章節，並在 §6 加一行。
+4. **同步並檢查**：預期 `selftest: OK`；超過 1,000 行時先精簡再重跑。
    ```bash
    python3 .claude/skills/github/scripts/github_ops.py sync
    python3 .claude/skills/github/scripts/github_ops.py selftest
    ```
-4. **提交**：把 `.claude/skills/github/` 與 `.agents/skills/github/` 一起暫存，commit 前綴用 `docs(github):` 或 `fix(github):`，再依 §1.3 推送。
+5. **提交**：把 `.claude/skills/github/` 與 `.agents/skills/github/` 一起暫存，commit 前綴用 `docs(github):` 或 `fix(github):`，再依 §1.3 推送。
 
 ## 6. 變更紀錄
 

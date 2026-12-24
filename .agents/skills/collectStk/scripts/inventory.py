@@ -15,7 +15,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 # 檔頭最早出現的關鍵字決定種類（與 edinet.py 同一套規則；決算短信封面有「半期報告書提出予定日」，不可只搜有無）

@@ -14,7 +14,7 @@
 3. **輪替表是唯一依據**：搬移方向只由集合運算決定，不因「看起來很舊」「檔案很少」等主觀理由更動。
 4. **只處理第一層**：不遞迴搬移 `History/` 內的巢狀資料夾，也不拆散公司資料夾內的子目錄結構。
 5. **先 A 後 B**：先下架再復役，避免中途製造不必要的同名衝突。
-6. **驗證未過不 commit**：Step 4 任一項失敗 → 保留現場並回報，交給人工判斷；必要時用 `git reset --hard HEAD` 還原，因為 `git mv` 已寫進暫存區，`git checkout .` 還原不了；Step 0 已確認工作區乾淨，所以不會丟掉其他修改。
+6. **驗證未過不 commit**：Step 4 任一項失敗 → 保留現場並回報，交給人工判斷；使用者決定放棄搬移時，用 `git reset --hard HEAD` 還原，因為 `git mv` 已寫進暫存區，`git checkout .` 還原不了；Step 0 已確認工作區乾淨，所以不會丟掉其他修改。
 7. **合併不改寫語意**：機械式串接，不摘要、不刪節、不翻譯、不重排原文。
 
 ---
@@ -121,10 +121,15 @@
 2. **孤兒歸檔**（`H − T`，留在 `History/` 且不在輪替表）→ 正常狀態，只列出數量，不動作。
 3. **同步索引**（Step 4 通過後才改）：更新 `index.md` §4.1、§4.2、§9 的清單與網址，以及 `index.md`、`README.md`、`llms.txt` 裡的公司數，因為 AI 靠這些網址取檔，資料夾搬走後舊網址會 404。
    再跑 `python3 .claude/scripts/docs_check.py check`，預期 0 個 FAIL。
-4. Commit，訊息範例：`chore: sync company folders with rotation table (archive N, restore M)`；推送依 `github` Skill §1.3。
-5. 回報內容：
+4. **清掉下架公司的站點資料**（方向 A 有搬移時才做）：跑 `python3 .claude/scripts/docs_check.py unused`，把只服務下架公司的條目刪掉，因為之後用不到。
+   - `references/*.md`：直接刪該條。
+   - `company_hints.json`：`edgar.py hint --code <代號> --forget`；`learned.json`：`mops.py learn --code <代號> --forget`。
+   - 不碰公司資料夾本身；改完跑 `docs_check.py sync`。
+5. Commit，訊息範例：`chore: sync company folders with rotation table (archive N, restore M)`；推送依 `github` Skill §1.3。
+6. 回報內容：
    1. 方向 A 搬移清單（含檔案數）
    2. 方向 B1 搬回清單（含檔案數）
    3. 方向 B2 合併清單（每個檔案的處理方式：搬入／位元相同去重／合併）
    4. 反向檢查結果（`T − R − H`）
    5. Step 4 驗證是否全數通過
+   6. 刪掉的站點資料條目

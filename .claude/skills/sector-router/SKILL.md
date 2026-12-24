@@ -194,6 +194,12 @@ python3 .claude/skills/sector-router/scripts/sector_md.py missing
 - **安全邊際參考門檻**：寬護城河折價 ≥ 20%、窄護城河 ≥ 30%、無護城河 ≥ 40–50%。
 - **景氣循環股 PE 陷阱**：景氣頂部盈餘最高導致帳面 PE 最低，景氣谷底盈餘萎縮導致 PE 最高或無意義，不可在低 PE 高峰追買。
 
+### 5.7 用詞的預設門檻（各 `sector-*` 沒寫數字時套用）
+
+- 「長期／持續／連年」＝近 3 個完整會計年度方向相同；「連續幾季」＝連 3 季。
+- 「過高／偏低／大幅」＝同時比自己 5 年中位數與同業中位數，兩個都較差才算命中；只有一個較差列為需追蹤（⚪）。
+- 資料年數不足時，用現有期數判斷並註明「僅 N 期」。
+
 ## 6. 輸出規格
 
 ### 6.1 `AnalysisResult.md`（對接 `StockAnalysis` §3.5）
@@ -229,7 +235,7 @@ python3 .claude/skills/sector-router/scripts/sector_md.py missing
     - `sector-reits`：在 §4 插入「物業類型重點」，其後順延一號（§5 財報三表、§6 附註必讀、§7 紅旗、§8 評價方法、§9 市場別注意、§10 對接 StockAnalysis、§11 檢核清單）。
   - 本檔 §5～§7 的通用規則不在各 `sector-*` 重複抄寫；需要時寫「見 `sector-router` §5.x」。
 - **用詞**：主產業的 Skill 寫「載入」，副產業或部分章節寫「加載」；引用其他 Skill 一律寫成 `` `Skill 名` §N ``。
-- **鏡像同步**：只編輯 `.claude/skills/`，改完執行 `python3 .claude/skills/collectStk/scripts/selfcheck.py --fix`（Windows 用 `python`）同步至 `.agents/skills/`，並確認兩邊完全一致。
+- **鏡像同步**：只編輯 `.claude/skills/`，改完執行 `python3 .claude/scripts/docs_check.py sync`（Windows 用 `python`）同步到 `.agents/skills/`，預期印出 `剩餘差異 0`。
 
 ## 參考來源
 

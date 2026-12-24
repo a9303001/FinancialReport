@@ -71,7 +71,7 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 - `learn` 記路徑：`--route <階段.做法> [--ok|--fail] [--note "…"] [--env]`（`--env` 預設 `blocked_ip`）。
   - 只給 `--note` = 只更新做法說明、不計數。
   - `plan --html`、`ingest`、`download` 已自動計數，成功時不要再用 `--ok` 重複計。
-- `learn` 記公司：`--code {代號} --note "…" [--ir URL]`（名稱、市場自動從 OpenAPI 補上）。
+- `learn` 記公司：`--code {代號} --note "…" [--ir URL]`（名稱、市場自動從 OpenAPI 補上）；公司不再追蹤時用 `--code {代號} --forget` 整家移除。
 - `verify`：`--code`（預設上次 plan 的公司）。檢查 ≥10KB、CID < 50、前 3 萬字有公司名／代號、季報期別字樣；來源標頭含原始 PDF 網址、清單大小、上傳日、路徑。
 - `lessons`：`--code` 只顯示這家公司的經驗（不填 = 列出全部公司；路徑統計一律全部列出）。
 
@@ -175,7 +175,7 @@ Apify token 設法（擇一，由使用者設定）：環境變數 `APIFY_TOKEN`
 1. **MCP 失敗**：每次 MCP 路徑失敗都要 `M learn --route {路徑} --fail --note "{錯誤原文／HTTP 狀態／秒數}"`（成功會由 `plan --html`、`ingest` 自動計數；想補充做法說明用 `M learn --route {路徑} --note "…"`，不加 `--ok`）。
 2. **新路徑**：用了表上沒有的做法且成功（例如新 actor、新參數）→ `M learn --route pdf.{新名稱} --ok --note "{完整做法}"`，新路徑會自動加入排序；同時在 §4 路徑表補一列。
 3. **公司專屬**：官網 IR 網址、上架時差、特殊檔名（只有個體財報、KY 英文年報）、轉上市櫃 → `M learn --code {代號} --note "…" [--ir URL]`。
-4. **站點行為改變**（新封鎖、改版、參數失效）→ 改 `references/sources.md` 對應那一條並更新 `[yyyy-mm]`。
+4. **站點行為改變**（新封鎖、改版、參數失效）→ 改 `references/sources.md` 對應那一條並更新 `[yyyy-mm]`；用到某條且做法照舊時，只把月份改成當月。
 5. 跑 `M lessons --code {代號}` 確認記錄正確。
 
 ### 7.3 寫法規則
@@ -183,7 +183,7 @@ Apify token 設法（擇一，由使用者設定）：環境變數 `APIFY_TOKEN`
    - 路徑成敗統計 → `learned.json`（只用 `learn` 指令寫，不手改）。
    - 站點行為 → `references/sources.md` §S1～§S3（一站一條）；官網 IR → §S4。
    - 流程與路徑 → 本檔 §1、§4；申報制度 → §5。
-2. **合併不追加、刪除無用資料**：同一站點已有一條就改寫那一條，不新增「補充」條；失效做法、改版前網址、一次性除錯流水帳（某天幾秒幾 KB）→ 刪除，只留結論與一個代表性實例。
+2. **合併不追加、刪除無用資料**：同一站點已有一條就改寫那一條，不新增「補充」條；失效做法、改版前網址、沒在用的條目（公司已移到 `History/`）、一次性除錯流水帳（某天幾秒幾 KB）→ 刪除，只留結論與一個代表性實例。
 3. **有證據才寫**：推測不寫進 skill；無法驗證就標 `[未驗證]`。
 
 ## 8. 與其他 skill 的關係
@@ -210,7 +210,7 @@ Apify token 設法（擇一，由使用者設定）：環境變數 `APIFY_TOKEN`
 1. 找出根因，直接改 `scripts/mops.py` 和／或 `SKILL.md`、`references/sources.md`；問題出在 `Convert2md` 時，改 `.claude/skills/Convert2md/`，步驟 4 一併同步到 `.agents/skills/Convert2md/`。
 2. 在 `selftest` 補一個案例，鎖住新發現的行為（新檔名代碼、新舊檔名格式）。
 3. 跑 `M selftest`（線上）→ 預期全部 PASS。
-4. 同步鏡像：跑 `python .claude/skills/collectStk/scripts/selfcheck.py --fix`（把 `.claude/skills/mops/` 整個複製到 `.agents/skills/mops/`，`.env` 除外），再跑一次 `M selftest --offline` 確認鏡像一致。
+4. 同步鏡像：跑 `python .claude/scripts/docs_check.py sync`（預期 `剩餘差異 0`；`.env` 不會被複製），再跑一次 `M selftest --offline` 確認鏡像一致。
    - `.claude/skills/mops/` 是唯一編輯來源；`learned.json` 由腳本兩邊同時寫。
 5. 在 §10 變更紀錄加一行：日期、問題、修法。
 6. 重跑剛才失敗的步驟確認修好；commit 訊息以 `fix(mops):`（純經驗更新用 `docs(mops):`）開頭並 push（被 collectStk 呼叫時由 collectStk 統一 push）。
@@ -218,5 +218,5 @@ Apify token 設法（擇一，由使用者設定）：環境變數 `APIFY_TOKEN`
 
 ## 10. 變更紀錄
 
+- 2026-12-24（RewriteDocs 第 3 輪）：新增 `learn --code X --forget`（從 `learned.json` 移除整家公司），並刪掉沒在用的經驗；selftest 補案例。
 - 2026-12-17：季報「英文版尚未上傳」提醒改用只算財報的 `en_lag_days_fin`（原混算年報，1521 誤報 0 天，實際晚 65 天）；selftest 補案例。
-- 2026-12-14：`mops.py` 開頭設 `TZ=Asia/Taipei` + `time.tzset()`，修雲端容器 UTC 使報告與 `learned.json` 日期差一天（Windows 無 tzset，沿用本機時區）。

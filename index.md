@@ -216,7 +216,7 @@ last_updated:    2026-12-24
 | `Prompt/` | 維護規則（`prompt.md`：兩張輪替表必須同步）與參考文件 |
 | `Analysis/` | 選股（`gemini_StkScreener.md`）、REIT 殖利率篩選（`Reit_Hk.md`、`Reit_Jp.md`）、持股追蹤（`MyBuy*`）、持股新聞掃描（`LatestNews*`）的 routine 與結果檔（原 `gemini/`） |
 | `.claude/skills/`、`.agents/skills/` | Skill 定義（兩份內容相同，供不同 agent 載入；只編輯 `.claude/`） |
-| `.claude/scripts/` | 維護工具：`docs_check.py`（檢查文件、鏡像與輪替表）、`playwright-mcp.mjs`（啟動瀏覽器 MCP） |
+| `.claude/scripts/` | 維護工具：`docs_check.py`（檢查文件、鏡像與輪替表，並列出沒在用的站點條目）、`playwright-mcp.mjs`（啟動瀏覽器 MCP） |
 
 ---
 <a id="s5"></a>

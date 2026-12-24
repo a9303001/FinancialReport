@@ -113,7 +113,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
   - JPX 東證 REIT 指數 factsheet `jpx.co.jp/markets/indices/factsheets/files/102_fac2_REIT.pdf`（看 `Last-Modified`）
   - ニッセイアセット J-REIT 月報 `nam.co.jp/news/mpdf/{yyMMdd}_tjj.pdf` [2026-11]
 - 智庫，官網可 curl、自行找最新一篇 [2026-12]：第一生命經研 `dlri.co.jp`、信金中金 `scbri.jp`、JREI `reinet.or.jp`、ニッセイ基礎研 `nli-research.co.jp`、三井住友トラスト基礎研 `smtri.jp`、大和總研 `dir.co.jp`。
-- 顧問行：Cushman & Wakefield 東京 MarketBeat 可 curl [2026-11]；CBRE、JLL、Savills、Colliers [未驗證]。
+- 顧問行：Cushman & Wakefield 東京 MarketBeat 可 curl [2026-11]；CBRE、JLL、Savills、Colliers 用搜尋找公開摘要 [2026-12]。
 - 大和AM 英文月報只能取 Exa 索引 [2026-11]。
 
 **C 新聞**：日經、Reuters／Bloomberg、東洋経済、住宅新報 `jutaku-s.com`、株探 J-REIT 市況、Yahoo JP ニュース。
@@ -175,7 +175,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - **房價**：NBS 70 城新建／二手（逐城）`stats.gov.cn/sj/zxfb/{yyyyMM}/t{yyyyMMdd}_{id}.html`，解讀頁 `/sj/sjjd/`（每月 15～17 日）[2026-11]
 - **銷售／開發**：NBS 銷售面積與金額、開發投資、新開工、到位資金、待售面積（同上）
 - **民間價格與租金 ⭐**：中指 `cih-index.com/news/…`：百城價格、50 城租金（月初）；NBS CPI 房租（9～10 日）[2026-11]
-- **房企**：克而瑞百強（月底）[未驗證]；萬科、碧桂園、恒大、融創等展期／重組（HKEXnews、財新、Reuters）
+- **房企**：克而瑞百強（月底）[2026-12]；萬科、碧桂園、恒大、融創等展期／重組（HKEXnews、財新、Reuters）
 - **信貸**：PBOC 居民中長期貸款（月中）、LPR（20 日）
 - **政策**：收儲、白名單、限購、城中村改造、土地制度（`gov.cn`、`mohurd.gov.cn`、`mnr.gov.cn`）
 - **財政**：財政部土地出讓收入 `gks.mof.gov.cn/tongjishuju/…`（每月 19～20 日）[2026-11]
@@ -199,7 +199,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 
 ## 7. Skill 維護
 
-1. 站點有新行為（封鎖、新 API、網址改變、發布日改變）→ 改寫 §4、§5 對應那一行並更新 `[yyyy-mm]`；合併不追加，失效做法直接刪。個股站點寫回 `collectStk` §4（`collectStk/references/` 對應市場檔）。
+1. 站點有新行為（封鎖、新 API、網址改變、發布日改變）→ 改寫 §4、§5 對應那一行；合併不追加。用到某個來源就把 `[yyyy-mm]` 改成當月；失效或沒在用的直接刪。個股站點寫回 `collectStk` §4（`collectStk/references/` 對應市場檔）。
 2. `.claude/skills/collectState/` 與 `.agents/skills/collectState/` 必須完全相同（用 `diff -r` 確認），因為 Gemini 讀 `.agents/`。
 3. `AnalysisResult.md` 列在 `state_tools.py` 的 `PROTECTED`；如果 `stateAnalysis` 改輸出檔名，就同步改這裡。
 4. 窗口不可短於 1 個月，因為 `stateAnalysis` 會讀當月與上月月檔。

@@ -1225,7 +1225,7 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         for rel in ("SKILL.md", "scripts/hkexnews.py"):
             a1, a2 = REPO_ROOT / ".claude/skills/hkexnews" / rel, REPO_ROOT / ".agents/skills/hkexnews" / rel
             same = a1.is_file() and a2.is_file() and a1.read_bytes() == a2.read_bytes()
-            check(f"鏡像一致 {rel}", same, "複製 .claude 版到 .agents（或跑 collectStk selfcheck.py --fix）")
+            check(f"鏡像一致 {rel}", same, "跑 .claude/scripts/docs_check.py sync")
 
     if not a.offline:
         print("[selftest] 線上：股票清單、群組搜尋、英文版連結")

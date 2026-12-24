@@ -1,7 +1,7 @@
 # collectStk 參考：日股（含 J-REIT）
 
 > collectStk 站點知識庫（§4）／API SOP（§5）／官網 IR 路徑（§7.3）的「日股（含 J-REIT）」部分，只在處理該市場公司時讀。抓取規則（§3）、存檔與過濾（§8）在 `../SKILL.md`。
-> 每站一條，子項依序是：**做法**（先照這個做）→ **限制**（會踩的坑）→ **備援**（做法失敗時）。`[yyyy-mm]` = 最後驗證月份；維護規則見 `../SKILL.md` §10。
+> 每站一條，子項依序是：**做法**（先照這個做）→ **限制**（會踩的坑）→ **備援**（做法失敗時）。`[yyyy-mm]` = 最後一次用到或驗證的月份；沒在用的條目直接刪，維護規則見 `../SKILL.md` §10。
 
 ## §4.4 日股
 
@@ -13,15 +13,12 @@
   - 做法：**日股年報／半期報第一站**，一律用 `edinet` skill 的 `edinet.py`（申報窗口掃描、全域節流與退避、檔頭內容去重、`verify`、`selftest`），流程見 `../SKILL.md` §7.4。
   - 限制：要 key（雲端以網路密鑰注入 header `Ocp-Apim-Subscription-Key`）；限流時 HTTP 200 但 JSON 內是 `StatusCode 429`；2024/4 起沒有第 1、3 四半期報告書 → Q1/Q3 用株探決算短信補。
   - 轉檔：EDINET 的 PDF（Producer = EDINET）經 `convert_pdf_to_markdown` 實測 0 個 `(cid:`（4979 半期報 25 頁、9435 半期報）。
-- **株探** `kabutan.jp` [2026-11]
+- **株探** `kabutan.jp` [2026-12]
   - 做法：**日股決算短信（速報）最快路徑**，`curl` 可讀。`/stock/news?code={代碼}&nmode=3` 只列開示，可直接找到決算短信（含英文版）。
   - PDF：列表連結是包裝頁 `kabutan.jp/disclosures/pdf/{yyyymmdd}/{id}/`（HTML），要從該頁取出實體網址 `tdnet-pdf.kabutan.jp/{yyyymmdd}/{id}.pdf`。有価証券報告書／半期報告書的詳細版改走 EDINET。
-  - 個股頁：有 PER／PBR／利回り／信用倍率（每週信用餘額明細頁不可用）；日線 `/stock/kabuka?code={代碼}` 是 SSR 表格（日期、始高安終、前日比、出来高）。
+  - 個股頁：有股價、PER／PBR／利回り。
   - 新聞翻頁：第 1 頁約 1 個月，加 `&page=2`、`&page=3` 往前；大量保有報告多的公司（如 9435）與大型股決算日（如 7203，含大量市況與技術面列名稿）每頁只涵蓋數天～1 週。
   - 限制：列表 `<time>` 有時只顯示收盤時間 15:30，真實發布時間看內文開頭「yyyy年mm月dd日HH時MM分」；列表偶爾混入申報人不是該公司的報告（如 9435 頁出現 TYK／大同特鋼的申報），要核對申報人。
-- **E-IR 代管的官網 IR 頁**（如小糸 `koito.co.jp/english/ir/info/earningsreport/`）[2026-10]
-  - 做法：PDF 連結由 `eir-parts` JS 注入，`curl` 看不到 → 用 Playwright `browser_evaluate` 列出連結；PDF 實體在 `ssl4.eir-parts.net/doc/{代碼}/{tdnet|yuho_pdf|…}/{id}/00.pdf`，`curl` 可直接下載（`yuho_pdf` = 有価証券報告書全文）。
-
 ### 新聞與研究
 
 - **Yahoo JP ニュース** `finance.yahoo.co.jp/quote/{代碼}.T/news` [2026-12]
@@ -45,7 +42,7 @@
 
 ### 輿情
 
-- **Yahoo!ファイナンス 株つぶやき** `finance.yahoo.co.jp/quote/{代碼}.T/post` [2026-11]
+- **Yahoo!ファイナンス 株つぶやき** `finance.yahoo.co.jp/quote/{代碼}.T/post` [2026-12]
   - 做法：**日股抓 X 貼文的最佳路徑**，SSR，`curl` 可讀，單頁約 8~16 則真實 X 貼文，保留 `x.com/{帳號}/status/{id}` 與到分鐘的時間。用 regex `https://x\.com/[A-Za-z0-9_]+/status/[0-9]+` 配對文字。
   - 配對陷阱：**HTML 中每個時間連結（`_cl_link:time`）後面接的是下一則貼文的作者與內文** → 作者以該段結尾的 `@帳號` 為準，時間用該帳號貼文網址的 status ID 還原（§4.1 X 條的公式），不沿用相鄰的時間標籤；換算結果與頁面日期差很大時，該則不列入。
   - 限制：J-REIT 沒有此頁（404，不是封鎖）→ 改用 `firecrawl_search` + `site:x.com`；社名是一般名詞的公司（如「光通信」）會混入大量無關貼文與假消息，要逐則核對。
@@ -70,9 +67,12 @@
 ## §7.3-JP 日股官網 IR 路徑（EDINET 之外的補充來源）
 
 - **共通**：J-REIT 經審計英文財報常在官網英文 IR 庫，無 cid 問題。決算後約 1 個月內英文頁常只有 Summary of accounts；頁頂「As of …」日期不會更新，不能判斷新舊。英文版未出時，日文 IR 庫的「資産運用報告」PDF 約決算後 3~3.5 週上架，可直接當該期年報。
-- **ES-CON（2971）**：英文 `escon-reit.jp/en/ir/library.html`「Asset Management Reports」欄；日文 `escon-reit.jp/ja/ir/library.html`（`/ir/library.html` 只是殼或回 S3 403）。
-- **HCM（3455）** [2026-11]
-  - 英文 `hcm3455.co.jp/en/ir/library.html`「Semi-annual report」欄；日文 `hcm3455.co.jp/ja/ir/library.html`（SSR，`curl` 可讀），每期依序列「決算短信／決算説明資料／資産運用報告（HTML+PDF）／有価証券報告書」，PDF `/file/term-{hash}.pdf` 可直接 `curl`。`/ja/ir/` プレスリリース頁是 Vue 動態載入，`curl` 看不到連結。
+- **ES-CON（2971）** [2026-12]：英文 `escon-reit.jp/en/ir/library.html`「Asset Management Reports」欄；日文 `escon-reit.jp/ja/ir/library.html`（`/ir/library.html` 只是殼或回 S3 403）。
+- **HCM（3455）** [2026-12]
+  - 英文：`hcm3455.co.jp/en/ir/library.html`「Semi-annual report」欄。
+  - 日文：`hcm3455.co.jp/ja/ir/library.html`（SSR，`curl` 可讀），每期依序列「決算短信／決算説明資料／資産運用報告（HTML+PDF）／有価証券報告書」，PDF `/file/term-{hash}.pdf` 可直接 `curl`。
   - **EDINET key 失效時，有価証券報告書從此下載**（決算後約 2.5 個月上架），存 `{TICKER}_AnnualReport_{YYYY}{Mon}_EDINET.pdf`，pymupdf4llm 轉檔 0 個 `(cid:`。
-- **MIRARTH（3492）** [2026-11]：日文 IR 庫 `mirarth-reit.com/ja/ir/library.html`（`/ir/library.html` 回 403）列「決算短信／決算説明会資料／資産運用報告／有価証券報告書」四欄，PDF `/file/ir_library_term-{hash}.pdf`，`curl` 可下載、0 個 `(cid:`。資産運用報告約決算發表後 2.5 週上架，英文 `/en/ir/library.html` 晚一期以上。
-- **光通信（9435）**：決算短信 PDF 固定為 `hikari.co.jp/assets/pdf/ir/{期}th/{1st|2nd|3rd|4th}_zaimu.pdf`（第 40 期＝2027 年 3 月期），`curl` 可下載。
+- **MIRARTH（3492）** [2026-12]
+  - 日文：`mirarth-reit.com/ja/ir/library.html`（`/ir/library.html` 回 403）列「決算短信／決算説明会資料／資産運用報告／有価証券報告書」四欄，PDF `/file/ir_library_term-{hash}.pdf`，`curl` 可下載、0 個 `(cid:`。
+  - 時差：資産運用報告約決算發表後 2.5 週上架；英文 `/en/ir/library.html` 晚一期以上。
+- **光通信（9435）** [2026-12]：決算短信 PDF 固定為 `hikari.co.jp/assets/pdf/ir/{期}th/{1st|2nd|3rd|4th}_zaimu.pdf`（第 40 期＝2027 年 3 月期），`curl` 可下載。
