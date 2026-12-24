@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import filecmp
+import json
 import os
 import re
 import shutil
@@ -26,9 +27,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SRC, DST = REPO / ".claude", REPO / ".agents"
-SKIP = {"__pycache__", ".env", ".DS_Store", "worktrees"}
-# 權限與 MCP 設定由使用者決定：只比對、不複製（見 Routines_RewriteDocs.md §1.2）
-USER_OWNED = {"settings.json", "settings.local.json", "mcp_config.json"}
+# settings.local.json 是每台電腦自己的授權紀錄，不進 git，也不鏡像
+SKIP = {"__pycache__", ".env", ".DS_Store", "worktrees", "settings.local.json"}
 MAX_LINES, MAX_DESC = 1000, 1024
 
 K = ".claude/skills"
@@ -113,6 +113,30 @@ def rotation(name: str, text: str) -> list[tuple[int, str]]:
     return out
 
 
+def config_errors(text: dict[str, str], tracked: list[str], exists=lambda f: (REPO / f).exists()) -> list[str]:
+    """設定檔：JSON 合法、MCP 兩份相同且引用的檔存在、權限規則有效不重複、個人設定沒進 git。"""
+    out, data = [], {}
+    for name, raw in text.items():
+        try:
+            data[name] = json.loads(raw)
+        except ValueError as e:
+            out.append(f"{name}：JSON 錯誤 {e}")
+    mcp = data.get(".mcp.json", {})
+    if len({json.dumps(data[n], sort_keys=True) for n in (".mcp.json", ".claude/mcp_config.json") if n in data}) > 1:
+        out.append(".claude/mcp_config.json 與 .mcp.json 不同（以 .mcp.json 為準）")
+    for server, conf in mcp.get("mcpServers", {}).items():
+        for v in [*conf.get("args", []), *conf.get("env", {}).values()]:
+            if v.startswith(".claude/") and not exists(v):
+                out.append(f".mcp.json：{server} 引用的 {v} 不存在")
+    rules = data.get(".claude/settings.json", {}).get("permissions", {}).get("allow", [])
+    for r in rules:  # Claude Code 會略過這種規則：allow 的 * 只能放在 mcp__<server>__ 之後
+        if "*" in r.split("(")[0] and not re.match(r"mcp__[^*]+__", r):
+            out.append(f".claude/settings.json：allow 規則 {r} 無效")
+    same = Counter(re.sub(r"\(\*\)$|__\*$", "", r) for r in rules)
+    out += [f".claude/settings.json：allow 規則 {r} 重複" for r, n in same.items() if n > 1]
+    return out + [f"{f}：個人設定不可進 git" for f in tracked if f.endswith("settings.local.json")]
+
+
 def run_check(item: tuple[str, list[str]]) -> tuple[str, int, str]:
     name, args = item
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8")
@@ -140,6 +164,9 @@ def cmd_check(_: argparse.Namespace) -> int:
             fails.append(f"{rel}：殘留 merge 衝突標記")
         if p.name == "SKILL.md":
             fails += [f"{rel}：{e}" for e in frontmatter_errors(p.parent.name, text)]
+    conf = {n: read(REPO / n) for n in (".mcp.json", ".claude/mcp_config.json", ".claude/settings.json")}
+    ls = subprocess.run(["git", "-C", str(REPO), "ls-files", ".claude", ".agents"], capture_output=True, text=True)
+    fails += config_errors(conf, ls.stdout.split("\n"))
     if read(REPO / "CLAUDE.md").strip() != "@AGENTS.md":
         fails.append("CLAUDE.md 不是單行 @AGENTS.md")
     tables = {n: rotation(n, read(REPO / n))
@@ -165,9 +192,6 @@ def cmd_sync(a: argparse.Namespace) -> int:
     diff, extra = mirror_diff()
     src = tree(SRC)
     for n in diff:
-        if n in USER_OWNED:
-            print("SKIP  ", n, "（權限／MCP 設定不同，請使用者決定）")
-            continue
         (DST / n).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src[n], DST / n)
         print("COPIED", n)
@@ -178,7 +202,7 @@ def cmd_sync(a: argparse.Namespace) -> int:
         else:
             print("EXTRA ", n, "（.claude 沒有；確認內容後加 --prune 刪除）")
     left = mirror_diff()
-    print(f"[sync] 複製 {sum(n not in USER_OWNED for n in diff)}、剩餘差異 {len(left[0]) + len(left[1])}")
+    print(f"[sync] 複製 {len(diff)}、剩餘差異 {len(left[0]) + len(left[1])}")
     return 1 if left[0] or left[1] else 0
 
 
@@ -317,6 +341,16 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         (unused("- TLK 走 a.com\n- 72761 走 www.b.com\n- PBR [2025-11]\n- PER [2025-12]",
                 ["TLK印尼電信", "7276小糸製作所", "PBR巴西石油"], {"x.a.com"}, date(2026, 12, 24)),
          [(1, "已封存公司 TLK印尼電信"), (2, "沒人用過的網站 b.com"), (3, "超過 12 個月沒有用到或驗證")]),
+    ]
+    mcp = '{"mcpServers": {"a": {"args": [".claude/x.py"]}}}'
+    good = {".mcp.json": mcp, ".claude/mcp_config.json": mcp,
+            ".claude/settings.json": '{"permissions": {"allow": ["Bash", "PowerShell(*)", "mcp__a__*", "mcp__b__get_*"]}}'}
+    broken = {".mcp.json": mcp, ".claude/mcp_config.json": "{}",
+              ".claude/settings.json": '{"permissions": {"allow": ["mcp__*", "Bash", "Bash(*)", "mcp__a", "mcp__a__*"]}}'}
+    cases += [
+        (config_errors(good, [".claude/settings.json"], lambda f: True), []),
+        (len(config_errors(broken, [".agents/settings.local.json"], lambda f: False)), 6),
+        (len(config_errors({".mcp.json": "{"}, [])), 1),
     ]
     bad = [i for i, (got, want) in enumerate(cases, 1) if got != want]
     for i in bad:

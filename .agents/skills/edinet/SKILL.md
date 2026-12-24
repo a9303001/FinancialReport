@@ -36,7 +36,7 @@ description: 用金融廳 EDINET API v2 下載日股（含 J-REIT 投資法人�
 
 ### 1.1 不可違反規則
 
-- API key 必須放在 repo 外或 `.env`（§3），因為 `.claude/settings.local.json` 有被 git 追蹤；錯誤報告與輸出也不可含 key。
+- API key 必須放在 repo 外或 `.env`（§3），因為本 repo 是公開的；錯誤報告與輸出也不可含 key。
 - 決算短信、資産運用報告等摘要不能頂替有価証券報告書／半期報告書（§5.2）。
 - 既有檔不覆蓋：已涵蓋的期別略過；目標檔名被別種文件佔用時，新檔加 `_EDINET` 並存（§5.2）。
 - 修錯時必須修根因，不可刪掉或放寬 `selftest` 檢查來求綠燈；只編輯 `.claude/skills/edinet/`，改完同步到 `.agents/skills/edinet/`（§9.2 步驟 4）。
