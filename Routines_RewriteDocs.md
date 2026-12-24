@@ -3,7 +3,8 @@
 # Routines — RewriteDocs：每次都最佳化 `.claude/`、`.agents/` 與根目錄的所有檔案
 
 > **任務**：逐檔最佳化 `.claude/` 與 repo 根目錄的**所有檔案**，刪掉過時與沒在用的內容，再同步到 `.agents/`。
-> **給誰用**：改完的文件與設定檔會**同時給 Claude（Claude Code）和 Gemini（Antigravity）使用**，兩邊都要讀得到、讀得完、做得到。
+> **給誰用**：改完的文件與設定檔會**同時給 Claude Code 和 Gemini Antigravity 使用**，兩邊都要讀得到、讀得完、做得到。
+> **簡稱**：下文 Claude＝Claude Code，Gemini＝Gemini Antigravity（App、IDE、CLI）。
 > **執行方式**：全自動，中途不停下來問使用者。要使用者決定的事先照 §4 處理，寫進報告。
 > **你的角色**：文件與工具維護者。不做個股分析，不更新財報資料。
 
@@ -14,7 +15,7 @@
 3. **`references/` 的過時資訊要刪掉**（§2.3 A）。
 4. **`references/` 裡沒在用的資訊直接刪除**，不必先問，也不必等它過期（§2.3 B）。
 5. **`.agents/` 與 `.claude/` 內容要相同**。
-6. **文件與設定檔要 Claude、Gemini 兩邊都能用**（§2.6）。
+6. **改完的文件與設定檔，Claude Code 與 Gemini Antigravity 都能直接用**（§2.6）。
 
 **完成條件**（五項都要實際跑過，並把輸出留在對話裡）：
 
@@ -185,19 +186,22 @@ git grep -lF "<網域或關鍵字>" -- . ':!.claude' ':!.agents' ':!History' ':!
      - 兩邊用同一組指令，所以啟動一次就能確認指令本身；沒有在 Antigravity 裡實際載入，就在報告寫「Gemini 端未實測」。
 - 每一項修改都列進報告 §5，寫出改前 → 改後。
 
-### 2.6 Claude 與 Gemini 都能用
+### 2.6 Claude Code 與 Gemini Antigravity 共用規格
 
 **1. 兩邊各讀哪個檔**
 
-| 用途 | Claude Code 讀 | Gemini（Antigravity）讀 |
+| 用途 | Claude Code 讀 | Gemini Antigravity 讀 |
 | :--- | :--- | :--- |
 | 共通規則 | `CLAUDE.md` → `AGENTS.md` | `AGENTS.md`（直接讀） |
 | Skill | `.claude/skills/<name>/SKILL.md` | `.agents/skills/<name>/SKILL.md` |
 | MCP | `.mcp.json` | `.agents/mcp_config.json` |
-| 權限 | `.claude/settings.json` | 只讀使用者電腦的 `~/.gemini/antigravity-cli/settings.json` |
+| 權限 | `.claude/settings.json` | 不讀 repo，由使用者在自己電腦設定 |
 | Hook | `.claude/settings.json` 的 `hooks` | `.agents/hooks.json`（格式不同） |
 
-- `.agents/settings.json` 只是鏡像，Gemini 不讀它。所以 Gemini 需要的權限無法靠 repo 設定，要在報告「待使用者確認」附上可貼的規則，格式是 `動作(目標)`，例：`command(git)`、`mcp(yfinance/*)`。
+- **權限**：`.agents/settings.json` 只是鏡像，Gemini 不讀它。流程需要新授權時，在報告「待使用者確認」附上可貼的規則。
+  - 設定位置：CLI 是 `~/.gemini/antigravity-cli/settings.json`；App 是 Settings → Permissions。
+  - 格式是 `動作(目標)`，和 Claude 不同，例：`command(git)`、`mcp(yfinance/*)`。
+- **MCP 與 hook**：使用者要先在 Antigravity 信任這個資料夾，否則 repo 裡的這兩種設定會被略過；規則與 Skill 不受影響。
 - 不建立 `GEMINI.md`，因為 Antigravity 已經會讀 `AGENTS.md`，兩份都有時會全部載入，變成重複規則。
 - 這張表與下面的上限來自官方文件，每次執行先核對一次，有變就改這一節：
   - `https://antigravity.google/docs/skills`、`/docs/rules`、`/docs/mcp`、`/docs/permissions`、`/docs/hooks`
@@ -205,7 +209,7 @@ git grep -lF "<網域或關鍵字>" -- . ':!.claude' ':!.agents' ':!History' ':!
 
 **2. 篇幅上限**（Gemini 較嚴，照它的；超過的部分會被截斷或漏讀）
 
-- 每個 `.md` 必須 ≤ 800 行**且** ≤ 46,080 bytes，因為 Antigravity 載入 Skill 後單次讀檔最多回傳這麼多。中文一字 3 bytes，常常行數沒超過、bytes 先超過。
+- 每個 `.md` 必須 ≤ 800 行**且** ≤ 46,080 bytes，因為 Gemini 載入 Skill 後單次讀檔最多回傳這麼多。中文一字 3 bytes，常常行數沒超過、bytes 先超過。
 - `SKILL.md` 目標 ≤ 500 行（兩家官方的共同建議）。
 - `AGENTS.md` 必須 ≤ 24,000 bytes，因為規則檔超過時會從尾端截掉。
 - 所有 `description` 的總長不可比改前大，因為全部 Skill 與 MCP 工具共用 20,000 tokens，超過時最長的會先被拿掉說明。
@@ -216,7 +220,7 @@ wc -c AGENTS.md                                                 # 預期 ≤ 240
 grep -h '^description:' .claude/skills/*/SKILL.md | wc -c       # 和改前比，不可變大
 ```
 
-超過時依序處理：
+超過時依序處理（不可只為了過關而刪掉仍在用的規則）：
 
 1. 先依 §2.3 刪過時、沒在用與重複的內容。
 2. 還是超過，就把整節細節（長範例、對照表、少用的分支流程）搬到該 Skill 的 `references/<主題>.md`，只放一層。
@@ -229,14 +233,14 @@ grep -h '^description:' .claude/skills/*/SKILL.md | wc -c       # 和改前比�
 - **重要的放前面**：硬性規則與流程放檔案前半，因為被截斷的都是尾端。
 - **寫動作，不只寫工具名**：例如「上網搜尋（`WebSearch`）」。工具名對照表只維護 `collectStk/SKILL.md` 那一張；其他檔出現 Claude 專用工具名時補上動作。
 - **每一步都要有兩邊都做得到的路**：某步只有一邊有工具時，寫出另一邊的替代做法（例：呼叫 `Skill` 工具 ↔ 直接讀該 Skill 的 `SKILL.md` 照做）。
-- **規則直接寫在本文**：`@檔名` 只有 Claude 會展開內容，Gemini 只會看到路徑。`CLAUDE.md` 以外的檔案改寫成「先讀 `檔名`」。
+- **規則直接寫在本文**：只有 Claude 會展開 `CLAUDE.md` 裡的 `@檔名`，Gemini 只會看到路徑。所以 `CLAUDE.md` 以外的檔案一律寫成「先讀 `檔名`」。
 - **frontmatter 只靠 `name` 與 `description`**：Claude 專用欄位（例：`argument-hint`）可以留，但它表達的規則在本文也要有。
 
 **4. 設定檔寫法**
 
 - **MCP 本機伺服器**只用兩邊都有的欄位：`command`、`args`、`env`。路徑從 repo 根目錄寫起，並用跨平台的指令（`node`、`uvx`），因為 Claude 多在 Linux 雲端跑，Gemini 多在 Windows／macOS 本機跑。
-- **MCP 遠端伺服器**用 `url`（Antigravity 等同 `serverUrl`），並用 Streamable HTTP，因為 Antigravity 不支援舊的 SSE。
-- **不在 MCP 設定寫 `${變數}`**：Claude 會展開，Antigravity 的文件沒有寫支援。金鑰由程式自己讀環境變數或 `.env`，不寫進設定檔，因為 repo 是公開的。
+- **MCP 遠端伺服器**用 `"type": "http"` 加 `url`：Claude 需要 `type`，Gemini 把 `url` 當成 `serverUrl`。不用 SSE，因為 Gemini 不支援。
+- **不在 MCP 設定寫 `${變數}`**：Claude 會展開，Gemini 的文件沒有寫支援。金鑰由程式自己讀環境變數或 `.env`，不寫進設定檔，因為 repo 是公開的。
 - **Hook**：Claude 的 hook 如果是流程必需的，就在 `.claude/hooks.json` 寫 Gemini 版，再 `sync` 成 `.agents/hooks.json`；只是省去授權詢問的 hook 不必做 Gemini 版。
 
 ---
