@@ -47,6 +47,7 @@ python <SKILL>/scripts/scan_pending.py <REPO> <SCRATCH> [<SCOPE>] [--html]
 
 - 只想轉某個資料夾時必須加 `<SCOPE>`（例：`collectState` 填 `<REPO>/jp_state`、`collectStk` 填公司資料夾），因為不填會把 `History/`、`Prompt/` 等不相干資料夾的 PDF 也轉掉並刪除。
 - `<SCOPE>` 不在 `<REPO>` 內或不存在時，腳本印 `[錯誤]` 並結束。
+- 同名但副檔名不同的來源（例：`X.htm` 與 `X.pdf`）只列第一個，其餘印 `[同名略過]` 並保留來源，因為兩個都轉會互相覆寫同一個 `.md`，之後兩個來源都被刪；要轉就先改名。
 - `--html`：一併列出 `.htm`／`.html`。`edgar` skill 印出 `CONVERT2MD_HTML=1` 時要加。
 - 輸出 `<SCRATCH>/convert_tasks.json`（每筆有 `company`、`type`、`src`、`md`、`save_path`），並逐筆印出待轉換清單。其中 `save_path` 欄位是資料夾，步驟 3b 不用它。
 - 略過的資料夾：`.git`、`.github`、`.claude`、`.agents`、`Log`、`node_modules`、`__pycache__`、`.venv`。
@@ -110,8 +111,8 @@ python <SKILL>/scripts/verify_and_report.py <SCRATCH>/convert_tasks.json
 | 公司資料夾出現 `.png`／`.jpg` | `image_path` 填錯了：刪掉這些圖片，改填 `<SCRATCH>/pdf_images` |
 | `.md` 內有 `pdf_images` 圖片連結 | `verify_and_report.py` 會自動移除（只處理成功的檔） |
 | 150 頁以上回「timed out after 60s」 | 伺服器仍在背景寫檔：不重送，等 `.md` 出現且大小連續 30 秒不變，再直接做步驟 4（不重跑步驟 1，原因見下）[2026-12] |
-| `html2md.py` 印 `FAIL` | 記錄錯誤訊息 → 繼續；如果是腳本 bug，修 `scripts/html2md.py`，再跑 `edgar.py selftest --offline`（內含 html2md 測試案例） |
-| HTML 轉出的 `.md` 還有大量 `<div`／`ix:` 標籤 | `html2md.py` 沒處理到新的 HTML 寫法 → 修 `scripts/html2md.py`，並在 `edgar.py selftest` 補案例 |
+| `html2md.py` 印 `FAIL` | 記錄錯誤訊息 → 繼續；如果是腳本 bug，修 `scripts/html2md.py`，再跑下一列的兩個 selftest |
+| HTML 轉出的 `.md` 還有大量 `<div`／`ix:` 標籤 | `html2md.py` 沒處理到新的 HTML 寫法 → 修 `scripts/html2md.py`、在 `verify_and_report.py selftest` 補案例，再跑它和 `edgar.py selftest --offline`（兩者都含 html2md 案例） |
 | 任一腳本有 bug | 修 `.claude/skills/Convert2md/scripts/` 下對應的檔 → `python <SKILL>/scripts/verify_and_report.py selftest`（預期 `selftest：OK`）→ `python .claude/scripts/docs_check.py sync` 同步到 `.agents/` |
 
 - 逾時後不重跑 `scan_pending.py`、沿用原本的 `convert_tasks.json`，因為背景寫完的 `.md` 會讓 PDF 被判為已轉換、清單變空，步驟 4 就不會刪 PDF。

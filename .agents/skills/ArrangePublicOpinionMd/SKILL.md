@@ -34,7 +34,7 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 | `--annual-years` | `3` | 年報與輿情保存年數（必須 ≥ 1） |
 | `--interim-years` | `1` | 季報與半年報保存年數（必須 ≥ 1） |
 | `--today` | 今天 | 基準日 `YYYY-MM-DD`（測試用） |
-| `--selftest` | — | 只跑分類與期末日解析測試；失敗時結束碼 1 |
+| `--selftest` | — | 只跑自我測試（分類、期末日解析，並在暫存 repo 跑一次合併與刪除）；失敗時結束碼 1 |
 
 - Windows 把 `python3` 換成 `python`。一律執行 `.py` 檔、全程 `utf-8`，因為 Windows 中文路徑用 `python -c "…"` 會亂碼。
 - 預期輸出：`公司 N｜掃描 N｜輿情 N｜彙整檔 N｜過期刪除 N｜保底保留 N｜期別不明 N｜刪除合計 N｜人工確認 N`，正式執行再印報告路徑；保存年數 < 1 或路徑錯誤時印 `[中止]`、結束碼 1。
@@ -60,7 +60,7 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 ### 3.1 黑名單（命中 → 非輿情，不併入；年報季報另進 §4）
 
 - **年報季報**：`annual`、`年報`、`有価証券報告書`、`interim`、`中期報告`、`半期報告書`、`quarter`、`季報`、`四半期`、`Q1`～`Q4`、`_H1`／`_H2`。
-- **申報表單與決算**：`10-K`、`10-Q`、`20-F`、`6-K`、`8-K`、`決算短信`、`決算説明`。
+- **申報表單與決算**：`10-K`、`10-Q`、`20-F`、`40-F`、`6-K`、`8-K`（含 `_20F_` 等不帶連字號的寫法）、`決算短信`、`決算説明`。
 - **公告**：`公告`、`announcement`、`notice`、`Official_IR`、`股東會`、`業績公告`、`財報`（regex `財報(?!狗)`，因為 `財報狗` 是輿情來源）。
 - **簡報**：`presentation`、`IRPresentation`。
 - **制式檔名**：EDINET `S…`、SEC `ticker-yyyymmdd`、港交所 `ltn…`、HKEX 原始編號（13 碼以上純數字，如 `2026042200516.md`）、8 碼日期開頭接中文標題的公告（`20260324以春泉….md`）、8 碼純日期（`20260627.md`）。
@@ -80,7 +80,7 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 
 ### 3.4 輿情年份
 
-- 依序取第一個落在 `2000`～`今年+1` 的年份：`yyyyMM_` 前綴 → `yyyy-mm-dd` 前綴 → 檔名內 8 碼日期 → `yyyy_` 前綴 → 內文前 40 行第一個日期（推定）→ 檔案 mtime（推定）。不跨年合併。
+- 依序取第一個落在 `2000`～`今年+1` 的年份：`yyyyMM_` 前綴 → `yyyy-mm-dd` 前綴 → 檔名內 8 碼日期 → `yyyy_` 前綴（等於該公司代號時不算，例：`2002中鋼/2002_reddit.md`）→ 內文前 40 行第一個日期（推定）→ 檔案 mtime（推定）。不跨年合併。
 
 ## 4. 保存期限（流程第 4 步）
 
@@ -97,6 +97,8 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 - SEC 原檔名（`evtc-20251231.md`）的種類看檔頭 `FORM 10-K／10-Q`；檔頭判不出種類時列入 Section 2.3，不刪。
 
 ### 4.2 期末日解析（依序，取第一個成功）
+
+解析前先去掉檔名開頭的公司代號，因為 4 碼代號可能長得像年份（例：`2002_annual_2024.md` 是 2024 年報）。
 
 | 序 | 檔名特徵 | 期末日 | 例 |
 | :-: | :--- | :--- | :--- |
@@ -155,7 +157,7 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 
 ### 5.4 重跑（冪等）與寫入安全
 
-- 已記錄在 `source-file` 且內容已存在的原檔不重複併入；新檔 append 到 body 尾端，只重建頭部目錄與統計，不覆蓋既有內容。沒有 `<!-- body:start -->` 的舊檔，整份保留為 body 前段。
+- 已記錄在 `source-file` 且**全文**已存在的原檔不重複併入；同名檔後來補寫過，就整份再併入一次（標題加 ` (更新)`）。新檔 append 到 body 尾端，只重建頭部目錄與統計，不覆蓋既有內容。沒有 `<!-- body:start -->` 的舊檔，整份保留為 body 前段。
 - 先寫 `.tmp` → 確認非空可讀 → 原子取代正式檔。如果寫入失敗，該公司該年度不刪任何檔。
 
 ## 6. 驗證與刪除（流程第 6 步）
@@ -164,13 +166,14 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 
 - **C1**：彙整檔存在且 size > 0；否則該年度不刪任何檔。
 - **C2**：彙整檔有該原檔的 `<!-- source-file: {原檔名} | … -->`；否則不刪該檔。
-- **C3**：原檔去空白與 `#` 後的前 200 字元，出現在同樣正規化的彙整檔中；否則不刪該檔。
+- **C3**：原檔去空白與 `#` 後的**全文**，出現在同樣正規化的彙整檔中；否則不刪該檔。只比開頭會漏掉同名檔後來補寫的內容。
 - **C4**：彙整檔 size ≥ 本次併入原檔 size 總和 × 0.95；否則該年度不刪任何檔。
 - **C5**：原檔沒命中 §3.1 黑名單（雙重保險）；否則不刪該檔。
 
 ### 6.2 刪除規則（§4 與 §6 共用）
 
 - 一次刪一個完整路徑；用 `git rm "<path>"`（可復原），不用萬用字元或遞迴刪除（`*`、`rm -rf`、`Remove-Item -Recurse`），因為一個錯字就會刪到財報。
+- 已追蹤但有未提交修改的檔，`git rm` 會拒絕 → 該檔保留並列入 Section 6；commit 後重跑就會刪。
 - 未被 git 追蹤的檔才直接刪；只刪 `.md`，不刪資料夾。復原：`git checkout HEAD -- "<公司資料夾>/<被刪檔名>"`。
 
 ## 7. 報告（流程第 7 步）
@@ -192,7 +195,8 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 
 - **單檔讀取失敗**：記錄 → 跳過（不刪）→ 下一檔。
 - **彙整檔寫入失敗**：記錄 → 該公司該年度不刪 → 下一家。
-- **空檔（0 bytes）**：不併入、不刪，列入 Section 6。
+- **空檔（0 bytes 或只有空白）**：不併入、不刪，列入 Section 6。
+- **不是合法 UTF-8 的檔**（例：Big5）：不併入、不刪，列入 Section 6，因為略過壞字元再刪原檔會遺失內容；轉成 UTF-8 後重跑。
 - **財報期別解析不出**：保留，列入 Section 2.3；如果能寫成規則，就改腳本 `report_end()` 並在 `SELFTEST_CASES` 補案例。
 - **Section 5 有檔名樣式反覆出現**：判斷它屬於輿情或財報，改腳本 §3.1／§3.2 清單並在 `selftest()` 補案例，因為下次就能自動處理。
 - **中途中斷**：已寫入的彙整檔保留；未驗證的原檔不刪。重跑即可接續（§5.4）。

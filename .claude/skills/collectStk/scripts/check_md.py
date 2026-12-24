@@ -98,6 +98,8 @@ def selftest() -> int:
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):  # Windows 輸出被導向時預設 cp950，印「⚠」或日文檔名會中斷
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if sys.argv[1:] == ["selftest"]:
         sys.exit(selftest())
     ap = argparse.ArgumentParser(description="collectStk 財報 Markdown 驗證")
