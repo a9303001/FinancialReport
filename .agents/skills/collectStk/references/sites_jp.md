@@ -1,6 +1,6 @@
 # collectStk 參考：日股（含 J-REIT）
 
-> collectStk 站點知識庫（§4）／API SOP（§5）／官網 IR 路徑（§7.3）／財報下載流程（§7.4）的「日股（含 J-REIT）」部分，只在處理該市場公司時讀。抓取規則（§3）、存檔與過濾（§8）在 `../SKILL.md`。
+> collectStk 站點知識庫（§4）／API SOP（§5）／官網 IR 路徑（§7.3）的「日股（含 J-REIT）」部分，只在處理該市場公司時讀。抓取規則（§3）、存檔與過濾（§8）在 `../SKILL.md`。
 > 每站一條，子項依序是：**做法**（先照這個做）→ **限制**（會踩的坑）→ **備援**（做法失敗時）。`[yyyy-mm]` = 最後一次用到或驗證的月份；沒在用的條目直接刪，維護規則見 `../SKILL.md` §10。
 
 ## §4.4 日股
@@ -76,19 +76,3 @@
   - 日文：`mirarth-reit.com/ja/ir/library.html`（`/ir/library.html` 回 403）列「決算短信／決算説明会資料／資産運用報告／有価証券報告書」四欄，PDF `/file/ir_library_term-{hash}.pdf`，`curl` 可下載、0 個 `(cid:`。
   - 時差：資産運用報告約決算發表後 2.5 週上架；英文 `/en/ir/library.html` 晚一期以上。
 - **光通信（9435）** [2026-12]：決算短信 PDF 固定為 `hikari.co.jp/assets/pdf/ir/{期}th/{1st|2nd|3rd|4th}_zaimu.pdf`（第 40 期＝2027 年 3 月期），`curl` 可下載。
-
-## §7.4 日股：edinet skill → Convert2md（固定流程）
-
-有価証券報告書（年報）與半期報告書（季報）一律先走 EDINET，因為拿到的是監理機關版本的詳細財報；決算短信只是摘要，用來補最新一期的速報。指令細節、錯誤種類與 edinet 自己的自我修正見 `.claude/skills/edinet/SKILL.md`。下文 `E` = `python <REPO>/.claude/skills/edinet/scripts/edinet.py`。
-
-1. **自檢與 key**：`E selftest --offline`（有 FAIL → 先照 edinet §9 修好）→ `E checkkey`。
-   - 雲端 session 顯示「來源：雲端網路密鑰（代理注入）」即正常。
-   - 結束碼 2 = key 錯誤（已自動寫 `Log/edinet_error.md`）→ 報告寫使用者待辦，日股財報改走 §7.3 的 ②～⑤，繼續往下做。
-2. **預覽**：`E list --code {TICKER}`，確認公司、期別、預定檔名。一般日股預設 2 份有報 + 1 份半期報；J-REIT 自動 3 份有報、0 份半期報，不用加參數。公司資料夾不是唯一以代碼開頭時，下一步加 `--out "<資料夾>"`。
-3. **下載**：`E download --code {TICKER}`（既有檔判定與 `_EDINET` 並存見 edinet §5）。
-   - 有新 PDF 時最後印 `CONVERT2MD_SCOPE=<資料夾>`；沒印就跳過第 5 步轉檔。
-   - 份數不足（新上市、變更決算期、延期提出）→ 加 `--full-scan` 再跑；還不足就寫進報告 §3。
-4. **補最新一期速報**：EDINET 自 2024/4 起沒有第 1、第 3 四半期報告書，所以查株探開示清單（`references/sites_jp.md` §4.4 株探條）有沒有比 EDINET 最新一份更新的決算短信（Q1/Q3、有報出來前的通期決算、J-REIT 有報出來前的決算短信）。
-   - 有就下載：一般日股命名 `{TICKER}_Quarter_{FY}Q{N}`（通期決算短信 = `Q4`），J-REIT `{TICKER}_Quarter_{YYYY}{Mon}`。
-   - 已存在就跳過。
-5. **轉檔與驗證**：照 §9 呼叫 `Convert2md`（`<SCOPE>` = 第 3 步印出的資料夾）→ EDINET 的檔跑 `E verify --code {TICKER}`；株探決算短信跑 `check_md.py`（§9 第 3 步）。報告 §1 引用 `Log/edinet_Summary_{yyyyMMdd}.md`。
