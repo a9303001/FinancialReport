@@ -18,7 +18,7 @@ description: 用金融廳 EDINET API v2 下載日股（含 J-REIT 投資法人�
 1. **自檢**：`E selftest --offline`（約 1 秒）。如果有 FAIL，就先依 §9 修好再繼續。
 2. **檢查 key**：`E checkkey`。如果結束碼是 2（key 錯誤，腳本已寫 `Log/edinet_error.md`）：
    - 把修法（§3、§4）告訴使用者。
-   - 本次改走 collectStk §7.3 日股的其他來源（株探、官網 IR、IR Bank `irbank.net/{代碼}/ir`、富途 `{代碼}-JP/announcement`；另可用 `AGENTS.md` 二 §4.3 列的 Ullet），繼續往下做。
+   - 本次改走 collectStk §7.3 日股的其他來源（株探、官網 IR、IR Bank `irbank.net/{代碼}/ir`、富途 `{代碼}-JP/announcement`、Ullet），繼續往下做。
 3. **列清單**：`E list --code {代碼}`，核對公司、期別、預定檔名。如果對到多家，就改用 4 碼代碼或 EDINET コード。
 4. **下載**：`E download --code {代碼}`。
    - 已涵蓋的期別自動略過（§5.2）。
