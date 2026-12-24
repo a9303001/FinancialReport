@@ -19,6 +19,7 @@
 """
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
@@ -33,7 +34,7 @@ TABLE_ROW_RE = re.compile(r"^\s*\|.*\|\s*$")
 # SKILL.md §3.3.4：第 4 段必須有 `- **FCF 判讀**：`（給人看）
 FCF_READ_RE = re.compile(r"^- \*\*FCF 判讀[^*]*\*\*：\s*\S")
 # SKILL.md §3.3：已移除的指標（每股／每口／每單位 FCF 中位數，以及用它算的常態 FCF Yield）；「FCF Margin 中位數」不受影響
-FCF_MEDIAN_RE = re.compile(r"(每股|每口|每單位) ?FCF ?(的 ?)?中位|常態 ?FCF ?Yield")
+FCF_MEDIAN_RE = re.compile(r"(每股|每口|每單位) ?FCF ?(的 ?)?([（(]?近? ?[5五] ?年[）)]? ?(的 ?)?)?中位|常態 ?FCF ?Yield")
 # SKILL.md §3.3.4：FCF 算式（FCF 還原小標，或「FY20XX：OCF … − CapEx …」逐年算式）只放第 13 段
 FCF_CALC_RE = re.compile(r"^- \*\*[^*]*FCF[^*]*(還原|OCF − CapEx，)|^\s+- (FY\d{4}|TTM)[^：]*：.*OCF.*−.*(CapEx|CAPEX)")
 # SKILL.md §4.3：4.1 必備數據不寫計算過程。先拿掉每股口徑（每股 ÷ 15.20 億股），再找公式字樣、代入算式、CAGR 次方式；
@@ -85,7 +86,7 @@ ACTIONS = ("分批買進", "買進", "續抱", "觀望", "減碼", "避開")
 VAGUE = ("持續觀察", "審慎樂觀", "有待觀察", "值得關注")
 NEWS_H3 = "### 本輪最重要的 3 件新事"
 ASK_H3 = "### 你問的問題"
-# SKILL.md §8.3.1 行數預算（建議值，超過只 WARN）；0 代表「第 0–1 段合計」
+# SKILL.md §8.3.1 行數預算（建議值，超過只 WARN）；1 含時間戳與主標題（第 0–1 段合計）
 BUDGET = {1: 20, 2: 30, 3: 30, 4: 165, 5: 150, 6: 320, 8: 25, 9: 20, 10: 70, 11: 35, 12: 15, 13: 90}
 MAX_LINES = 1000
 DECISION_MAX = 120
@@ -312,7 +313,13 @@ def run(paths: list[str], extra: int) -> int:
             print(f"ERROR 找不到檔案：{p}")
             worst = max(worst, 2)
             continue
-        fails, warns, summary = check_text(p.read_text(encoding="utf-8"), extra)
+        try:
+            text = p.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            print(f"ERROR 不是 UTF-8 編碼，請另存成 UTF-8：{p}")
+            worst = max(worst, 2)
+            continue
+        fails, warns, summary = check_text(text, extra)
         for f in fails:
             print("FAIL", f)
         for w in warns:
@@ -440,6 +447,7 @@ def selftest() -> int:
     expect("缺 FCF 判讀", GOOD.replace(read_line, ""), "F10")
     expect("判讀只寫在第 6 段不算", GOOD.replace(read_line, "").replace("## 6. 深入分析\n\n內容", "## 6. 深入分析\n\n" + read_line), "F10")
     expect("出現 5 年每股 FCF 中位數", GOOD.replace(read_line, read_line + "- **5 年每股 FCF 中位數**：80 JPY\n"), "F10")
+    expect("中位數寫成另一種語序", GOOD.replace(read_line, read_line + "- **每股 FCF（近 5 年）中位數**：80 JPY\n"), "F10")
     expect("出現常態 FCF Yield", GOOD.replace("可續抱", "常態 FCF Yield 8%"), "F10")
     calc = GOOD[GOOD.index("- **FCF 還原"):]
     expect("缺第 13 段", GOOD.split("## 13. ")[0], "F03")
@@ -475,6 +483,19 @@ def selftest() -> int:
         fs, _, _ = check_text(GOOD.replace("內容\n\n## 6.", f"- {t}\n\n## 6.", 1), 0)
         cases.append((f"非技術用語「{t[:12]}」可過", not fs, fs))
 
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        me = str(Path(__file__).resolve())
+        env = {**os.environ, "PYTHONIOENCODING": "cp950"}  # 模擬 Windows 繁中管線輸出
+        f = Path(tmp) / "a.md"
+        f.write_text(GOOD.replace("- 🟢 **新廠投產**", "- 🟢 **新廠投產**" + "長" * 120), encoding="utf-8")
+        r = subprocess.run([sys.executable, me, str(f)], capture_output=True, env=env)
+        cases.append(("cp950 輸出遇 emoji 不當掉", r.returncode == 1 and b"F06" in r.stdout and b"Traceback" not in r.stderr, r.stderr[-200:]))
+        f.write_bytes("結論".encode("big5"))
+        r = subprocess.run([sys.executable, me, str(f)], capture_output=True, env=env)
+        cases.append(("非 UTF-8 檔回結束碼 2", r.returncode == 2 and b"Traceback" not in r.stderr, r.stderr[-200:]))
+
     bad = 0
     for name, ok, detail in cases:
         print(("PASS" if ok else "FAIL"), name, "" if ok else detail)
@@ -484,6 +505,8 @@ def selftest() -> int:
 
 
 def main(argv: list[str]) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows 管線預設 cp950，印 🟢 會當掉
     if argv[:1] == ["selftest"]:
         return selftest()
     extra = 0
