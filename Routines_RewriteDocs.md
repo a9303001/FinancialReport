@@ -260,9 +260,9 @@ grep -h '^description:' .claude/skills/*/SKILL.md | wc -c       # 和改前比�
    - `hkexnews/SKILL.md` 的 `LEARN:START`／`LEARN:END` 標記；§10 要有目前的 `VERSION`。
    - `stateAnalysis/SKILL.md` ≤ 25,000 字元；§4.1 行數預算與 `references/output_template.md` 骨架要和 `state_analysis_tools.py` 一致。
    - `collectStk/SKILL.md` ≤ 450 行，`collectStk/references/*.md` 每檔 ≤ 150 行；參考檔的章節標題寫成 `## §4.3 名稱`。
-   - `StockAnalysis` 的 §3.3.2 固定句（`references/fcf.md`）、§4 段落標題（`SKILL.md`）、§6.5 條號（`references/readability.md`）、§8.3.1 預算（`references/rewrite.md`）要和 `check_result.py` 一致。
+   - `StockAnalysis` 的 §3.3.2 固定句（`SKILL.md`、`references/fcf.md`）、§4 段落標題（`SKILL.md`）、§6.5 條號與 §8.3.1 預算（`references/writing_rules.md`）要和 `check_result.py` 一致。
    - `github/SKILL.md`＋`lessons.md` 合計 ≤ 1000 行（兩檔各自仍要 ≤ 800 行）。
-   - 各公司的 `AnalysisResult.md` 也是 ≤ 800 行，由 `StockAnalysis/references/rewrite.md` §8.3 與 `check_result.py` 的 `MAX_LINES` 把關；這兩處數字要一致。
+   - 各公司的 `AnalysisResult.md` 也是 ≤ 800 行，由 `StockAnalysis/references/writing_rules.md` §8.3 與 `check_result.py` 的 `MAX_LINES` 把關；這兩處數字要一致。
 5. **輪替表一致**：`Routines_collectStk.md`、`Routines_StockAnalysis.md`、`index.md` §4.1 的「日期 × 公司資料夾」相同。這裡只整理文字，不增刪公司。
 6. **檔名與網址規則照舊**：分支 `master`、raw／API 網址格式、中文資料夾 percent-encoding、`{YYYY}_PublicOpinion.md`、`AnalysisResult.md`。
 7. **`Routines_*.md` 第一行的 `/goal` 保留**：Claude Code 與 Antigravity 都用它持續執行到完成。
@@ -323,7 +323,7 @@ python3 .claude/scripts/docs_check.py unused     # 沒在用的條目清單
 | B | `sector-router`、18 個 `sector-*` | 骨架一致；優先 KPI 明確；法規與生效日現在還對 |
 | C | `edinet`、`edgar`、`hkexnews`、`mops` | 四個寫法一致；和腳本相符；經驗庫只留有在用的 |
 | D | `collectStk`、`Convert2md`、`ArrangePublicOpinionMd`、`InvestFolder` | 守住行數上限；`collectStk/references/` 逐條查有沒有在用 |
-| E | `StockAnalysis` | `SKILL.md` 接近 bytes 上限，新細節寫進 `references/`（`fcf`、`reit_dpu`、`layout`、`final_check`） |
+| E | `StockAnalysis` | `SKILL.md` 只留規則與流程（≤ 24,000 bytes），新細節寫進 `references/`（`fcf`、`reit_dpu`、`writing_rules`、`layout`、`final_check`） |
 | F | `collectState`、`stateAnalysis` | 守住字元上限與樣板骨架 |
 | G | `.claude/scripts/`、`.claude/mcp-patch/`、設定檔 | 腳本依 §2.4；設定檔（含根目錄 `.mcp.json`）依 §2.5、§2.6 |
 | H | 根目錄其餘檔案 | 最後做，才能反映 A～G |

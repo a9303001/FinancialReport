@@ -1,6 +1,6 @@
 # StockAnalysis 參考：各段欄位細節與範例（SKILL.md §3.2、§4～§6）
 
-> Step 6 動筆重寫 `AnalysisResult.md` 前讀一次。硬性規則在 `SKILL.md`；這裡放第 6～13 段的欄位細節與各段範例。內文的 § 編號指 `SKILL.md`。
+> Step 6 動筆重寫 `AnalysisResult.md` 前讀一次。硬性規則在 `SKILL.md`；這裡放第 6～13 段的欄位細節與各段範例。沒寫在本檔的 § 編號：§4.1～§6、§8 在 `writing_rules.md`，其餘在 `SKILL.md`。
 
 ---
 

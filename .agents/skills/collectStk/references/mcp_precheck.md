@@ -34,7 +34,7 @@ MCP 分兩類，故障原因與修法不同：
 | `needs you to sign in again`、`Customer is not active`、401 | 連接器授權過期或帳號停用 | 停用，報告請使用者重新登入／檢查帳號 |
 | Firecrawl `HTTP 402`、`Insufficient credits` | 額度用盡 | 停用 Firecrawl |
 | Apify `Monthly usage hard limit exceeded` | 月額度用盡 | 停用所有 Actor |
-| Bright Data `Residential Failed (bad_endpoint)` | 帳號未完成 KYC | 只停用需要 residential 的站（雪球、LIHKG），其他照用 |
+| Bright Data `Residential Failed (bad_endpoint)` | 帳號未完成 KYC | 只停用需要 residential 的站（雪球單篇，改走 `references/sites_hk_cn.md` §5.6 第 2 步），其他照用 |
 | Bright Data `502 origin_bad_gateway` | 閘道暫時故障，不算帳號級 | 照 §3.1 試 2 次即換，不空等 `retry_after` |
 | Bright Data 預檢 `Page timed out ... did not load within 45 s`（連 `example.com` 也逾時） | 暫時性逾時，不是帳號級（2026-12-05 預檢逾時後，同輪仍成功抓到雪球單篇） | 列為「可用（預檢逾時）」，本輪照用；個別站點再失敗才照 §3.1 換工具 [2026-12] |
 | 雲端代理回 `connect_rejected`（`curl` rc=56，host 未放行） | 環境網路政策擋直連，不是網站封鎖 | 本輪該 host 改走 MCP；新聞與公告頁用 `firecrawl_scrape` 的 `query` 格式只取正文（§3.1）；財報 PDF 無法落地時，報告列檔名與網址供下次補抓 |

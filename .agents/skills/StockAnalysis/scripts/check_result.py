@@ -15,7 +15,7 @@
 
   --extra N   呼叫方的 EXTRA_ANALYSIS 題數；N > 0 時要求第 2 段有「### 你問的問題」且至少 N 行答案。
 
-結束碼：0＝全部 0 FAIL；1＝有 FAIL；2＝參數或檔案錯誤。改 SKILL.md §4 或 references/ 的 §6.5（readability.md）、§8.3.1（rewrite.md）時要同步改本檔常數並跑 selftest。
+結束碼：0＝全部 0 FAIL；1＝有 FAIL；2＝參數或檔案錯誤。改 SKILL.md §4 或 references/writing_rules.md §6.5／§8.3.1 時要同步改本檔常數並跑 selftest。
 """
 from __future__ import annotations
 

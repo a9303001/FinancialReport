@@ -396,11 +396,8 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | [`llms.txt`](llms.txt) | LLM／AI 爬蟲的極簡入口（llms.txt 慣例） |
 | [`robots.txt`](robots.txt) | 爬蟲政策：AI 爬蟲全面開放 |
 | `CLAUDE.md` | Claude Code 進入點（內容只有一行 `@AGENTS.md`） |
-| `.claude/skills/StockAnalysis/SKILL.md` | 個股深度分析：判定產業 → deep research → 七大支柱 → 近 5 年 FCF → 每股化 → 整份重寫 `AnalysisResult.md`（零表格、≤ 800 行） |
-| `.claude/skills/StockAnalysis/references/` | StockAnalysis 各章細節：`fcf.md`、`reit_dividend.md`、`output_format.md`、`numbers_layout.md`、`readability.md`、`rewrite.md`、`checklist.md` |
 | `.claude/skills/StockAnalysis/SKILL.md` | 個股深度分析：判定產業 → deep research → 七大支柱 → 近 5 年 FCF → 每股化 → 整份重寫 `AnalysisResult.md`（零表格、≤ 800 行）；細則與範例在 `references/` |
-| `.claude/skills/collectStk/SKILL.md` | 收集個股最新 2 份年報＋1 份季報與近三個月輿情；依市場呼叫 `edinet`／`hkexnews`／`edgar`／`mops`，再用 `Convert2md` 轉檔 |
-| `.claude/skills/collectStk/references/` | collectStk 各市場站點與財報下載流程 `sites_*.md`、`mcp_precheck.md`、`filing_rules.md`、`opinion_template.md`、`self_check.md`、`report_template.md` |
+| `.claude/skills/collectStk/SKILL.md` | 收集個股最新 2 份年報＋1 份季報與近三個月輿情；依市場呼叫 `edinet`／`hkexnews`／`edgar`／`mops`，再用 `Convert2md` 轉檔；各市場下載流程、站點與範本在 `references/` |
 | `.claude/skills/mops/SKILL.md` | 台股年報／季報下載（TWSE 電子書／MOPS；經驗庫 `learned.json`、`references/sources.md`） |
 | `.claude/skills/edinet/SKILL.md` | 日股（含 J-REIT）EDINET 有価証券報告書／半期報告書下載 |
 | `.claude/skills/hkexnews/SKILL.md` | 港股 HKEXnews 年報／中期報告／業績公告下載（英文版優先；另有 `search`／`fetch` 給 `collectState` 用） |

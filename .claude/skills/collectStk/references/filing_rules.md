@@ -32,6 +32,6 @@
 | PDF 開頭不是 `%PDF`（封鎖頁 HTML） | 刪除，照 §3 換工具或來源 |
 | 網路錯誤 | 照 §3.3 |
 
-- PDF 階段用 `pdfinfo` 看頁數與 Producer；轉 md 後統一用 `check_md.py`（§9）做名稱與 CID 檢查。日文 PDF 的好壞也用這兩步判斷，因為 `pdftotext` 常因缺 Adobe-Japan1 字型而失敗。
+- PDF 階段用 `pdfinfo` 看頁數與 Producer；轉 md 後用下載 skill 的 `verify` 或 `check_md.py`（怎麼分見 §9）做名稱與 CID 檢查。日文 PDF 的好壞也用這兩步判斷，因為 `pdftotext` 常因缺 Adobe-Japan1 字型而失敗。
 - **語言版本**：港股英文版優先，因為 `_c.pdf` 常有 `(cid:` 亂碼、英文版通常乾淨。台股由 mops skill 決定（中文優先、英文備援；TWSE 中文 PDF 2026-11 實測 0 個 `(cid:`）。日股 EDINET 的日文 PDF（Producer = EDINET）實測 0 個 `(cid:`，直接用。
 - 保留原始副檔名（`.pdf`／`.html`），轉檔交給 Convert2md，不手動改成 `.md`。

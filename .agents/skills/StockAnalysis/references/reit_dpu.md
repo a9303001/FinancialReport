@@ -1,6 +1,6 @@
 # StockAnalysis 參考：REIT 配息品質（SKILL.md §3.4）
 
-> 只有標的是 REIT 時讀（觸發條件見 `SKILL.md` §3.4）。內文的 § 編號指 `SKILL.md`。
+> 只有標的是 REIT 時讀（觸發條件見 `SKILL.md` §3.4）。沒寫在本檔的 § 編號：§4.1～§6、§8 在 `writing_rules.md`，其餘在 `SKILL.md`。
 
 ---
 
