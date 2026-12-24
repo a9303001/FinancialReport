@@ -95,6 +95,8 @@ FinancialReport/
 ├── Routines_RewriteDocs.md        # 每次最佳化 .claude／.agents 與根目錄的所有檔案
 ├── hourAnalysis.md                # 臨時指定的個股分析任務
 │
+├── .mcp.json                      # MCP 伺服器設定（瀏覽器、yfinance、SEC EDGAR、PDF 轉檔）
+├── .claude/scripts/               # 維護工具（docs_check.py、playwright-mcp.mjs）
 └── .claude/skills/ , .agents/skills/   # Skill 定義（兩份內容相同，供不同 agent 載入）
 ```
 
@@ -189,7 +191,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `Routines_StockAnalysis.md` | 每日 | 依同一組執行日期 × 公司資料夾（另列 `MARKET`／`EXTRA_ANALYSIS`）執行深度分析，輸出 `AnalysisResult.md` |
 | `Routines_Move2History.md` | 不定期 | 讓根目錄公司資料夾集合等於輪替表；不在表上的移入 `History/`（雙向搬移、不刪資料） |
 | `Routines_jp_state.md`／`Routines_hk_state.md` | 排程 | 依序跑 `collectState` → `stateAnalysis`（hk 含中國房地產），更新 `<cc>_state/AnalysisResult.md` |
-| `Routines_RewriteDocs.md` | 不定期 | 每次都最佳化 `.claude/` 所有檔案（Skill 文件與腳本）與根目錄所有檔案，直接刪掉過時與沒在用的內容，再同步到 `.agents/`；仍有效的規則不變；用 `.claude/scripts/docs_check.py` 驗證 |
+| `Routines_RewriteDocs.md` | 排程 | 最佳化 `.claude/` 與根目錄的所有檔案，刪掉過時與沒在用的內容，同步到 `.agents/`，再用 `docs_check.py` 驗證；仍有效的規則不變 |
 | `hourAnalysis.md` | 臨時 | 使用者臨時指定的個股分析清單，逐一執行 `StockAnalysis` |
 | `Analysis/Reit_Hk.md`／`Analysis/Reit_Jp.md` | 不定期 | 港股 REIT 殖利率 Top10／日股 REIT 殖利率 Top20（每檔一個詳細檔）篩選與分析 |
 
@@ -206,6 +208,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 4. 執行 `StockAnalysis` Skill 產生 `AnalysisResult.md`（同時建立 `sector.md`）。
 5. 如果公司原本在 `History/`，跑 `Routines_Move2History.md` 把它搬回根目錄。
 6. 同步索引：更新 [`index.md`](index.md) §4 公司清單與 §9 直通網址（中文資料夾補 percent-encoded 網址，可用 `python3 -c "import urllib.parse;print(urllib.parse.quote('資料夾名'))"` 產生），公司數有變時同步 [`llms.txt`](llms.txt) 與本檔。
+7. 跑 `python3 .claude/scripts/docs_check.py check`，預期 0 個 FAIL；它會比對輪替表、公司數與 §9 網址，漏改哪一處會直接列出來。
 
 ---
 

@@ -17,6 +17,7 @@ import filecmp
 import importlib.util
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -32,8 +33,9 @@ SRC, DST = REPO / ".claude", REPO / ".agents"
 # settings.local.json 是每台電腦自己的授權紀錄，不進 git，也不鏡像
 SKIP = {"__pycache__", ".env", ".DS_Store", "worktrees", "settings.local.json"}
 MAX_LINES, MAX_DESC = 800, 1024
-# Antigravity 單次讀檔最多 800 行或 46,080 bytes；規則檔超過 24,000 bytes 會從尾端截掉
+# Antigravity 單次讀檔最多 800 行或 46,080 bytes；規則檔與預載的 SKILL.md 本文超過 24,000 bytes 會從尾端截掉
 MAX_BYTES, MAX_RULE_BYTES = 46_080, 24_000
+FRONT = re.compile(r"\A---\n.*?\n---\n", re.S)
 
 K = ".claude/skills"
 SELF_CHECKS = [  # (名稱, 指令)
@@ -103,7 +105,28 @@ def size_errors(rel: str, text: str) -> list[str]:
     n, size = text.count("\n") + (not text.endswith("\n")), len(text.encode("utf-8"))
     limit = MAX_RULE_BYTES if rel == "AGENTS.md" else MAX_BYTES
     out = [f"{rel}：{n} 行 > {MAX_LINES}"] if n > MAX_LINES else []
-    return out + ([f"{rel}：{size} bytes > {limit}"] if size > limit else [])
+    out += [f"{rel}：{size} bytes > {limit}"] if size > limit else []
+    if rel.endswith("/SKILL.md") and (body := len(FRONT.sub("", text).encode("utf-8"))) > MAX_RULE_BYTES:
+        out.append(f"{rel}：本文 {body} bytes > {MAX_RULE_BYTES}（把少用的細節搬到 references/）")
+    return out
+
+
+def section_ids(text: str) -> set[str]:
+    """標題的編號，加上 `- **§6.2 …` 這種「細節搬到 references/」的指引條列。"""
+    return set(re.findall(r"^(?:#{1,6}\s+§?|\s*- \*\*§)([A-Z]?\d+(?:\.\d+)*)", unfenced(text), re.M))
+
+
+def ref_errors(rel: str, text: str, sections: dict[str, set[str]]) -> list[str]:
+    """「`檔名` §N」指到的章節要存在；拆檔或改號後最容易失效。檔名可寫 Skill 名、相對路徑或根目錄 .md。"""
+    out, folder = [], rel.rpartition("/")[0]
+    skill = "/".join(rel.split("/")[:3]) if rel.startswith(K + "/") else ""
+    for i, line in enumerate(text.split("\n"), 1):
+        for name, sec in re.findall(r"`([\w./-]+)`(?: Skill)?\s*§\s?([A-Z]?\d+(?:\.\d+)*)", line):
+            tries = [name, f"{K}/{name}", f"{K}/{name}/SKILL.md", f"{skill}/{name}", posixpath.normpath(f"{folder}/{name}")]
+            target = next((t for t in tries if t in sections), None)
+            if target and sec not in sections[target]:
+                out.append(f"{rel}:{i}：{target} 沒有 §{sec}")
+    return out
 
 
 def duplicate_headings(text: str) -> list[str]:
@@ -213,9 +236,11 @@ def cmd_check(_: argparse.Namespace) -> int:
     if DST.is_dir():
         diff, extra = mirror_diff()
         fails += [f"鏡像不同：{n}" for n in diff] + [f".agents 多出：{n}" for n in extra]
-    for p in docs():
-        text, rel = read(p), p.relative_to(REPO).as_posix()
-        fails += size_errors(rel, text)
+    texts = {p.relative_to(REPO).as_posix(): read(p) for p in docs()}
+    sections = {rel: section_ids(text) for rel, text in texts.items() if rel.endswith(".md")}
+    for rel, text in texts.items():
+        p = REPO / rel
+        fails += size_errors(rel, text) + ref_errors(rel, text, sections)
         fails += [f"{rel}：重複標題「{h}」" for h in duplicate_headings(text)]
         if re.search(r"^(<{7} |>{7} |={7}$)", text, re.M):
             fails.append(f"{rel}：殘留 merge 衝突標記")
@@ -326,10 +351,11 @@ def cmd_long(a: argparse.Namespace) -> int:
         for i, line in enumerate(read(p).split("\n"), 1):
             if line == "---" and i < 12:
                 in_front = not in_front
-            if len(line) > a.max and not in_front:
+            size = len(re.sub(r"https?://[^\s)）]+", "", line))  # 網址拆不短，不算長度
+            if size > a.max and not in_front:
                 n += 1
-                print(f"{p.relative_to(REPO).as_posix()}:{i}  {len(line)} 字元  {line[:50]}")
-    print(f"[long] {n} 行 > {a.max} 字元（frontmatter 不算）")
+                print(f"{p.relative_to(REPO).as_posix()}:{i}  {size} 字元  {line[:50]}")
+    print(f"[long] {n} 行 > {a.max} 字元（frontmatter 與網址不算）")
     return 0
 
 
@@ -355,7 +381,7 @@ def unused(text: str, archived: list[str], used: set[str], today: date) -> list[
             if any(re.search(rf"(?<![0-9A-Za-z]){re.escape(k)}(?![0-9A-Za-z])", line) for k in company_keys(folder)):
                 out.append((i, f"已封存公司 {folder}"))
         for d in sorted(domains(line)):
-            if not d.startswith("xxx.") and not any(u == d or u.endswith("." + d) for u in used):
+            if not d.startswith(("xxx.", "example.")) and not any(u == d or u.endswith("." + d) for u in used):
                 out.append((i, f"沒人用過的網站 {d}"))
         tags = [int(y) * 12 + int(m) for y, m in
                 re.findall(r'(?:\[|"last_ok": ")(20\d\d)-(\d\d)(?:-\d\d)?[\]"]', line)]
@@ -404,6 +430,14 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         (size_errors("a.md", "x\n" * 801), ["a.md：801 行 > 800"]),
         (size_errors("a.md", "中" * 15361), ["a.md：46083 bytes > 46080"]),
         (size_errors("AGENTS.md", "中" * 8001), ["AGENTS.md：24003 bytes > 24000"]),
+        (size_errors("k/SKILL.md", "---\nname: k\n---\n" + "中" * 8000), []),
+        (size_errors("k/SKILL.md", "---\nname: k\n---\n" + "中" * 8001),
+         ["k/SKILL.md：本文 24003 bytes > 24000（把少用的細節搬到 references/）"]),
+        (section_ids("## 1. 甲\n### §2.1 乙\n- **§4.2** 丁\n```\n## 3. 丙\n```\n"), {"1", "2.1", "4.2"}),
+        (ref_errors(f"{K}/a/references/x.md", "見 `b` §1、`b` §2\n`../SKILL.md` §3、`y.md` §4、`沒這檔.md` §9\n",
+                    {f"{K}/b/SKILL.md": {"1"}, f"{K}/a/SKILL.md": set(), f"{K}/a/references/y.md": {"4"}}),
+         [f"{K}/a/references/x.md:1：{K}/b/SKILL.md 沒有 §2", f"{K}/a/references/x.md:2：{K}/a/SKILL.md 沒有 §3"]),
+        (unused("- a@example.com", [], set(), date(2026, 12, 24)), []),
         (company_keys("7276小糸製作所"), ["7276", "小糸製作所"]),
         (company_keys("TLK印尼電信"), ["TLK", "印尼電信"]),
         (unused("- TLK 走 a.com\n- 72761 走 www.b.com\n- PBR [2025-11]\n- PER [2025-12]",
