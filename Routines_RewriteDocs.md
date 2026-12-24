@@ -52,13 +52,11 @@ git ls-files .claude ':(glob)*'      # .claude/ 全部檔案＋根目錄全部�
    - `robots.txt`：保留「歡迎 AI 爬取」政策與每個 User-agent；規則相同的合併成一組。
    - `.gitignore`：補上會被誤 commit 的暫存檔與憑證，刪重複規則；原本忽略的 `.env` 等檔必須維持忽略。
    - `.gitattributes`：註解符合實際行為；保留 `merge=union`，因為多個 session 同時寫 `.md` 靠它避免衝突中斷。
+6. **設定檔** `.mcp.json`、`.claude/mcp_config.json`、`.claude/settings.json` → 有問題就直接改（§2.5）。
 
 ### 1.2 不可動
 
 - **`CLAUDE.md`**：固定一行 `@AGENTS.md`，只確認內容正確，因為 Claude Code 靠這一行載入 `AGENTS.md`。
-- **設定檔只檢查、不自行修改**：`.claude/settings*.json`、`.claude/mcp_config.json`、`.mcp.json`。
-  - 原因：它們決定權限與連線，改錯會讓所有排程 session 同時失效。
-  - 每次檢查：JSON 合法、引用的檔案存在、兩份 MCP 設定一致、有沒有過時的授權。具體修改建議寫進報告。
 - **公司資料夾**（根目錄 `<代號><名稱>/`、`UHS/`、`CF/`、`EVTC/`、`AES-KY/`）與 `History/`。
 - **其他資料夾**：`Analysis/`、`Prompt/`、`hk_state/`、`jp_state/`、`*ScreenerResult/`、`Invest/`、`.github/`、`Log/`（本任務的報告除外）。
   - 例外：你的修改讓這些資料夾裡的引用失效時，只修那個引用，並寫進報告。
@@ -163,6 +161,23 @@ git grep -lF "<網域或關鍵字>" -- . ':!.claude' ':!.agents' ':!History' ':!
   - `docs_check.py` 不在 `check` 的檢查項目裡，改它要另跑 `docs_check.py selftest`。
 - 不可刪除或放寬檢查來換取通過。
 
+### 2.5 設定檔的最佳化（有問題就直接改，不必先問使用者）
+
+- **哪些算問題**：
+  1. JSON 不合法、引用的檔案不存在、MCP 伺服器啟動不了。
+  2. 寫了沒有作用的設定：Claude Code 會略過的規則（例：allow 裡的 `mcp__*`）、只在使用者層級才生效的鍵。對照官方文件 `https://code.claude.com/docs/en/permissions` 與 `settings-reference`。
+  3. 同一條規則寫兩次（例：`Bash` 與 `Bash(*)`）、一次性的指令授權、已不存在的 MCP 或連接器的授權。
+     - 連接器還在帳號裡（含尚未連線完成）就留著。
+  4. 兩份 MCP 設定不同：以 `.mcp.json` 為準，複製成 `.claude/mcp_config.json`。
+  5. `settings.local.json` 被 git 追蹤：`git rm --cached` 取消追蹤，因為它是每台電腦自己的授權紀錄，而本 repo 是公開的。
+- **修正後的權限只能相同或變少**：修問題需要新增授權、MCP 伺服器或 hook 時，寫進「待使用者確認」，因為排程無人看管，不能自己擴大權限。
+- **不改使用者身分資料**：例如 `SEC_EDGAR_USER_AGENT` 的 email；有疑問就寫進報告。
+- **怎麼驗**（改錯會讓所有排程 session 同時失效，所以三項都要做）：
+  1. `docs_check.py check`：0 個 FAIL（檢查 JSON、兩份 MCP 相同、引用檔存在、規則有效不重複、個人設定沒進 git）。
+  2. 有 `claude` 指令時跑 `claude doctor </dev/null`：不能出現 `Invalid settings` 段。
+  3. 改到 `.mcp.json` 時，實際啟動改到的伺服器一次，確認列得出工具。
+- 每一項修改都列進報告 §5，寫出改前 → 改後。
+
 ---
 
 ## 3. 不可破壞清單（改之前先讀）
@@ -193,7 +208,6 @@ git grep -lF "<網域或關鍵字>" -- . ':!.claude' ':!.agents' ':!History' ':!
    - 先跑 `diff -r .claude .agents`，用 `git log -3 -- <兩邊路徑>` 看哪邊較新。
    - 把 `.agents/` 仍有效的內容併進 `.claude/`，再 `sync`。
    - `.agents/` 多出來的檔（`EXTRA`）：有用就搬進 `.claude/`，沒用才加 `--prune` 刪除。
-   - 設定檔不同：`sync` 會印 `SKIP`、`check` 會報 FAIL。這是唯一可以帶著 FAIL 推送的情況，列進「待使用者確認」。
 6. **某個檔改壞了**：`git checkout -- <檔案>` 還原後重做，不要讓整個任務停下來。
 7. **可能做不完**：每組做完就 commit；沒做到的檔在報告列為「未完成」，不可寫成「不用改」。下次執行先從「未完成」開始。
 8. **`master` 有新 commit 改到同一個檔**：`merge=union` 會把兩個版本都留下、不報錯 → merge 後跑 `check`（會抓重複標題），再看一次重疊的檔。
@@ -235,7 +249,7 @@ python3 .claude/scripts/docs_check.py unused     # 沒在用的條目清單
 | D | `collectStk`、`Convert2md`、`ArrangePublicOpinionMd`、`InvestFolder` | 守住行數上限；`collectStk/references/` 逐條查有沒有在用 |
 | E | `StockAnalysis` | 最長，優先刪重複 |
 | F | `collectState`、`stateAnalysis` | 守住字元上限與樣板骨架 |
-| G | `.claude/scripts/`、`.claude/mcp-patch/`、設定檔 | 腳本依 §2.4；設定檔只檢查 |
+| G | `.claude/scripts/`、`.claude/mcp-patch/`、設定檔 | 腳本依 §2.4；設定檔（含根目錄 `.mcp.json`）依 §2.5 |
 | H | 根目錄其餘檔案 | 最後做，才能反映 A～G |
 
 每個 Skill 的做法：文件與腳本一起看 → 照 §2.1 改文件 → 照 §2.3 清 `references/` 與經驗庫 → 照 §2.4 改腳本。
@@ -251,7 +265,7 @@ git status --short                               # 只能有範圍內的檔
 git commit -m "docs(RewriteDocs): B sector skills 補優先 KPI"
 ```
 
-`check` 會跑全部 Skill 的自我檢查（下載 Skill 是離線版）、frontmatter、行數上限、輪替表、重複標題與鏡像。commit 訊息必須以 `docs(RewriteDocs)` 開頭，因為步驟 4 靠它找出這次改過的檔。
+`check` 會跑全部 Skill 的自我檢查（下載 Skill 是離線版）、設定檔、frontmatter、行數上限、輪替表、重複標題與鏡像。commit 訊息必須以 `docs(RewriteDocs)` 開頭，因為步驟 4 靠它找出這次改過的檔。
 
 ### 步驟 4 — 涵蓋檢查與收尾
 
@@ -260,7 +274,7 @@ git commit -m "docs(RewriteDocs): B sector skills 補優先 KPI"
    comm -23 <(git ls-files .claude ':(glob)*' | sort) \
      <(git log --no-merges --grep='docs(RewriteDocs)' --name-only --format= refs/rewritedocs/base..HEAD | sort -u)
    ```
-   預期只剩 §1.2 的 `CLAUDE.md` 與 4 個設定檔。其他每一個都回步驟 2 重做一次 §2.1；重做後仍沒有可改之處，才依「不可違反規則」第 2 條寫進報告。
+   預期只剩 §1.2 的 `CLAUDE.md`。其他每一個（含沒有問題的設定檔）都回步驟 2 重做一次 §2.1；重做後仍沒有可改之處，才依「不可違反規則」第 2 條寫進報告。
 2. 再跑一次 `check`、`long`、`unused`。
 3. 寫報告（§6.1），commit。
 4. 依 `github` Skill §1.3 推送：先再 merge 一次 `master`，重跑 `sync` 與 `check`，再推（雲端推工作分支並開 PR，本機推 `master`）。推上去的分支會被自動合併進 `master`，所以檢查過了才推。
@@ -277,7 +291,7 @@ git commit -m "docs(RewriteDocs): B sector skills 補優先 KPI"
 2. **驗證**：`check` 最後一行，以及 `long`、`unused` 改前 → 改後的數量；`unused` 剩下的候選逐條寫為什麼留。
 3. **各檔改善**：一檔一行，寫改了什麼問題。
 4. **沒有修改的檔**：一檔一行，寫查了什麼、看到什麼；沒有就寫「無」。
-5. **刪除項目與規則語意變更**：逐條附原因（§2.3 A／B 第幾點）；沒有就寫「無」。
+5. **刪除項目、規則語意變更與設定檔修改**：逐條附原因（§2.3 A／B 第幾點、§2.5 第幾點）；沒有就寫「無」。
 6. **腳本修改**：改了什麼、selftest 結果。
 7. **待使用者確認**：附建議。
 

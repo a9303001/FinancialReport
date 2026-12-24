@@ -116,8 +116,8 @@ MCP 分兩類，故障原因與修法不同：
 #### 3.0.3 「需要核准」的根因與修法（寫進報告給使用者；AI 不處理）
 
 - **根因**：claude.ai 連接器的工具權限設成「需要核准（Needs approval）」時，claude.ai 會把 `always_ask` 政策推給 session，這一層高於 repo 設定：
-  - `.claude/settings.json` 的 `permissions.allow`（已含 `mcp__*`、`mcp__brightdata__*`、`mcp__firecrawl-mcp__*`）與 `PermissionRequest` 自動允許 hook 都管不到。
-  - 雲端 session 也會忽略 `defaultMode: bypassPermissions`。
+  - `.claude/settings.json` 的 `permissions.allow`（已含 `mcp__brightdata__*`、`mcp__firecrawl-mcp__*` 等）與 `PermissionRequest` 自動允許 hook 都管不到。
+  - `defaultMode: bypassPermissions` 寫在 repo 裡也沒用，因為 Claude Code 只認使用者層級的設定，雲端 session 則一律忽略。
   - 所以 repo 設定維持現狀，修法只在使用者帳號端。
 - **修法（使用者做一次，之後所有雲端與排程執行都生效）**：
   1. 開 `https://claude.ai/customize/connectors` → 點 **Firecrawl** → 工具權限（Tool permissions）設為「一律允許（Always allow）」；**Bright Data**、**Apify**、**Exa** 同樣處理。
