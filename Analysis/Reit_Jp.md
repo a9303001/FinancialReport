@@ -246,7 +246,7 @@
 ## 5. 資料來源與財報搜尋
 ### 5.1 來源可信度（高 → 低）
 1. 官方：各 REIT 官網 IR、東證 TDnet、金融廳 EDINET（優先用 `edinet` Skill）、JPX、規約
-2. 專業資料站：JAPAN-REIT.COM、ARES（j-reit.jp）、IR Bank、Ullet、kabutan
+2. 專業資料站：JAPAN-REIT.COM、ARES（j-reit.jp）、IR Bank、kabutan
 3. 信評／投行：JCR、R&I、S&P、Moody's、野村、SMBC 日興
 4. 主流媒體：日經、Bloomberg、Reuters
 5. 論壇：只當情緒參考（純技術面貼文一律排除）
@@ -257,7 +257,7 @@
 - 東證 J-REIT 名單：`https://www.jpx.co.jp/equities/products/reits/issues/index.html`
 - 殖利率／NAV 倍率／LTV 一覽與市場平均（只拿來核對）：`https://www.japan-reit.com/`
 - ARES：`https://j-reit.jp/`
-- 財報：`https://irbank.net/<代號>/ir`、`https://www.ullet.com/<代號>.html#edinet/ranking/report`
+- 財報：`https://irbank.net/<代號>/ir`
 - 公告：`https://www.futunn.com/hk/stock/<代號>-JP/announcement`
 - 日本 10 年期公債殖利率：財務省「国債金利情報」或 investing.com
 
@@ -267,7 +267,7 @@
 1. 本機 `<REPO_ROOT>/<代號><中文名>/`（先 `git pull`）
 2. GitHub `a9303001/FinancialReport`，分支 `master`
 3. `edinet` Skill／官網 IR／TDnet／EDINET
-4. IR Bank／Ullet
+4. IR Bank
 5. Futu 公告頁
 
 文件對照（括號內是這份文件能抓到的重點）：
