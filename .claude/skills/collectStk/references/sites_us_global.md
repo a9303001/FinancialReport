@@ -1,6 +1,6 @@
 # collectStk 參考：美股 / 英文圈通用
 
-> collectStk 站點知識庫（§4）／API SOP（§5）／官網 IR 備援（§7.3）的「美股 / 英文圈通用」部分，只在處理該市場公司時讀。SEC EDGAR 在 `edgar` skill。抓取規則（§3）、存檔與過濾（§8）在 `../SKILL.md`。
+> collectStk 站點知識庫（§4）／API SOP（§5）／官網 IR 備援（§7.3）／財報下載流程（§7.6）的「美股 / 英文圈通用」部分，只在處理該市場公司時讀。SEC EDGAR 在 `edgar` skill。抓取規則（§3）、存檔與過濾（§8）在 `../SKILL.md`。
 > 每站一條，子項依序是：**做法**（先照這個做）→ **限制**（會踩的坑）→ **備援**（做法失敗時）。`[yyyy-mm]` = 最後一次用到或驗證的月份；沒在用的條目直接刪，維護規則見 `../SKILL.md` §10。
 
 ## §4.1 通用 / 英文圈
@@ -93,3 +93,12 @@
   1. 官網 IR（Investor Relations → SEC Filings／Quarterly Results），PDF 存公司資料夾後跑 `Convert2md`。
   2. 財報狗 `statementdog.com/analysis/{代號}/e-report`。
   3. 富途 `futunn.com/hk/stock/{代號}-US/announcement`。
+
+## §7.6 美股：edgar skill → Convert2md（固定流程）
+
+10-K／10-Q（ADR：20-F／40-F／6-K）一律先走 SEC EDGAR；選件、命名、6-K 判斷、HTML 轉檔、驗證、經驗學習全在 `edgar` skill。`G` = `python <REPO>/.claude/skills/edgar/scripts/edgar.py`：
+
+1. 讀經驗庫 `.claude/skills/edgar/references/lessons.md` → `G selftest --offline` → `G checkua` → `G list --code {TICKER}` → `G download --code {TICKER}`（公司資料夾不是 `{TICKER}/` 時加 `--out "<資料夾>"`）。
+   - `checkua` 結束碼 2 = 被 SEC 擋 → 報告寫使用者待辦，改走 §7.3 美股 ②～④。
+2. 印出 `CONVERT2MD_SCOPE=` → 照 §9 呼叫 `Convert2md`（`scan_pending.py` 加 `--html`）→ `G verify --code {TICKER}` → `LEARN:` 行照 edgar §9 寫回（`G lesson`／`G hint`）。
+3. 報告 §1 引用 `Log/edgar_Summary_{yyyyMMdd}.md`。如果只有 8-K 財報新聞稿、10-Q 還沒出，新聞稿收在輿情（§8），不當季報。

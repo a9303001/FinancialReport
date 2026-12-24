@@ -1,6 +1,6 @@
 # collectStk 參考：台股
 
-> collectStk 站點知識庫（§4）／API SOP（§5）的「台股」部分（輿情、新聞、報價與研究），只在處理該市場公司時讀。台股財報（年報／季報／法說簡報）在 mops skill。抓取規則（§3）、存檔與過濾（§8）在 `../SKILL.md`。
+> collectStk 站點知識庫（§4）／API SOP（§5）／財報下載流程（§7.7）的「台股」部分（輿情、新聞、報價與研究），只在處理該市場公司時讀。台股財報（年報／季報／法說簡報）在 mops skill。抓取規則（§3）、存檔與過濾（§8）在 `../SKILL.md`。
 > 每站一條，子項依序是：**做法**（先照這個做）→ **限制**（會踩的坑）→ **備援**（做法失敗時）。`[yyyy-mm]` = 最後一次用到或驗證的月份；沒在用的條目直接刪，維護規則見 `../SKILL.md` §10。
 
 ## §4.2 台股
@@ -112,3 +112,11 @@ curl -s "https://www.cmoney.tw/api/mach/api/Article/{文章id}/Comments?fetch=50
 ## §7.3-TW 台股財報來源與官網 IR
 
 - **已移到 mops skill**：財報來源順序、TWSE 電子書操作、各公司官網 IR 路徑見 `.claude/skills/mops/references/sources.md`（§S1～S4），公司專屬經驗用 `mops.py lessons --code {代號}` 查。新發現的台股財報來源寫到那裡，不寫回本檔（collectStk §10.4）。
+
+## §7.7 台股：mops skill → Convert2md（固定流程）
+
+台股年報（股東會年報）與季報（財務報告書）一律呼叫 `mops` skill，照它的 §1 全流程做到寫回經驗。清單、選檔、既有檔判定（取代 `inventory.py` 盤點財報）、下載與自我修正都在該 skill。
+
+- `mops.py verify` 取代 `check_md.py`，並替新檔補來源標頭。
+- 台股財報站點行為寫進 `.claude/skills/mops/references/sources.md`，不寫回本 skill。
+- 報告 §1 引用 `Log/mops_Summary_{yyyyMMdd}.md`（TWSE 原始檔名、清單大小、上傳日、取得路徑）；年報不足、興櫃無 Q1/Q3 寫進報告 §3。
