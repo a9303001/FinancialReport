@@ -68,3 +68,82 @@
 4. **日股來源要不要加 Ullet**（12-17 提出）：`AGENTS.md` 二 §4.3 有列，`collectStk` §7.3 沒有。
 5. **順豐房託（02191）**：12-22 報告記錄預計今天（12-24）最後交易。下次跑 `hk /collectState` 要核對除牌，並把 `collectState` §4.2 的 11 檔名單改寫。
 6. **`Routines_RewriteDocs.md` 的閱讀順序與分組表沒有列 `github`、`InvestFolder`**：這輪仍照範圍讀了。本檔規定不可重寫自己，所以只提出，建議補進 D 組。
+
+---
+
+# 第 2 輪（2026-12-24）
+
+依使用者要求重做：`.claude/`、`.agents/` 與根目錄**每個檔**都最佳化，`references/` 與任何檔案的過時內容直接刪除。
+
+## 1. 總覽
+
+- 範圍 85 個檔：改 74 個、沒改 11 個（理由見 §4）、未完成 0 個；另刪 1 個 0 bytes 空檔 `.claude/Untitled.md`。
+- 文件總行數 7,952 → 8,432：內容變少，但長行拆成條列後行數增加。
+- `.agents/` 由 `docs_check.py sync` 產生，與 `.claude/` 完全相同。
+
+## 2. 驗證
+
+- `docs_check.py check`：54 份文件、輪替表 31 間、12 項自檢全過，0 個 FAIL。
+- `edgar`、`edinet`、`hkexnews`、`mops` 的線上 selftest 全過。
+- `check_result.py` 修改前後，對全部公司的 `AnalysisResult.md` 結果相同。
+- `docs_check.py long`：剩 37 行超過 200 字元，多為 `llms.txt` 的網址列與表格列。
+
+## 3. 各檔改善
+
+- `Routines_RewriteDocs.md`：整份重寫。寫明每次都要做完所有檔案；§2.3 改成「任何檔案的過時內容直接刪除」，附找法與不可誤刪的例子。
+- 新工具 `.claude/scripts/docs_check.py`：一次檢查文件、鏡像、輪替表與全部自檢。
+- `collectStk`：報告範本移到 `references/report_template.md`；四個 `sites_*` 實測約 50 個網址後改寫。
+- `edgar`、`edinet`、`hkexnews`、`mops`、`Convert2md`、`github`：拆長行；同步指令統一；變更紀錄只留最近 2 筆。
+- `collectState`：實測後改寫來源網址（經產省、金管局 API、5ch、etnet、智庫官網）。
+- `stateAnalysis`：國家模組拆成條列，行事曆重排。
+- 18 個 `sector-*`：加「優先 KPI」一行；`sector-router` 同步說明。**每檔只改 1～6 行**，因為骨架與門檻已檢查過，沒有其他問題。
+- `StockAnalysis`：驗收清單改成對照 F01～F14；拆長標題；KPI 選法連到「優先 KPI」。
+- `InvestFolder`、`ArrangePublicOpinionMd`：只留現況。
+- `AGENTS.md`：只拆兩處長行，規則不變。
+- `README.md`、`index.md`、`llms.txt`、`robots.txt`：縮短長行、合併重複規則；補維護工具與日港國家層級分析連結。
+- `Routines_*.md`、`hourAnalysis.md`：補預期結果、推送步驟；`Move2History` 補「同步索引」步驟。
+- `.gitignore`、`.gitattributes`：分組；補 `scratch/`、`*.pyc`、`.DS_Store`。
+
+## 4. 沒有修改的檔
+
+- `CLAUDE.md`：固定一行 `@AGENTS.md`，內容正確。
+- `.mcp.json`、`.claude/mcp_config.json`、`.claude/settings.json`、`.claude/settings.local.json`：依規則只檢查。JSON 合法，兩份 MCP 設定相同；建議見 §7。
+- `.claude/mcp-patch/sitecustomize.py`：雲端 yfinance 連線修正，讀完沒有錯誤或多餘程式碼。
+- `stateAnalysis/scripts/state_analysis_tools.py`、`references/output_template.md`：全文讀完，兩者與 `SKILL.md` 一致，selftest 0 FAIL。
+- `edgar/references/company_hints.json`：由腳本維護，4 筆都有效。
+- `edgar/.env.example`、`edinet/.env.example`：欄位與腳本相符。
+
+## 5. 刪除項目與規則語意變更
+
+**刪除**（要找回看 git log）：
+
+- 已不在 repo 的檔案說明：`Invest/CalcRate.xlsb`、`Analysis/MyBuy.md`，以及 `stateAnalysis` 退役檔的沿革。
+- 只服務舊格式的程式碼（已確認沒有檔案在用）：`{YYYY}_輿情彙整.md` 改名遷移、`StateAnalysis.md` 清除、`MyBuy.md` 對照。
+- 舊名稱：`scrape_as_markdown`、`CollectsentimentAndReports`、`check sheet.xlsx` 改名紀錄。
+- `references/`：鉅亨 API 舊故障與失效端點、`toyokeizai` 舊路徑、LIHKG 與雪球舊備援、已下架 Actor 的歷史、`mops` 檔案大小與秒數、`edgar` 4 條、`github` commit hash 與 run 編號。
+- `mops/learned.json`：胡連、湧盛、富邦金的一次性紀錄。
+
+**語意變更**：
+
+- `stateAnalysis/references/jp.md` 5 個月規則：原本兩句互相矛盾，改成「住宅 < 3 區 → 🔴；住宅 ≥ 3 區但辦公室沒過 → 🟡；再加辦公室與改定率 → 🟢」。目前結果（🔴）不變。
+- `Routines_Move2History.md` 完成條件：允許「兩邊都找不到的公司」只回報、不算失敗，與它的 Step 5 一致。
+- 變更紀錄保留筆數：5 → 2。
+
+## 6. 腳本修改
+
+- `Convert2md/verify_and_report.py`：**修會丟資料的錯誤**。轉檔結果少於 200 字時不再當成功，也不刪來源 PDF。
+- `github_ops.py`：`lesson` 覆寫多行條目時整條換掉，原本會留下舊子條列；`preflight` 在工作分支不再回結束碼 1。
+- `check_result.py`：「你問的問題」只數該小節的答案，原本會把後面小節也算進去而漏抓漏答。
+- `check_md.py`、`inventory.py`、`state_tools.py`、`verify_and_report.py`：補 selftest。
+- `sector_md.py`：資料夾打錯時明講「資料夾不存在」。
+- `selfcheck.py` 平行執行；`playwright-mcp.mjs` 支援新的瀏覽器資料夾名。
+
+## 7. 待使用者確認
+
+1. **2245 詠勝昌**資料夾還在根目錄，但不在輪替表。建議跑 `Routines_Move2History.md` 移到 `History/`。
+2. **香港第 3 盞燈**：`hk.md` 一處寫「連 6 月 ≥ 0」，4 個月規則寫「≥ 3 城聯合通過」。建議統一用 4 個月規則。
+3. **日本 5 個月規則**的澄清（§5）是否同意。
+4. **`.claude/settings.local.json`** 有不少一次性的 Windows 指令授權，看起來已用不到。因為影響權限，沒有自行刪除；建議清掉。
+5. **`.mcp.json` 的 `SEC_EDGAR_USER_AGENT`** 是一個 email，請確認是要公開給 SEC 的那一個。
+6. **順豐房託（02191）** 2026-12-24 最後交易；除牌後 `collectState` 的名單要從 11 檔改成 10 檔。
+7. `check_result.py` F11 仍漏擋部分技術面用語；`collectStk` §7.3 要不要加 Ullet（第 1 輪提出，未決定）。
