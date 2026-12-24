@@ -40,7 +40,7 @@ curl -s "https://raw.githubusercontent.com/a9303001/FinancialReport/master/02318
 git clone --branch master https://github.com/a9303001/FinancialReport.git
 ```
 
-61 間公司（32 現役＋29 封存）的現成網址全列在 [`index.md` §9](index.md#s9)。
+61 間公司（31 現役＋30 封存）的現成網址全列在 [`index.md` §9](index.md#s9)。
 
 ---
 
@@ -48,8 +48,8 @@ git clone --branch master https://github.com/a9303001/FinancialReport.git
 
 整理台股、美股、日股、港股個股的**基本面分析、歷史財報追蹤、成長潛力與投資風險**，並把 PDF 財報轉成 `.md`，讓 LLM 不用解析 PDF 就能讀。
 
-- **現役追蹤**：32 間公司（根目錄），其中 31 間在輪替表上、每月依日期自動更新
-- **封存資料**：29 間公司（`History/`）
+- **現役追蹤**：31 間公司（根目錄），其中 31 間在輪替表上、每月依日期自動更新
+- **封存資料**：30 間公司（`History/`）
 - **資料型態**：年報／季報／中期報告／IR 公告／月度輿情／年度輿情彙整／深度分析報告
 - **完整索引**：[`index.md`](index.md)（公司清單 §4、檔名規則 §3、取檔方式 §2、直通網址 §9）
 

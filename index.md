@@ -10,8 +10,8 @@ entry_points: ["index.md", "README.md", "AGENTS.md", "llms.txt"]
 languages: ["zh-TW", "en", "ja", "zh-CN"]
 markets: ["TW", "US", "JP", "HK"]
 content_type: "plain Markdown (UTF-8), no PDF parsing required"
-active_companies: 32
-archived_companies: 29
+active_companies: 31
+archived_companies: 30
 ai_crawlers_allowed: true
 last_updated: "2026-12-24"
 schema_version: "3.0"
@@ -24,7 +24,7 @@ schema_version: "3.0"
   "@id": "https://github.com/a9303001/FinancialReport",
   "name": "Financial Report Analysis 財報分析資料庫",
   "alternateName": "FinancialReport",
-  "description": "Plain-Markdown database of annual reports, quarterly reports, IR announcements, market sentiment digests and fundamental analysis for 32 active and 29 archived Taiwan / US / Japan / Hong Kong listed companies and REITs. Designed to be read directly by large language models.",
+  "description": "Plain-Markdown database of annual reports, quarterly reports, IR announcements, market sentiment digests and fundamental analysis for 31 active and 30 archived Taiwan / US / Japan / Hong Kong listed companies and REITs. Designed to be read directly by large language models.",
   "url": "https://github.com/a9303001/FinancialReport",
   "codeRepository": "https://github.com/a9303001/FinancialReport",
   "inLanguage": ["zh-TW", "en", "ja", "zh-CN"],
@@ -76,8 +76,8 @@ api_base:        https://api.github.com/repos/a9303001/FinancialReport/contents
 entry_points:    [index.md, README.md, AGENTS.md, llms.txt]
 rules_file:      AGENTS.md         # 分析規則主檔，產出分析前必讀
 file_format:     Markdown (UTF-8)  # 不需要 PDF 解析器
-active_folders:  32                # 根目錄
-archived_folders: 29               # History/
+active_folders:  31                # 根目錄
+archived_folders: 30               # History/
 markets:         [TW, US, JP, HK]
 best_first_read: <FOLDER>/AnalysisResult.md   # 最新結論，比整包年報省約 90% token
 url_template:    {raw_base}/{FOLDER_percent_encoded}/{FILE}.md
@@ -94,8 +94,8 @@ last_updated:    2026-12-24
 | :--- | :--- |
 | Default branch | **`master`** |
 | 涵蓋市場 | 台股 TW／美股 US／日股 JP／港股 HK（含 REIT） |
-| 現役公司資料夾 | 32 個（根目錄） |
-| 封存公司資料夾 | 29 個（`History/`） |
+| 現役公司資料夾 | 31 個（根目錄） |
+| 封存公司資料夾 | 30 個（`History/`） |
 | 檔案格式 | `.md`（UTF-8）；PDF 由 `Convert2md` Skill 轉換 |
 | 內容語言 | 繁體中文為主；原始財報保留英文／日文／簡體原文 |
 | 更新方式 | 每日輪替排程（見 `Routines_collectStk.md`） |
@@ -146,7 +146,7 @@ last_updated:    2026-12-24
 | `sector.md` | 產業分類：屬於哪些 `sector-*` 產業 Skill（可多個）與判定依據（由 `sector-router` 寫入） | ★★ 分析前讀，決定載入哪些產業 Skill |
 | `orange.md`／`Orange.md` | 補充筆記 | ☆ |
 
-- **沒有 `AnalysisResult.md` 時**：直接從年報與季報讀起，並在回覆註明「本資料庫尚無該公司分析檔」。2026-12-24 實測：現役 32 家都有；封存公司有 7 家沒有（§9.2 標 *無分析檔* 者）。
+- **沒有 `AnalysisResult.md` 時**：直接從年報與季報讀起，並在回覆註明「本資料庫尚無該公司分析檔」。2026-12-24 實測：現役 31 家都有；封存公司有 7 家沒有（§9.2 標 *無分析檔* 者）。
 - **年份判讀**：檔名的 4 位數字是會計年度或報告年度（例：`02318_AnnualReport_2025.md` = 2025 年報）。日股會計年度跨年，所以 `7203_Quarter_2027Q1.md` 是 FY2027 第一季，不是未來資料。
 - **保存期限**：根目錄公司資料夾只留期末日在 3 年內的年報與輿情彙整、1 年內的季報／半年報（每家保底留最新 2 期年報＋1 期季報），由 `ArrangePublicOpinionMd` 清理；更舊的期別請改查官方來源或 git 歷史。`History/` 不清理。
 
@@ -193,13 +193,12 @@ last_updated:    2026-12-24
 | 29 | `00883中國海洋石油` | 00883 | 港股 HK | A 股雙重上市 600938 |
 | 30 | `02633雅各臣科研製藥` | 02633 | 港股 HK |  |
 | 31 | — | — | — | Skip（不執行） |
-| — | `2245詠勝昌` | 2245 | 台股 TW | 2026-12 移出輪替表，不再自動更新；資料夾還在根目錄，下次執行 `Routines_Move2History.md` 會移到 `History/` |
 
 ### 4.2 封存（Archived · `History/`）
 
 已停止追蹤但保留歷史資料，路徑為 `History/<資料夾>`：
 
-`00386中石化`、`00546阜豐`、`00598中國外運`、`00857中石油`、`01378中國宏橋`、`01571信邦控股`、`01866中國心連心化肥`、`02232晶苑國際`、`1301極洋`、`1333Umios`、`1787Nakabohtec`、`1878大東建托`、`4507鹽野義製藥`、`5306桂盟`、`6361荏原製作所`、`6458新晃工業`、`6605帝寶`、`6902Denso`、`6951青新`、`7276小糸製作所`、`7736虎山`、`8002丸紅`、`8117中央自動車工業`、`8435鉅邁`、`9022JR東海`、`9503關西電力`、`INGR宜瑞安`、`PBR巴西石油`、`TLK印尼電信`
+`00386中石化`、`00546阜豐`、`00598中國外運`、`00857中石油`、`01378中國宏橋`、`01571信邦控股`、`01866中國心連心化肥`、`02232晶苑國際`、`1301極洋`、`1333Umios`、`1787Nakabohtec`、`1878大東建托`、`2245詠勝昌`、`4507鹽野義製藥`、`5306桂盟`、`6361荏原製作所`、`6458新晃工業`、`6605帝寶`、`6902Denso`、`6951青新`、`7276小糸製作所`、`7736虎山`、`8002丸紅`、`8117中央自動車工業`、`8435鉅邁`、`9022JR東海`、`9503關西電力`、`INGR宜瑞安`、`PBR巴西石油`、`TLK印尼電信`
 
 > 找不到公司時的順序：① 根目錄 → ② `History/` → ③ `StkScreenerResult/`（選股候選，尚未建檔）。
 
@@ -275,7 +274,7 @@ Step 9  回報資料狀態：找到哪些年報／季報、缺哪些、缺的可
 ## 8. 常見問答（FAQ · 給答案型引擎）
 
 **Q: 這個 repo 是什麼？**
-A: 台股／美股／日股／港股 32 間現役公司（另 29 間封存）的年報、季報、IR 公告、輿情彙整與深度分析，全部是純 Markdown，專為 LLM 直接讀取設計。
+A: 台股／美股／日股／港股 31 間現役公司（另 30 間封存）的年報、季報、IR 公告、輿情彙整與深度分析，全部是純 Markdown，專為 LLM 直接讀取設計。
 
 **Q: 預設分支是 `main` 還是 `master`？**
 A: **`master`**。用 `main` 組的網址都會 404。
@@ -328,7 +327,6 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 - `03606福耀玻璃` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/03606%E7%A6%8F%E8%80%80%E7%8E%BB%E7%92%83/AnalysisResult.md
 - `1264德麥` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/1264%E5%BE%B7%E9%BA%A5/AnalysisResult.md
 - `1521大億` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/1521%E5%A4%A7%E5%84%84/AnalysisResult.md
-- `2245詠勝昌` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/2245%E8%A9%A0%E5%8B%9D%E6%98%8C/AnalysisResult.md
 - `2249湧盛` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/2249%E6%B9%A7%E7%9B%9B/AnalysisResult.md
 - `2832台產` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/2832%E5%8F%B0%E7%94%A2/AnalysisResult.md
 - `2881富邦金` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/2881%E5%AF%8C%E9%82%A6%E9%87%91/AnalysisResult.md
@@ -367,6 +365,7 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 - `History/1333Umios` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/History/1333Umios/AnalysisResult.md
 - `History/1787Nakabohtec` → *(無分析檔)* https://api.github.com/repos/a9303001/FinancialReport/contents/History/1787Nakabohtec?ref=master
 - `History/1878大東建托` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/History/1878%E5%A4%A7%E6%9D%B1%E5%BB%BA%E6%89%98/AnalysisResult.md
+- `History/2245詠勝昌` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/History/2245%E8%A9%A0%E5%8B%9D%E6%98%8C/AnalysisResult.md
 - `History/4507鹽野義製藥` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/History/4507%E9%B9%BD%E9%87%8E%E7%BE%A9%E8%A3%BD%E8%97%A5/AnalysisResult.md
 - `History/5306桂盟` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/History/5306%E6%A1%82%E7%9B%9F/AnalysisResult.md
 - `History/6361荏原製作所` → https://raw.githubusercontent.com/a9303001/FinancialReport/master/History/6361%E8%8D%8F%E5%8E%9F%E8%A3%BD%E4%BD%9C%E6%89%80/AnalysisResult.md

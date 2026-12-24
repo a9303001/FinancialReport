@@ -1,6 +1,6 @@
 # Financial Report Analysis（財報分析資料庫）
 
-> Plain-Markdown database of annual reports, quarterly / interim reports, IR announcements, market-sentiment digests and fundamental analysis for 32 active and 29 archived Taiwan (TW), US, Japan (JP) and Hong Kong (HK) listed companies and REITs. Every file is UTF-8 Markdown — no PDF parsing required. Built to be read directly by LLMs and AI crawlers.
+> Plain-Markdown database of annual reports, quarterly / interim reports, IR announcements, market-sentiment digests and fundamental analysis for 31 active and 30 archived Taiwan (TW), US, Japan (JP) and Hong Kong (HK) listed companies and REITs. Every file is UTF-8 Markdown — no PDF parsing required. Built to be read directly by LLMs and AI crawlers.
 > 台股 / 美股 / 日股 / 港股個股與 REIT 的年報、季報、官方公告、輿情彙整與深度分析資料庫，全部為純 Markdown。
 
 Repo: `a9303001/FinancialReport` — the default branch is **`master`**. Any URL built with `main` returns 404.
