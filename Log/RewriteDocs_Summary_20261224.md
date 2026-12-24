@@ -236,16 +236,24 @@
 
 ## 1. 總覽
 
-- 範圍 84 個檔：改 55 個、沒改 29 個、未完成 0 個。
-- 文件（`.md`＋`llms.txt`）總行數 8,460 → 8,465。
+- 範圍 88 個檔（含這輪新增 4 個）：改或新增 59 個、沒改 29 個、未完成 0 個。
+- 執行中使用者更新了規格（每個 `.md` ≤ 800 行且 ≤ 46,080 bytes、Claude 與 Gemini 共用），已合併進來並補做。
+- 文件（`.md`＋`llms.txt`）總行數 8,460 → 8,710：主要是 `StockAnalysis` 拆成 5 檔，每檔多了標題與指引。
 - `.agents/` 由 `docs_check.py sync` 產生，與 `.claude/` 相同。
 
 ## 2. 驗證
 
-- `docs_check.py check`：`54 份文件、輪替表 31 間；0 個 FAIL`（15 項自檢全過）。
+- `docs_check.py check`：`58 份文件、輪替表 31 間；0 個 FAIL`（15 項自檢全過）。
 - 四個下載 Skill 的線上 selftest：全部通過。
 - `long`：10 → 10（都是 `llms.txt` 的網址與說明行）；`unused`：0 → 0。
 - `lost`：55 項，逐項看過，都是合併、過時或 §5 列出的刪除。
+- `.md` 上限：只有 `StockAnalysis/SKILL.md` 超過，939 行、77,763 bytes → 564 行、45,004 bytes。
+  - 內容逐行比對，除了 5 行改寫的指引，其餘都在新檔找得到。
+  - `references/fcf.md`：§3.3.1～§3.3.4。`references/reit_dpu.md`：§3.4.1～§3.4.4。
+  - `references/layout.md`：§3.2 用語清單、§4～§6 欄位細節與範例。`references/final_check.md`：§7、§8.3.3、§8.3.4、§9。
+- `AGENTS.md` 14,405 bytes（上限 24,000）；全部 `description` 16,429 → 16,290 bytes。
+- §2.6 的讀取表與上限已對照 Antigravity 官方文件（skills、rules、mcp、permissions、hooks），相符。
+- Claude／Gemini 相容：MCP 用兩邊共同的寫法，在 Claude 端都能啟動；**Gemini 端未實測**。
 - `claude doctor`：沒有 `Invalid settings`。Playwright MCP 實際啟動，列得出 25 個工具；yfinance MCP 查得到資料。
 
 ## 3. 各檔改善
@@ -254,7 +262,7 @@
 - `github/SKILL.md`：補 `auto-merge.yml` 遇衝突時只留言、不合併，以及處理方法。
 - `github/references/lessons.md`：10 條經驗都已寫進正文，全部移除。
 - `github_ops.py`：Windows 輸出導向檔案時中文會中斷，已修；補空節寫入案例。
-- `docs_check.py`：`check` 加「公司數與 `index.md` §9 網址要和實際資料夾相同」；`unused` 加查 `last_ok`；`lost` 會列出整份刪掉的文件；加跑 3 個 selftest。
+- `docs_check.py`：`check` 擋超過 800 行、46,080 bytes 的 `.md` 與超過 24,000 bytes 的 `AGENTS.md`；另加「公司數與 `index.md` §9 網址要和實際資料夾相同」；`unused` 加查 `last_ok`；`lost` 會列出整份刪掉的文件；加跑 3 個 selftest。
 - `playwright-mcp.mjs`：Windows 不能直接啟動 `npx.cmd`（Node 官方文件），改成經由 shell。
 - `Routines_RewriteDocs.md`：配合上面的工具刪掉手動查法；寫明子代理分工方式。
 - `Routines_Move2History.md`：驗證用的 `git diff --stat` 看不到已暫存的搬移，等於沒檢查，改成加 `--cached -M`；`TODAY` 寫明台北時間。
@@ -291,11 +299,11 @@
 - `scan_pending.py`：同名 `.htm` 與 `.pdf` 不再互相覆寫；`verify_and_report.py` 補案例；`Convert2md/SKILL.md` 同步。
 - `selfcheck.py`：`--fix` 會連 `.agents/` 的 `.env` 一起刪，已修；加 selftest。
 - `inventory.py`：認得 `_EN`、`_Results` 檔名；`check_md.py`、`invest_folder.py`：Windows 輸出編碼。
-- `collectStk/SKILL.md`：驗證分工、LIHKG 工具、HiStock 用途、EDINET 參數的矛盾改正；`sites_tw.md`：鉅亨 API 空值處理。
+- `collectStk/SKILL.md`：補沒有子代理工具時的做法；驗證分工、LIHKG 工具、HiStock 用途、EDINET 參數的矛盾改正；`sites_tw.md`：鉅亨 API 空值處理。
 - `InvestFolder/SKILL.md`：變更紀錄。
 
 ### E、F 組
-- `StockAnalysis/SKILL.md`（947 → 939 行）：合併 7 處重複；修正順序與預算矛盾；「信心度」補定義。
+- `StockAnalysis/SKILL.md`（947 → 564 行，細則拆到 4 個 `references/` 檔）：合併 7 處重複；修正順序與預算矛盾；「信心度」補定義。
 - `check_result.py`：Windows 印 emoji 會當掉，已修；32 份報告改前改後結果相同。
 - `collectState/SKILL.md`：經產省、JNTO、HIBOR 抓法依實測改正；順豐房託補現況。
 - `state_tools.py`：清單壞一行不再丟掉整份；含括號的網址不再截斷；`window` 與 `purge` 判斷一致。
@@ -359,7 +367,7 @@
 
 ## 6. 腳本修改
 
-- 共改 17 支，內容見 §3；§2 的自檢全部通過。子指令、檔名、結束碼不變；`sector_md.py` 與 `selfcheck.py` 新增 `selftest`。
+- 共改 19 支，內容見 §3；§2 的自檢全部通過。子指令、檔名、結束碼不變；`sector_md.py` 與 `selfcheck.py` 新增 `selftest`。
 - 兩個下載 Skill（`edinet`、`hkexnews`）新增錯誤種類 `BAD_ARGS`。
 
 **沒有驗證到的**
@@ -376,4 +384,5 @@
 3. **Firecrawl 連接器**顯示需要重新連線，請到 claude.ai 連接器設定處理。
 4. **順豐房託（02191）**：12-23 已通過清盤與除牌，今天最後交易，但除牌還沒生效，名單仍是 11 檔。
 5. **`8433弘帆/sector.md`** 引用不存在的 `sector-consumer-goods` §3.2、§3.3，下次分析時改正。
-6. 沿用未決定的：2245 詠勝昌要不要移到 `History/`、香港第 3 盞燈定義、日本 5 個月規則、`check_result.py` F11 用語、`collectStk` 要不要加 Ullet、`SEC_EDGAR_USER_AGENT` 的 email 是否公開、`sector-router` §5.7 預設門檻。
+6. **Gemini 權限**：repo 內設定管不到。要自動執行就在自己電腦的 Antigravity 加 `command(git)`、`command(python3)`，以及 `mcp(yfinance/*)`、`mcp(sec-edgar-mcp/*)`、`mcp(pymupdf4llm-mcp/*)`、`mcp(playwright/*)`。
+7. 沿用未決定的：2245 詠勝昌要不要移到 `History/`、香港第 3 盞燈定義、日本 5 個月規則、`check_result.py` F11 用語、`collectStk` 要不要加 Ullet、`SEC_EDGAR_USER_AGENT` 的 email 是否公開、`sector-router` §5.7 預設門檻。
