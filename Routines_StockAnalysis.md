@@ -26,6 +26,7 @@
 ## 2. 全域參數
 
 - `SKILL_PATH`：`.claude/skills/StockAnalysis/SKILL.md`（內容同 `.agents/skills/StockAnalysis/SKILL.md`）。
+  本檔寫的「SKILL §N」有些全文在該 Skill 的 `references/`，位置見 `SKILL_PATH` §1 開頭的「章節 → 檔案」。
 - `CHECKER`：`python3 .claude/skills/StockAnalysis/scripts/check_result.py`（Windows 用 `python`，下同）。
 - `OUTPUT`：`<公司資料夾>/AnalysisResult.md`。Claude、Gemini 等所有執行者共用這一份，不依模型分檔、不加日期後綴。
 - `ROTATION_TABLE`：本檔 §7，提供每間公司的 `COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`。
@@ -102,7 +103,7 @@ Step 5  逐間 commit & push → 全部做完後回覆摘要（§6）
 
 ### Step 3 — 執行 StockAnalysis Skill
 
-載入並執行 `SKILL_PATH`，參數直接取自 §7（`COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`；值為「無」時留空），輸出覆寫 `OUTPUT`。下列 § 都指 SKILL：
+載入並執行 `SKILL_PATH`（有 `Skill` 工具就呼叫，沒有就直接讀該檔照做），參數直接取自 §7（`COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`；值為「無」時留空），輸出覆寫 `OUTPUT`。下列 § 都指 SKILL：
 
 - **產業 Skill（必做）**：依 §3.5 讀 `sector.md`（有就當線索）與 `sector-router`，依最新財報重新判定產業並載入 `sector-*` Skill；交付前更新 `sector.md`。
 - **分析內容**：七大基本面支柱（§3.1）＋近 5 年 FCF Margin／每股 FCF 整理表與 FCF 判讀（§3.3；所有計算過程放第 13 段，不寫每股 FCF 中位數）；REIT 加配息品質（§3.4）；

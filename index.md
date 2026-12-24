@@ -134,15 +134,20 @@ last_updated:    2026-12-24
 | `AnalysisResult.md` | **最新深度分析報告**（結論、估值、每股化數據、風險／利多；第一行是更新時間戳） | ★★★ 先讀這個 |
 | `*_PublicOpinion.md` | 年度**輿情彙整總檔**（合併當年所有月度討論區／新聞） | ★★★ |
 | `*_AnnualReport_*.md`（新制）、`*_annual_*.md`、`*年年報.md`、`*_FY*_annual_results.md`、`*_10K_*.md` | 年報全文（Annual Report／10-K／有価証券報告書） | ★★ |
-| `*_Quarter_*Q*.md`（新制）、`*_quarter_*Q*.md`、`*_10Q_*.md`、`*Q*-10-Q.md` | 季報全文（Quarterly／10-Q） | ★★ |
-| `*_interim_*.md`、`*_Interim_*.md`、`*中期報告*.md`、`*_Quarter_*H1.md` | 港股中期報告（Interim Report） | ★★ |
+| `*_Quarter_*Q*.md`（新制）、`*_quarter_*Q*.md`、`*_10Q_*.md`、`*_QuarterlyReport_*.md`、`*_quarterly_report.md` | 季報全文（Quarterly／10-Q） | ★★ |
+| `*_interim_*.md`、`*_Interim*.md`、`*中期業績公告.md`、`*_Quarter_*H1*.md` | 港股中期報告（Interim Report）或中期業績公告 | ★★ |
+| `*有価証券報告書*.md`、`*決算短信*.md` | 日股原檔名的年報（有価証券報告書）與決算速報；短信的期別看檔名寫的「第N四半期」，沒寫就是全年 | ★★ |
+| `<小寫代號>-<YYYYMMDD>.md`（例：`evtc-20251231.md`） | 美股 SEC 原檔名；日期是期末日，年底是 10-K，其他季底是 10-Q | ★★ |
+| `*Presentation_*.md`、`*説明資料.md` | 公司法說／決算簡報：看管理層展望與部門數字，正式數字以財報為準 | ★ |
 | `*_AnnualReport_<YYYY><Mon>.md`、`*_Quarter_<YYYY><Mon>.md`（例：`2971_AnnualReport_2026Jul.md`） | J-REIT（6 個月一期）的年報與決算短信；`<Mon>` 是決算月 | ★★ |
 | `*_EDINET.md`（日股）、`*_EDGAR.md`（美股）、`*_HKEX.md`／`*_EN.md`（港股，`_EN` 是英文版）、`*_MOPS.md`（台股） | 與既有同名檔的文件種類（或語言）不同時另存的官方詳細版；兩份並存，內容不同 | ★★ |
 | `*_輿情新聞.md`（前綴 `YYYYMM`） | 單月輿情／新聞原始檔（已併入 `*_PublicOpinion.md`） | ★ |
 | `yyyyMMddHH.md`、`yyyyMMddHHmm.md`（10／12 碼，可帶 `_n`） | 手機存檔的單篇貼文／文章原文（雪球、note 等），由 `ArrangePublicOpinionMd` 併入 `*_PublicOpinion.md` | ★ |
 | 13 碼純數字 `.md`（例：`2026042200516.md`） | 港交所 HKEX 原始編號檔名的公告或報告（年報、通函等），看內文判斷種類 | ★ |
 | `*_Official_IR.md` | 公司官方 IR 公告整理 | ★ |
-| `*_AI1.md`、`*F04.md`、`*FE4.md`、`*FE6.md` | 台股公開資訊觀測站財報原檔轉換 | ★ |
+| `*_AI1*.md`、`*_AI3*.md`、`*_AIA*.md`、`*_AIC*.md` | 台股公開資訊觀測站季報／年度財報原檔（開頭 `202601` = 2026 Q1），檔名可能帶下載時間戳；同期別有 `*_Quarter_*` 就讀那份 | ★ |
+| `*F04*.md`、`*FE4*.md`、`*FE6*.md` | 台股股東會年報原檔（`F04` 中文；`FE4`、`FE6` 英文）；開頭 4 碼是年度 | ★ |
+| `*nalysis*.md`（`AnalysisResult.md` 以外） | 較早的單次分析，可能過時；結論以 `AnalysisResult.md` 為準 | ☆ |
 | `sector.md` | 產業分類：屬於哪些 `sector-*` 產業 Skill（可多個）與判定依據（由 `sector-router` 寫入） | ★★ 分析前讀，決定載入哪些產業 Skill |
 | `orange.md`／`Orange.md` | 補充筆記 | ☆ |
 
@@ -216,7 +221,7 @@ last_updated:    2026-12-24
 | `Prompt/` | 維護規則（`prompt.md`：兩張輪替表必須同步）與參考文件 |
 | `Analysis/` | 選股（`gemini_StkScreener.md`）、REIT 殖利率篩選（`Reit_Hk.md`、`Reit_Jp.md`）、持股追蹤（`MyBuy*`）、持股新聞掃描（`LatestNews*`）的 routine 與結果檔 |
 | `.claude/skills/`、`.agents/skills/` | Skill 定義（兩份內容相同，供不同 agent 載入；只編輯 `.claude/`） |
-| `.claude/scripts/` | 維護工具：`docs_check.py`（檢查文件、鏡像與輪替表，並列出沒在用的站點條目）、`playwright-mcp.mjs`（啟動瀏覽器 MCP） |
+| `.claude/scripts/` | 維護工具：`docs_check.py`（檢查文件、章節引用、鏡像與輪替表，並列出沒在用的站點條目）、`playwright-mcp.mjs`（啟動瀏覽器 MCP） |
 
 ---
 <a id="s5"></a>
@@ -249,7 +254,7 @@ Step 9  回報資料狀態：找到哪些年報／季報、缺哪些、缺的可
 
 1. **幣別**：港股／中股 **HKD**、美股 **USD**、日股 **JPY**、台股 **TWD**；換算時標明匯率與日期。
 2. **期別**：日股會計年度跨年（FY2026 可能在 2026/3 結束）；港股是中期報告（Interim），不是 Q2。
-3. **語言**：回覆以繁體中文為主，專有名詞第一次出現附英文，例：「每股盈餘（EPS）」。`AnalysisResult.md` 例外，術語直接寫英文（依 `StockAnalysis` Skill §6.2）。
+3. **語言**：回覆以繁體中文為主，專有名詞第一次出現附英文，例：「每股盈餘（EPS）」。`AnalysisResult.md` 例外，術語直接寫英文（依 `StockAnalysis/references/writing_rules.md` §6.2）。
 4. **時效**：一律附報告期別或日期；`AnalysisResult.md` 第一行就是資料新鮮度。
 5. **不編造**：沒有的資料就說沒有，並寫出缺口原因（尚未公布／資料庫未更新／公司剛上市）；檔案路徑、數字、財報期別只能來自實際讀到的內容。
 
@@ -284,7 +289,7 @@ A: **`master`**。用 `main` 組的網址都會 404。
 A: `<FOLDER>/AnalysisResult.md`：最新深度分析結論，第一行是更新時間戳，比整包年報省約 90% token。
 
 **Q: 有 PDF 嗎？需要 PDF parser 嗎？**
-A: 不需要。財報 PDF 由 `Convert2md` Skill 轉成 UTF-8 Markdown 後刪除原檔；只有 `Prompt/` 的參考文件（已附同名 `.md`）、少數轉檔失敗或待換來源的檔，以及部分 `History/` 封存資料夾（例：`History/7736虎山/`，已附同名 `.md`）保留 PDF。
+A: 不需要。財報 PDF 由 `Convert2md` Skill 轉成 UTF-8 Markdown 後刪除原檔；只有 `Prompt/` 的參考文件與 `History/7736虎山/` 保留 PDF，兩處都已附同名 `.md`。
 
 **Q: 中文資料夾名怎麼組網址？**
 A: UTF-8 逐位元組 percent-encoding；或直接用 [§9](#s9) 的現成網址。

@@ -17,7 +17,7 @@ import argparse
 import re
 import sys
 import tempfile
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]          # <repo>/.claude/skills/sector-router/scripts/
@@ -42,6 +42,10 @@ def valid_date(s: str) -> bool:
     except ValueError:
         return False
     return True
+
+
+def taipei_today() -> date:
+    return datetime.now(timezone(timedelta(hours=8))).date()
 
 
 def is_company_dir(p: Path) -> bool:
@@ -118,6 +122,8 @@ def check_one(folder: Path, skills: set[str]) -> list[str]:
         errs.append(f"company_folder={meta.get('company_folder')!r} 與資料夾名 {folder.name!r} 不一致")
     if not valid_date(meta.get("updated", "")):
         errs.append("updated 必須是存在的日期，格式 yyyy-MM-dd")
+    elif date.fromisoformat(meta["updated"]) > taipei_today():
+        errs.append(f"updated={meta['updated']} 晚於台北今天 {taipei_today()}（判定當日日期，不可填未來）")
     if not meta.get("basis_period"):
         errs.append("basis_period 不可空白")
     special = meta.get("special", "")
@@ -150,7 +156,8 @@ def check_one(folder: Path, skills: set[str]) -> list[str]:
     for name in names:
         if name and f"`{name}`" not in body:
             errs.append(f"正文沒有提到 `{name}`（front matter 與正文不一致）")
-    if re.search(r"^\s*\|.*\|\s*$", body, re.M):
+    # 兩種表格寫法都擋：整行以 | 包住，或省略外框、只有 `--- | ---` 分隔列
+    if re.search(r"^\s*\|.*\|\s*$|^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)+\|?[ \t]*$", body, re.M):
         errs.append("正文不可使用表格")
     return errs
 
@@ -178,6 +185,9 @@ def cmd_check(args) -> int:
 
 
 def cmd_list(args) -> int:
+    if args.skill and args.skill not in valid_skills():
+        print(f"沒有 {args.skill!r} 這個 Skill。可用：{'、'.join(sorted(valid_skills()))}", file=sys.stderr)
+        return 2
     rows = 0
     for d in all_company_dirs():
         f = d / FILENAME
@@ -208,7 +218,7 @@ def cmd_missing(_args) -> int:
 def cmd_selftest(_args) -> int:
     good = """---
 company_folder: 9999範例
-updated: 2026-12-01
+updated: 2026-01-01
 basis_period: FY2025 年報
 special: []
 sectors:
@@ -221,12 +231,14 @@ sectors:
 """ + "".join(f"- **{f}**：`sector-autos`\n" for f in BODY_FIELDS)
     cases = [  # (名稱, 內容, 預期錯誤含的字；None＝應通過)
         ("正確格式", good, None),
-        ("不存在的日期", good.replace("2026-12-01", "2026-13-45"), "updated"),
-        ("日期格式錯", good.replace("2026-12-01", "2026/12/01"), "updated"),
+        ("不存在的日期", good.replace("2026-01-01", "2026-13-45"), "updated"),
+        ("日期格式錯", good.replace("2026-01-01", "2026/12/01"), "updated"),
+        ("未來日期", good.replace("2026-01-01", "9999-01-01"), "晚於台北今天"),
         ("Skill 不存在", good.replace("sector-autos", "sector-nope"), "不存在於"),
         ("未知 special", good.replace("special: []", "special: [foo]"), "special 未知代碼"),
         ("沒有 primary", good.replace("role: primary", "role: secondary"), "primary 必須 1–2 筆"),
         ("正文有表格", good + "| a | b |\n", "不可使用表格"),
+        ("正文有省略外框的表格", good + "a | b\n--- | ---\n1 | 2\n", "不可使用表格"),
         ("缺 front matter", "# 標題\n", "front matter"),
     ]
     failed = 0

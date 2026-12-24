@@ -62,8 +62,10 @@ git commit -m "<類型或任務>: <日期與精簡說明>"   # 例：docs(github
    ```bash
    git fetch origin master --prune
    git log HEAD..origin/master --stat -n 10
-   git merge origin/master --no-edit
+   git merge origin/master --no-edit && python3 .claude/scripts/docs_check.py check
    ```
+   - `check` 必須 0 個 FAIL 才能推，因為 `.gitattributes` 的 `merge=union` 遇到兩邊同時重寫同一份 `.md` 時不報衝突，會把兩版都留下，而推上去的分支很快就會自動併進 `master`。
+   - 只改了公司資料夾、`*_state/` 或 `Log/`，而且這次沒有併入新 commit 時，可以略過 `check`。
 2. 依目的地推送（全 repo 統一，與 `README.md`「推送分支」相同）：
    - **Claude Code 雲端，或被指定工作分支** → `git push -u origin <工作分支>`，再開 PR；`auto-merge.yml` 會自動合併進 `master`。
    - **本機直接執行** → `git push origin master`。
@@ -133,6 +135,7 @@ gh api "repos/a9303001/FinancialReport/pulls?state=open&per_page=100" --jq '.[] 
 | `git branch -a` 只看到 `master` | `.git/config` 只追蹤單一分支 | 用 §1.4 的指令查遠端 |
 | `src refspec main does not match`／404 | 誤用 `main` | 改成 `master` |
 | `CONFLICT`（merge 衝突） | 本地與遠端同時改同一檔 | `git status` 找衝突檔 → 保留雙方最新有效內容 → `git add <檔案> && git commit --no-edit`；衝突檔是 `Invest/checkSheet.xlsx`（不可覆蓋）或沒把握時，`git merge --abort` 並回報 |
+| `.md` 出現兩份相同章節、行數突然變大 | `merge=union` 把兩個 session 的版本都留下 | 還沒推：刪掉重複的一份，再跑 `docs_check.py check`；已併進 `master`：`git revert -m 1 <merge commit>` 走 PR 還原，再以最新 `master` 重做 |
 | `gh pr merge --delete-branch` 合併成功卻回非 0 | 不在 git 目錄，或分支已被刪（gh CLI 已知行為） | 改用 `gh pr merge <PR#> --merge`，再用 `gh api -X DELETE repos/a9303001/FinancialReport/git/refs/heads/<branch>` 刪分支 |
 
 ---
@@ -159,5 +162,5 @@ gh api "repos/a9303001/FinancialReport/pulls?state=open&per_page=100" --jq '.[] 
 
 ## 6. 變更紀錄
 
+- 2026-12-24（RewriteDocs 第 5 輪）：`merge=union` 疊出兩份內容的防法由經驗庫移進 §1.3、§4；推送前加跑 `docs_check.py check`。
 - 2026-12-24（RewriteDocs 第 4 輪）：補 `auto-merge.yml` 遇衝突的行為；經驗庫 10 條都已寫進本檔，全部移除。
-- 2026-12-24（RewriteDocs 第 2 輪）：補雲端合併 PR 的 REST 寫法；同步指令改用 `docs_check.py sync`；lessons 拆長行、刪一次性證據。

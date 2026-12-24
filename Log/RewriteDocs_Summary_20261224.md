@@ -298,6 +298,7 @@
 - `html2md.py`：**SEC 表格的 `<td/>` 被忽略，數字會錯欄**，已修；表格被截斷時不再整張消失。
 - `scan_pending.py`：同名 `.htm` 與 `.pdf` 不再互相覆寫；`verify_and_report.py` 補案例；`Convert2md/SKILL.md` 同步。
 - `selfcheck.py`：`--fix` 會連 `.agents/` 的 `.env` 一起刪，已修；加 selftest。
+- `collectStk/references/self_check.md`：檢查代碼與腳本相符；指令統一寫 `python3`。
 - `inventory.py`：認得 `_EN`、`_Results` 檔名；`check_md.py`、`invest_folder.py`：Windows 輸出編碼。
 - `collectStk/SKILL.md`：補沒有子代理工具時的做法；驗證分工、LIHKG 工具、HiStock 用途、EDINET 參數的矛盾改正；`sites_tw.md`：鉅亨 API 空值處理。
 - `InvestFolder/SKILL.md`：變更紀錄。
@@ -386,3 +387,164 @@
 5. **`8433弘帆/sector.md`** 引用不存在的 `sector-consumer-goods` §3.2、§3.3，下次分析時改正。
 6. **Gemini 權限**：repo 內設定管不到。要自動執行就在自己電腦的 Antigravity 加 `command(git)`、`command(python3)`，以及 `mcp(yfinance/*)`、`mcp(sec-edgar-mcp/*)`、`mcp(pymupdf4llm-mcp/*)`、`mcp(playwright/*)`。
 7. 沿用未決定的：2245 詠勝昌要不要移到 `History/`、香港第 3 盞燈定義、日本 5 個月規則、`check_result.py` F11 用語、`collectStk` 要不要加 Ullet、`SEC_EDGAR_USER_AGENT` 的 email 是否公開、`sector-router` §5.7 預設門檻。
+
+---
+
+# 第 5 輪（2026-12-24，排程觸發）
+
+第 4 輪結束約 10 分鐘後開始，所以重點是：第 4 輪沒改到的檔、剛拆出來的 `references/`、實際跑指令。B～F 組由四個子代理平行做，主代理看過 diff 後才 commit。
+
+## 1. 總覽
+
+- 範圍 96 個檔（含這輪新增 `sector-router/references/skeleton.md`）：改 66 個（含新增）、沒改 30 個、未完成 0 個。
+- 文件（`.md`＋`llms.txt`）總行數 8,843 → 8,928：新增的多半是補缺的 KPI、檔名規則與失敗處理。
+- `.agents/` 由 `docs_check.py sync` 產生，與 `.claude/` 相同。
+
+## 2. 驗證
+
+- `docs_check.py check`：`66 份文件、輪替表 31 間；0 個 FAIL`（15 項自檢全過）。
+- 四個下載 Skill 的線上 selftest：全部通過。
+- `long`：12 → 0（其中 `llms.txt` 有 4 行是因為網址不再算長度，其餘是真的縮短）。
+- `unused`：5 → 0（5 個都是 `example.com` 誤報，已修工具）。
+- `lost`：逐項看過，都是合併、搬移、過時或 §5 列出的刪除。
+- `.md` 上限：沒有檔超過 800 行或 46,080 bytes；`AGENTS.md` 14,405 bytes；全部 `description` 16,290 bytes，沒有變大。
+- 新發現的上限：Antigravity 預載 Skill 時，`SKILL.md` 本文超過 24,000 bytes 會從尾端截掉（官方 `docs/skills`）。
+  - `sector-router` 超過：25,016 → 約 22,970 bytes，骨架說明搬到 `references/skeleton.md`。
+  - `check` 已加這項檢查，其他 Skill 都在上限內。
+- §2.6 的其他內容已對照 Antigravity 的 skills、rules、mcp、permissions、hooks 與 Claude 的 skills 文件，相符。
+- MCP：Playwright 實際啟動，列出 25 個工具；四個伺服器都連上。**Gemini 端未實測**。
+- `claude doctor`：沒有 `Invalid settings`。這個 session 沒有信任資料夾，所以它提示略過 allow 規則，屬環境狀態。
+
+## 3. 各檔改善
+
+### A、G、H 組
+
+- `github/SKILL.md`：推送前加跑 `docs_check.py check`；補 `merge=union` 疊出兩份內容的處理。
+- `github/references/lessons.md`：唯一一條經驗已移進正文，移除。
+- `github_ops.py`：`.DS_Store` 不再造成鏡像檢查失敗。
+- `docs_check.py`：加「引用的章節要存在」與「`SKILL.md` 本文上限」兩項檢查；修 `example.com` 誤報與網址算進行長。
+- `playwright-mcp.mjs`：瀏覽器版本改用數字排序，原本會把 999 排在 1200 前面。
+- `sitecustomize.py`：說明改成現況（Chrome 指紋這次能通過代理）與移除條件。
+- `index.md`：§3 補日股、美股原檔名與簡報、帶時間戳的台股原檔，原本這些現役檔對不到任何規則；刪沒有檔案在用的樣式；更正 PDF 說明與一處失效引用。
+- `README.md`：目錄補 `.mcp.json` 與 `.claude/scripts/`；新增公司的最後一步加驗證指令。
+- `llms.txt`：長行拆開，閱讀順序改成編號。
+- `.gitignore`：補 `.env.local` 這類變體，原本會被 commit。
+- `Routines_RewriteDocs.md`：寫入 24,000 bytes 上限與新檢查。
+- `Routines_StockAnalysis.md`：寫明「SKILL §N」拆檔後去哪裡找；補沒有 `Skill` 工具時的做法。
+- `Routines_collectStk.md`、`Routines_jp_state.md`、`Routines_hk_state.md`：補沒有 `Skill` 工具（Gemini）時的做法。
+- `Routines_Move2History.md`：補檔案數的驗證指令；補 PDF 等非文字檔衝突時的做法，原本的附加法不能用。
+
+### B 組
+
+- `sector-router/SKILL.md`、`references/skeleton.md`（新）：降到上限內；更正引用。
+- `sector_md.py`：未來日期、省略外框的表格原本會通過；Skill 名稱打錯原本印 0 筆且算成功。都已修。
+- `sector-autos`：說明寫涵蓋輪胎與自行車卻沒有指標，已補。
+- `sector-banks`：補證券經紀指標；補美國資本新制（聯準會 2026-12-10 說明原文）與壓力資本緩衝改用兩年平均。
+- `sector-business-services`：高通膨會計補美國 GAAP 的做法。
+- `sector-consumer-services`：美國公司的營業租賃租金原本會被重複扣一次，已補說明；補日本租賃新準則。
+- `sector-energy`：補煤炭指標。
+- `sector-materials`：CBAM 一行塞太多事，拆成 3 條。
+- `sector-real-estate`：補仲介與代銷指標；台灣信用管制更新到 2026-12-18 生效的規定。
+
+### C 組
+
+- `edinet.py`、`edgar.py`、`hkexnews.py`、`mops.py`：**上次留下、還沒轉檔的 PDF 原本被 `verify` 算成通過**，已修。
+- `edgar.py`：`hint --set` 漏寫 `=` 會刪掉設定，key 或數字打錯也照存；已擋下。
+- `hkexnews.py`：`--fye-month 13` 不報錯且期末日推錯，已擋下。
+- `mops.py`：`learn` 用公司簡稱會存到讀不到的位置；單純斷線被記成 IP 封鎖。都已修。
+- 四個 `SKILL.md`：驗證失敗的處理寫法一致，並配合腳本更新。
+- `edgar/references/lessons.md`：更正 accession 打錯的回應與 6-K 大小門檻。
+- `mops/references/sources.md`、`mops/learned.json`：法說會簡報改成先直連；刪重複的統計數字。
+- `edgar/.env.example`、`edinet/.env.example`：補填寫範例與驗證指令。
+
+### D 組
+
+- `collectStk/SKILL.md`、`sites_tw.md`、`sites_jp.md`、`sites_hk_cn.md`：Firecrawl 的 `query` 格式已不能用，改成 `markdown`；補必填參數。
+- `collectStk/references/mcp_precheck.md`：子代理人原本讀不到 MCP 停用後的替代路徑；補 yfinance 在雲端可用的範圍。
+- `collectStk/references/filing_rules.md`、`opinion_template.md`：刪與 `SKILL.md` 重複的規則；前者補一種舊檔名。
+- `collectStk/references/sites_us_global.md`：檔頭的閱讀時機與 `SKILL.md` 矛盾，已改。
+- `collectStk/references/self_check.md`：檢查代碼與腳本相符；指令統一寫 `python3`。
+- `inventory.py`：認得英文決算短信與 A 股簡體報告。
+- `html2md.py`：**SEC 表格的 `rowspan` 被忽略，數字會往左錯欄**，已修；`iso-8859-1` 檔的引號不再變成控制字元。
+- `verify_and_report.py`：補上面兩個 bug 的案例。
+- `Convert2md/SKILL.md`：指令統一寫 `python3`，並註明 Windows 用 `python`。
+- `InvestFolder/SKILL.md`：更正匯率來源，是 Excel 線上資料而不是手動輸入。
+
+### E、F 組
+
+- `StockAnalysis/SKILL.md`：補「章節 → 檔案」對照；修正指到不存在標題的引用。
+- `StockAnalysis/references/`：`layout.md`、`final_check.md` 標題加「（細節）」；`writing_rules.md` 閱讀時機與主檔一致；`reit_dpu.md` 範例的差額原因更正。
+- `check_result.py`：不在 repo 根目錄執行會找不到檔；`UNIVERSITY`、`200 MW 底載電力` 被誤判成技術用語。都已修。
+- `stateAnalysis/SKILL.md`、`chapter_guide.md`、`output_template.md`、`maintenance.md`：補五階段都不符合時的預設；統一欄位名與 `python3`。
+- `stateAnalysis/references/hk.md`：國房景氣指數停列的時間更正為 2026 年起（國家統計局新聞稿）。
+- `state_analysis_tools.py`：欄位名寫成「市場燈號」時，兩章燈號不同卻不報錯，已修。
+- `collectState/SKILL.md`：指令統一寫 `python3`。
+
+## 4. 沒有修改的檔
+
+全部完整讀過；下列是看到的結果：
+
+- `AGENTS.md`：引用章節都存在，5 個來源網址測過；富途、IR Bank、新浪回 200，Ullet 回 403、財報狗回 202（擋 `curl`，不是失效）。
+- `CLAUDE.md`：固定一行，依規則不動。
+- `hourAnalysis.md`：Step 編號、資料夾與參數正確；唯一的任務（2249）已有 2026-12-24 的分析檔。
+- `robots.txt`：規則只有一組，沒有重複；`*` 已涵蓋沒列名的爬蟲。
+- `.gitattributes`：設定與註解符合實際，`check` 也會抓重複標題。
+- `.mcp.json`、`.claude/mcp_config.json`：兩份相同，四個伺服器都連上。
+- `.claude/settings.json`：規則有效、不重複；FMP、Morningstar、Nimble 仍在帳號裡，依規則保留。
+- `ArrangePublicOpinionMd/SKILL.md`、`arrange_public_opinion.py`：只跑 `--dry-run`，32 間公司、333 個檔分類合理。
+- `scan_pending.py`：參數與刪檔規則和文件相符。
+- `invest_folder.py`：selftest 50/50，`check` DRIFT 0。
+- `StockAnalysis/references/fcf.md`：樣板數字全部重算，相符。
+- `state_tools.py`：讀完原始碼，沒有能重現的 bug。
+- `collectStk/references/report_template.md`：七節與 `SKILL.md` §11 一致。
+- `check_md.py`、`selfcheck.py`：讀過原始碼，selftest 通過。
+- `edgar/references/company_hints.json`：3 間都是現役，實跑 `list` 正確。
+- `sector-consumer-goods`：說明列的品類本文都有對應指標。
+- `sector-hardware`：CCC 公式與關稅說法正確。
+- `sector-industrials`：book-to-bill、營運比率與引用沒有矛盾。
+- `sector-healthcare`、`sector-insurance`、`sector-media`、`sector-semiconductors`：優先 KPI 都在 §3 內，引用存在；法規日期第 4 輪剛查過，這次沒有重查。
+- `sector-software`、`sector-telecom`、`sector-utilities`：同上。
+- `sector-reits`：台灣基金型 REIT 修法重查，最新報導仍停在一讀後，與原文不衝突。
+- `stateAnalysis/references/jp.md`：引用與腳本一致；便宜度的空檔見 §7。
+
+## 5. 刪除項目、規則語意變更與設定檔修改
+
+**刪除**
+
+- `github` 經驗庫 1 條、`filing_rules.md` 與 `opinion_template.md` 各 1 條重複規則（A3）。
+- Firecrawl `query` 格式的用法（A1）；`edgar` 的「回 200 不是 404」（A1）；`mops` 的「雲端同樣封鎖」（A1）。
+- `mops` 的「25 次被擋 4 次」（A4，`sources.md` §S1 保留）；`InvestFolder` 已刪檔案的說明（A5）。
+- `index.md` 的 `*Q*-10-Q.md` 樣式（A5）；各 Skill 最舊一筆變更紀錄（只留 2 筆）。
+
+**語意變更**
+
+- `stateAnalysis` §5.1：五階段都不符合時寫 🧊 並註明卡在哪個條件；原本沒有規定。
+- 四支 `verify`：還沒轉檔的 PDF 由「通過」改成「失敗、結束碼 1」。
+- `hkexnews --accept-zh`：英文版已知會亂碼的公司也可以用。
+- `edgar hint --set`：只接受 3 個 key。
+- `sector_md.py`：`updated` 填未來日期算錯誤；`list --skill` 名稱打錯回結束碼 2。
+- `github` §1.3：推送前必須跑 `check`；只改公司資料夾、`*_state/` 或 `Log/`，且沒有併入新 commit 時可略過。
+
+**設定檔**：`.gitignore` 加 `.env.*`，並保留 `.env.example`。其他設定檔無修改。
+
+## 6. 腳本修改
+
+- 改 14 支：`docs_check.py`、`playwright-mcp.mjs`、`sitecustomize.py`（只改說明）、`github_ops.py`、`sector_md.py`、`check_result.py`、`state_analysis_tools.py`、`inventory.py`、`html2md.py`、`verify_and_report.py` 與四支下載腳本。
+- selftest 全部通過；沒有補案例的修正只有 `sector_md.py list`、`github_ops.py`、`playwright-mcp.mjs`，都是手動驗證。
+
+**沒有驗證到的**
+
+- Windows、Gemini、Firecrawl、Bright Data、Apify 都沒有實測；改用 `markdown` 的依據是工具目前的參數清單。
+- 汽車零件 232 關稅 12 月有沒有新變動、台灣基金型 REIT 12 月是否三讀，都沒查到直接證據。
+- `html2md.py` 修正後，TLK 20-F 的年度表頭仍有幾欄偏一格。
+
+## 7. 待使用者確認
+
+1. **日本便宜度有空檔（較急）**：利差低於 250 bps 但 P/NAV 小於 1.0 時沒有對應等級；目前利差 2.63 個百分點，再縮 0.13 就會碰到。建議判 ➖（維持 🟡）。
+2. **`CF/` 的季報表格可能錯欄**：舊檔是修正前轉的，來源已刪。建議用 `edgar` 重抓 2026Q2、2026Q3；`UHS`、`EVTC` 的 10-Q 不受影響。
+3. **香港第 5 盞燈與階段 ④ 矛盾**：一處寫兩個條件都要成立，另一處寫任一成立。建議任一成立只讓燈變 🟢，兩者都成立才算階段 ④。
+4. **香港「分批建倉點」**分內地型與本地型，沒寫由哪一個決定整體燈號。
+5. **`stateAnalysis` §5.4 的季節性條件永遠不會成立**：要求 5 個月全在旺季，但旺季只有 2～3 個月。建議改成「5 個月內含旺季月份」。
+6. **§5 的語意變更是否同意**，特別是五階段都不符合時寫 🧊。
+7. **yfinance 的 `get_stock_info` 在雲端回空值**（Yahoo 回 401）；股價、股利、財報正常。StockAnalysis 要自己算 PE。
+8. 沿用未決定的：第 4 輪 §7 第 2、3、4、5、6、7 點。

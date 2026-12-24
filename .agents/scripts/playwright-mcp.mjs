@@ -40,8 +40,8 @@ function expandGlob(pattern) {
   }
   return entries
     .filter((name) => name.startsWith(prefix))
-    .sort()
-    .reverse() // newest build number first
+    // Newest build number first; plain sort() would put chromium-999 before chromium-1200.
+    .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
     .map((name) => path.join(dir, name + rest))
     .filter((candidate) => existsSync(candidate));
 }

@@ -26,6 +26,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 
 - `cc`：2～3 個小寫字母（`jp`、`hk`、`tw`…；別名 japan→jp、hong kong→hk、taiwan→tw）。如果是 `hk`（或「hk and china」），就加跑 §5 中國房地產。資料夾用小寫 `{cc}`，檔名與標題用大寫 `{CC}`。
 - `<REPO>`：repo 根目錄。`<SCRATCH>`：暫存目錄（必須在 repo 外）。`<FOLDER>`＝`<REPO>/{cc}_state`（不存在就建立）。`<TOOLS>`＝`<REPO>/.claude/skills/collectState/scripts/state_tools.py`（Gemini 用 `.agents/` 同名檔）。
+- 指令寫 `python3`；Windows 改用 `python`。
 - 窗口長度只在 `state_tools.py` 的 `WINDOW_MONTHS = 1` 設定；改它要同步改本節與 §7 第 4 條。
 
 ### `{cc}_state/` 內容
@@ -46,19 +47,19 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 
 1. **準備**：解析 `cc` → 建 `<FOLDER>` → `git fetch origin master && git merge --no-edit FETCH_HEAD`（失敗就記錄後繼續）。
 2. **窗口與清理**（必須在收集前做，因為窗口外的檔不該被拿來去重或盤點）：
-   - `python <TOOLS> window --folder <FOLDER> --scratch <SCRATCH>` → 印出窗口與月檔檔名，並輸出 `<SCRATCH>/state_known_urls.txt`。
-   - `python <TOOLS> purge --folder <FOLDER>`（預設 dry-run，只列出）→ 確認清單都是窗口外的檔 → 加 `--apply` 實際刪除。判斷依據是檔名日期前綴；沒有前綴的檔改看 git 首次加入日，再沒有才看 mtime，所以看到「無日期前綴」警告要先改檔名。`0.Index.md`、`AnalysisResult.md` 受保護。
+   - `python3 <TOOLS> window --folder <FOLDER> --scratch <SCRATCH>` → 印出窗口與月檔檔名，並輸出 `<SCRATCH>/state_known_urls.txt`。
+   - `python3 <TOOLS> purge --folder <FOLDER>`（預設 dry-run，只列出）→ 確認清單都是窗口外的檔 → 加 `--apply` 實際刪除。判斷依據是檔名日期前綴；沒有前綴的檔改看 git 首次加入日，再沒有才看 mtime，所以看到「無日期前綴」警告要先改檔名。`0.Index.md`、`AnalysisResult.md` 受保護。
 3. **盤點**（決定這次補什麼）：已收 URL 清單；`AnalysisResult.md` 第十四章「資料缺口、待辦與行事曆」（優先補）；當月（或上月）月檔中每個來源最後收到的日期；REIT 市場口徑見 §4 與 `stateAnalysis/references/{cc}.md`。
 4. **收集**（§3、§4、§5）：可分 2～3 個子代理人平行：A＝官方＋報告、B＝新聞＋REIT、C＝輿情。這裡的 A、B、C 只用來區分檔名，與 §3.2 的資料類別 A～F 無關。各子代理人寫單篇檔、manifest 與 `<SCRATCH>/digest_{A|B|C}.md`；月檔只由主代理人寫，避免互相覆蓋。
 5. **轉 Markdown**：
-   - PDF → 呼叫 `Convert2md` Skill：`python <REPO>/.claude/skills/Convert2md/scripts/scan_pending.py <REPO> <SCRATCH> <FOLDER>`。
+   - PDF → 呼叫 `Convert2md` Skill：`python3 <REPO>/.claude/skills/Convert2md/scripts/scan_pending.py <REPO> <SCRATCH> <FOLDER>`。
      - 第 3 個參數 `<FOLDER>` 必填，因為不填會轉到 repo 其他 PDF。
      - 如果出現 CID 亂碼或文字過少，就換英文版、HTML 版或換來源；都沒有就保留 PDF。
-   - 其他格式 → `python <TOOLS> convert --folder <FOLDER> --scratch <SCRATCH>`。
+   - 其他格式 → `python3 <TOOLS> convert --folder <FOLDER> --scratch <SCRATCH>`。
      - 依序試 markitdown → pandoc → BeautifulSoup；封鎖頁、過短、CID 亂碼判失敗並保留原檔。
      - 圖片要先把數字寫進 `.md`，再手動刪圖。缺套件時跑 `pip install "markitdown[all]" beautifulsoup4 markdownify`。
-   - `python <TOOLS> finalize --folder <FOLDER> --manifest "<SCRATCH>/state_manifest*.json*"` → 補來源標頭、重建 `0.Index.md`。它列出的警告都要處理完：如果沒有 manifest 紀錄，就補記後重跑；如果發布日在窗口外，就刪檔；如果檔名前綴 ≠ 發布日，就改檔名。
-6. **自檢**：`python <TOOLS> check --folder <FOLDER>` 必須結束碼 0（只剩 `.md`、日期在窗口內、有來源標頭、非空檔、無封鎖頁／CID、當月月檔存在）；如果不是 0，就依列出的問題修正後重跑。
+   - `python3 <TOOLS> finalize --folder <FOLDER> --manifest "<SCRATCH>/state_manifest*.json*"` → 補來源標頭、重建 `0.Index.md`。它列出的警告都要處理完：如果沒有 manifest 紀錄，就補記後重跑；如果發布日在窗口外，就刪檔；如果檔名前綴 ≠ 發布日，就改檔名。
+6. **自檢**：`python3 <TOOLS> check --folder <FOLDER>` 必須結束碼 0（只剩 `.md`、日期在窗口內、有來源標頭、非空檔、無封鎖頁／CID、當月月檔存在）；如果不是 0，就依列出的問題修正後重跑。
 7. **報告與 push**：見 §6。
 
 ## 3. 收集規則
@@ -205,6 +206,6 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 2. 只改 `.claude/`，再跑 `python3 .claude/scripts/docs_check.py sync` 鏡像到 `.agents/`，因為 Gemini 讀 `.agents/`，兩份必須完全相同。
 3. `AnalysisResult.md` 列在 `state_tools.py` 的 `PROTECTED`；如果 `stateAnalysis` 改輸出檔名，就同步改這裡。
 4. 窗口不可短於 1 個月，因為 `stateAnalysis` 會讀當月與上月月檔。
-5. 改過 `state_tools.py` 後跑 `python <TOOLS> selftest`，預期 `selftest：OK`。
+5. 改過 `state_tools.py` 後跑 `python3 <TOOLS> selftest`，預期 `selftest：OK`。
 6. 本 Skill 依賴 `Convert2md` 的 `scripts/scan_pending.py` 第 3 個參數（掃描範圍）。
 7. `*_state` 不是公司資料夾；會掃描根目錄的 Skill／Routine 要排除它。

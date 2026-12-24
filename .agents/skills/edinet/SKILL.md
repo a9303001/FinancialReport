@@ -30,7 +30,8 @@ description: 用金融廳 EDINET API v2 下載日股（含 J-REIT 投資法人�
 6. **驗證**：`E verify --code {代碼}`。如果有 ❌：
    - CID 亂碼 → 改從 IR Bank 或官網 IR 取 PDF。
    - 公司名對不上 → 刪掉重抓。
-   - 沒有 `.md`：檢查是不是用了 `--format english`（下載的是 ZIP，§5.1 非 pdf 格式），要先解壓出 PDF 才能交給 Convert2md。
+   - 尚未轉成 `.md`（PDF 還在，含上次留下的）→ 重做步驟 5；仍失敗就在回報寫明。
+   - ZIP 格式（`--format` 的 csv、english 等，§5.1）不印 `CONVERT2MD_SCOPE`，`verify` 也不檢查；要轉檔就先解壓出 PDF 再交給 Convert2md。
 7. **回報**：讀執行報告，寫明期別、docID、提出日、略過／下載／缺口與推測原因（未提出、延期、新上市等）。
 8. **經驗回寫與自我修正**：每次都依 §9 做。
 9. **提交**：`git add` 公司資料夾的新 `.md`、`Log/edinet_*`、（有修正時）skill 檔與 `.agents` 鏡像 → commit → push。被 collectStk 呼叫時，由 collectStk 統一 push。
@@ -181,5 +182,5 @@ API 文件：EDINET API 仕様書 v2 `https://disclosure2dl.edinet-fsa.go.jp/gui
 
 ## 10. 變更紀錄
 
+- 2026-12-24（RewriteDocs 第 5 輪）：修上次留下、還沒轉檔的 PDF 被 `verify` 當成通過；改正 ZIP 格式的驗證說明；selftest 補案例。
 - 2026-12-24（RewriteDocs 第 4 輪）：修每日清單快取把「當天存的半份清單」在 7 天後當成完整版而漏件；`verify --code` 認得 EDINET コード；上次沒轉檔的 PDF 會再印 `CONVERT2MD_SCOPE`；只剩 `_EDINET` 檔時不重複下載；selftest 補案例。
-- 2026-11-26 v2.0.1：修既有檔只看檔名，決算短信（`4979_Quarter_2026Q2.md`）、資産運用報告（`2971_AnnualReport_2026Jul.md`）被當成詳細版而永遠不下載 → 改檢查 `.md` 檔頭文件種類，同名別種文件另存 `_EDINET`。

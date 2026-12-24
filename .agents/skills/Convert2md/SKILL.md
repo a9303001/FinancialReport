@@ -18,6 +18,7 @@ description: 掃描 FinancialReport 內公司資料夾，用 MCP 工具 convert_
 - `<SCOPE>`（選填）：只掃描這個資料夾，必須是 `<REPO>` 內既有資料夾的絕對路徑；不填 = 掃整個 `<REPO>`。
 - 待轉換檔：同目錄下沒有同名非空 `.md` 的 PDF（加 `--html` 時含 `.htm`／`.html`）。
 - `<SKILL>`：本 skill 資料夾（Claude 用 `<REPO>/.claude/skills/Convert2md`；Gemini 用 `<REPO>/.agents/skills/Convert2md`，內容相同）。
+- 指令寫 `python3`；Windows 改用 `python`，因為 macOS 與部分 Linux 沒有 `python` 這個指令。
 
 ## 不可違反規則
 
@@ -42,7 +43,7 @@ description: 掃描 FinancialReport 內公司資料夾，用 MCP 工具 convert_
 ## 步驟 1 — 產生待轉換清單
 
 ```bash
-python <SKILL>/scripts/scan_pending.py <REPO> <SCRATCH> [<SCOPE>] [--html]
+python3 <SKILL>/scripts/scan_pending.py <REPO> <SCRATCH> [<SCOPE>] [--html]
 ```
 
 - 只想轉某個資料夾時必須加 `<SCOPE>`（例：`collectState` 填 `<REPO>/jp_state`、`collectStk` 填公司資料夾），因為不填會把 `History/`、`Prompt/` 等不相干資料夾的 PDF 也轉掉並刪除。
@@ -64,7 +65,7 @@ python <SKILL>/scripts/scan_pending.py <REPO> <SCRATCH> [<SCOPE>] [--html]
 **3a. HTML**（清單有 `type: html` 才做）：一次轉完全部；單檔失敗會印 `FAIL` 並繼續，結束碼 1 代表有檔案失敗。
 
 ```bash
-python <SKILL>/scripts/html2md.py --tasks <SCRATCH>/convert_tasks.json
+python3 <SKILL>/scripts/html2md.py --tasks <SCRATCH>/convert_tasks.json
 ```
 
 **3b. PDF**：對清單中每個 `type: pdf` 呼叫一次 `convert_pdf_to_markdown`：
@@ -81,7 +82,7 @@ python <SKILL>/scripts/html2md.py --tasks <SCRATCH>/convert_tasks.json
 ## 步驟 4 — 品質檢查、刪檔、報告
 
 ```bash
-python <SKILL>/scripts/verify_and_report.py <SCRATCH>/convert_tasks.json
+python3 <SKILL>/scripts/verify_and_report.py <SCRATCH>/convert_tasks.json
 ```
 
 - 報告寫到 `<REPO>/Log/conversion_summary.md`（加不加 `<SCOPE>` 都寫這裡），同時印到畫面。
@@ -113,6 +114,6 @@ python <SKILL>/scripts/verify_and_report.py <SCRATCH>/convert_tasks.json
 | 150 頁以上回「timed out after 60s」 | 伺服器仍在背景寫檔：不重送，等 `.md` 出現且大小連續 30 秒不變，再直接做步驟 4（不重跑步驟 1，原因見下）[2026-12] |
 | `html2md.py` 印 `FAIL` | 記錄錯誤訊息 → 繼續；如果是腳本 bug，修 `scripts/html2md.py`，再跑下一列的兩個 selftest |
 | HTML 轉出的 `.md` 還有大量 `<div`／`ix:` 標籤 | `html2md.py` 沒處理到新的 HTML 寫法 → 修 `scripts/html2md.py`、在 `verify_and_report.py selftest` 補案例，再跑它和 `edgar.py selftest --offline`（兩者都含 html2md 案例） |
-| 任一腳本有 bug | 修 `.claude/skills/Convert2md/scripts/` 下對應的檔 → `python <SKILL>/scripts/verify_and_report.py selftest`（預期 `selftest：OK`）→ `python .claude/scripts/docs_check.py sync` 同步到 `.agents/` |
+| 任一腳本有 bug | 修 `.claude/skills/Convert2md/scripts/` 下對應的檔 → `python3 <SKILL>/scripts/verify_and_report.py selftest`（預期 `selftest：OK`）→ `python3 .claude/scripts/docs_check.py sync` 同步到 `.agents/` |
 
 - 逾時後不重跑 `scan_pending.py`、沿用原本的 `convert_tasks.json`，因為背景寫完的 `.md` 會讓 PDF 被判為已轉換、清單變空，步驟 4 就不會刪 PDF。

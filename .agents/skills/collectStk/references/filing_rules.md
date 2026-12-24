@@ -4,7 +4,6 @@
 
 ## §7.1 先盤點，再下載：命名
 
-- 已有的期別直接跳過（已有 `.md` 視為已下載）。
 - 新檔一律用統一命名：
 
 | 類型 | 命名 | 範例 |
@@ -20,7 +19,7 @@
   - 通用：`{TICKER}_annual_{FY}`、`{TICKER}_quarter_{FY}Q{N}`、`{TICKER}_interim_{FY}`、`{TICKER}_QuarterlyReport_{FY}Q{N}`。
   - 台股：`{FY}_{TICKER}_{申報日}F04/FE4`（年報）、`{yyyyMM}_{TICKER}_AI1`（季報）。
   - 美股：`{TICKER}_10K_{期末日}`／`{TICKER}_10Q_{期末日}`／SEC 原檔名 `{ticker}-{YYYYMMDD}`。
-  - 日股：`…有価証券報告書…{期末日}`、`…決算短信…`。
+  - 日股：`…有価証券報告書…{期末日}`、`…決算短信…`；決算短信英文版 `{TICKER}_FY{YYYY}_annual_results`、`{TICKER}_FY{YYYY}_Q{N}_results`（只有 `inventory.py` 認得）。
 
 ## §7.2 下載驗證（每份下載完立刻做）
 

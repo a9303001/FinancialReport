@@ -77,7 +77,7 @@ git ls-files .claude ':(glob)*'      # .claude/ 全部檔案＋根目錄全部�
 3. **兩邊都能用**：Claude 和 Gemini 都讀得到、讀得完、有工具可做嗎（§2.6）？
 4. **不模糊**：「視情況」「適當」「挑幾個」改成條件＋門檻＋預設值。
 5. **先後對**：讀者第一個需要的東西（做什麼、先跑哪個指令）放最前面。
-6. **一行一件事**：`docs_check.py long` 列出的行（超過 200 字元）拆成短條列；表格單格超過約 100 字也拆，因為做法、限制、歷史擠在一格時 AI 容易漏讀。
+6. **一行一件事**：`docs_check.py long` 列出的行（網址不算，超過 200 字元）拆成短條列；表格單格超過約 100 字也拆，因為做法、限制、歷史擠在一格時 AI 容易漏讀。
 7. **不重複、不過時、有在用**：同一規則寫兩次就合併；依 §2.3 刪除；變更紀錄只留最近 2 筆（舊的在 git log）。
 8. **更短**：刪掉後意思不變的字句就刪。
 
@@ -210,7 +210,7 @@ git grep -lF "<網域或關鍵字>" -- . ':!.claude' ':!.agents' ':!History' ':!
 - **每個 `.md` 必須 ≤ 800 行且 ≤ 46,080 bytes**：§1.1 範圍內的 `.md`、本任務新增的 `.md` 與報告都算。
   - 腳本、JSON 與設定檔不受這個上限限制，不必為了行數拆檔。
   - 原因：Gemini 載入 Skill 後，單次讀檔最多回傳這麼多，超過的部分容易漏讀。中文一字 3 bytes，常常行數沒超過、bytes 先超過。
-- `SKILL.md` 目標 ≤ 500 行（兩家官方的共同建議）。
+- `SKILL.md` 目標 ≤ 500 行（兩家官方的共同建議）；本文（frontmatter 之後）必須 ≤ 24,000 bytes，因為 Gemini 預載 Skill 時會從尾端截掉超過的部分。
 - `AGENTS.md` 必須 ≤ 24,000 bytes，因為規則檔超過時會從尾端截掉。
 - 所有 `description` 的總長不可比改前大，因為全部 Skill 與 MCP 工具共用 20,000 tokens，超過時最長的會先被拿掉說明。
 
@@ -226,7 +226,7 @@ grep -h '^description:' .claude/skills/*/SKILL.md | wc -c       # 和改前比�
 
 1. 先依 §2.3 刪過時、沒在用與重複的內容。
 2. 還是超過，就把整節細節（長範例、對照表、少用的分支流程）搬出去，只放一層：Skill 搬到自己的 `references/<主題>.md`；根目錄文件搬到負責該主題的主檔（§2.2 第 9 條）。
-3. 原檔保留章節編號與標題，內容換成「做到這一步時讀 `<新檔>`」；不可違反規則與步驟清單留在原檔。
+3. 原檔保留章節編號：整節搬走就留標題，小節可寫成 `- **§6.2** 一句摘要`（`check` 兩種都認得），並寫明「做到這一步時讀 `<新檔>`」；不可違反規則與步驟清單留在原檔。
 4. 跑該 Skill 的 selftest，確認 §3 第 4 條的結構還在。
 
 **不可以這樣湊行數**：刪掉仍在用的規則、把多行併成一條長行（`long` 會抓到）、刪掉段落之間必要的空行。
@@ -323,7 +323,7 @@ python3 .claude/scripts/docs_check.py unused     # 沒在用的條目清單
 | B | `sector-router`、18 個 `sector-*` | 骨架一致；優先 KPI 明確；法規與生效日現在還對 |
 | C | `edinet`、`edgar`、`hkexnews`、`mops` | 四個寫法一致；和腳本相符；經驗庫只留有在用的 |
 | D | `collectStk`、`Convert2md`、`ArrangePublicOpinionMd`、`InvestFolder` | 守住行數上限；`collectStk/references/` 逐條查有沒有在用 |
-| E | `StockAnalysis` | `SKILL.md` 只留規則與流程（≤ 24,000 bytes），新細節寫進 `references/`（`fcf`、`reit_dpu`、`writing_rules`、`layout`、`final_check`） |
+| E | `StockAnalysis` | `SKILL.md` 只留規則與流程，新細節寫進 `references/`（`fcf`、`reit_dpu`、`writing_rules`、`layout`、`final_check`） |
 | F | `collectState`、`stateAnalysis` | 守住字元上限與樣板骨架 |
 | G | `.claude/scripts/`、`.claude/mcp-patch/`、設定檔 | 腳本依 §2.4；設定檔（含根目錄 `.mcp.json`）依 §2.5、§2.6 |
 | H | 根目錄其餘檔案 | 最後做，才能反映 A～G |
@@ -343,7 +343,7 @@ git commit -m "docs(RewriteDocs): B sector skills 補優先 KPI"
 
 - 每組 `git add` 之後、commit 之前跑一次 §2.6 第 2 點的指令，這一組的 `.md` 不可出現在輸出裡。
 - `check` 會跑全部 Skill 的自我檢查（下載 Skill 是離線版）、設定檔、frontmatter、行數上限、輪替表、公司數與 `index.md` §9 網址、重複標題與鏡像。
-- `check` 也會擋超過上限的 `.md`（800 行、46,080 bytes；`AGENTS.md` 24,000 bytes）；`Log/` 的報告不在 `check` 範圍，要自己用 `wc -lc` 量。
+- `check` 也會擋超過上限的 `.md`（800 行、46,080 bytes；`AGENTS.md` 與 `SKILL.md` 本文 24,000 bytes），以及「`檔名` §N」指到不存在章節的引用；`Log/` 的報告不在 `check` 範圍，要自己用 `wc -lc` 量。
 - `lost` 一次只比一個檔，搬到別檔的內容也會列成不見；在新檔找得到就算沒漏。
 - commit 訊息必須以 `docs(RewriteDocs)` 開頭，因為步驟 4 靠它找出這次改過的檔。
 

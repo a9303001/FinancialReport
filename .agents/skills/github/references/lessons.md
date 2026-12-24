@@ -17,4 +17,3 @@
 ## D. 分支與 PR 合併
 
 ## E. GitHub Actions 自動化
-- [2026-12] **union 合併疊出兩份內容**：兩個 session 同時重寫同一份 .md → .gitattributes 的 merge=union 不報衝突、兩版都留下（章節重複、超過大小上限），分支推上去約 15 秒就被 auto-merge 併進 master（PR #1099，已由 #1100 還原）→ merge origin/master 後先跑 docs_check.py check，0 FAIL 才 push，merge、check、push 要用 && 串接；已併入就 git revert -m 1 <merge commit> 走 PR 還原，再以最新 master 重做（2026-12-24 雲端）

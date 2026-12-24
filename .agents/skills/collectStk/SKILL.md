@@ -40,6 +40,7 @@ description: 收集個股「最新財務報告（2 年報 + 1 季報）」與「
 - `<UA>`＝`Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36`；`curl` 一律帶 `-A "<UA>"`。
 - Claude 的 MCP 工具如果是延遲載入（deferred），先用 `ToolSearch`（例：`select:mcp__brightdata__web_fetch`）載入再呼叫；搜不到才算「環境沒連上」。
 - 路徑代號：`<REPO>` = repo 根目錄；`<SK>` = `<REPO>/.claude/skills/collectStk`（Gemini 用 `.agents/skills/collectStk`，內容相同）；`<SCRATCH>` = 暫存目錄；`<資料夾>` = 公司資料夾的絕對路徑。
+- 指令寫 `python3`；Windows 改用 `python`。
 
 本 Skill 的檔案（`.claude/skills/collectStk/` 是唯一編輯來源，`.agents/` 是鏡像）：
 
@@ -71,7 +72,7 @@ MCP 分「本機 MCP」（repo `.mcp.json` 啟動）與「claude.ai 連接器」
 | 5 | 自我檢查並修正 Skill／腳本（`selfcheck.py --fix` + 修 issues 清單） | §10 |
 | 6 | 寫執行報告、commit、push | §11 |
 
-多家公司同日執行：每家一個子代理人做 Phase 1～4，主代理人統一做 Phase 0、5、6；沒有子代理工具時依序一家一家做。
+多家公司同日執行：每家一個子代理人做 Phase 1～4，主代理人統一做 Phase 0、5、6，並把可用工具表（§3.0）交給每個子代理人；沒有子代理工具時依序一家一家做。
 
 - 子代理人呼叫 `Convert2md` 時照該 skill 步驟 1 改用自己的 `<SCRATCH>/c2m_{TICKER}/`，否則共用的 `convert_tasks.json` 會被另一家覆寫、刪錯公司的 PDF [2026-12]。
 - `Log/conversion_summary.md` 只會留下最後一家，所以報告 §6 以各子代理人的回報為準。
@@ -90,10 +91,12 @@ MCP 分「本機 MCP」（repo `.mcp.json` 啟動）與「claude.ai 連接器」
 
 1. **先查 §4 站點知識庫**：該站有已驗證的免 MCP 捷徑（官方 API、SSR 頁、替代站）就直接用，成功即止。
 2. **內建工具**：`curl`／`WebFetch`。
-3. **MCP 鏈**：`firecrawl_scrape` → Bright Data `web_fetch` → Apify → Playwright，依序遞補，任一成功即止；預檢停用的直接略過。
+3. **MCP 鏈**：`firecrawl_scrape` → Bright Data `web_fetch` → Apify → Playwright，依序遞補，成功即止；預檢停用的略過。
    - Apify 抓一般網頁用 `apify--web-fetch` 或 `apify/rag-web-browser`（`query` 填網址、`maxResults: 1`，一次約 0.01 CU）。
-   - `firecrawl_scrape` 只要指定段落的原文時，用 `formats: ["query"]` 搭 `queryOptions: {"prompt": "<要取的內容>", "mode": "directQuote"}`（約 5 credits，`prompt` 必填）[2026-12]；失敗或回空就改 `formats: ["markdown"]`。
+   - `firecrawl_scrape` 只要指定段落的原文時，用 `formats: ["markdown"]`、`onlyMainContent: true`，再挑要的段落 [2026-12]。
 4. **索引**：整條鏈失敗，或 §4 註明「只能取索引」時，用 `firecrawl_search`／Bright Data `search_engine`／Exa `web_search_exa`／`WebSearch`（搭 `site:` 或 `allowed_domains`），依 §3.6 標註。
+   - Bright Data `search_engine` 要寫 `engine: "google"`，預設是 `bing`。
+   - `firecrawl_scrape`、`firecrawl_search`、`web_search_exa` 必填 `objective`：一句話寫查詢目的，不放個人資料。
 
 執行規則：
 - **次數上限**：每個工具最多 2 次（失敗只重試 1 次），然後換下一個。
@@ -162,7 +165,7 @@ Playwright 的 snapshot、console log 會寫進 repo 根目錄 `.playwright-mcp/
 ### 7.1 先盤點，再下載
 
 ```bash
-python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
+python3 <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 ```
 
 輸出依「年報／季報／決算短信／輿情」分組，列出期別、大小、檔頭內容實際是哪種文件（日股舊檔常把決算短信存成 `_Quarter_`）、輿情檔最新日期、未轉檔 PDF、可疑小檔。
@@ -179,7 +182,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 
 | 市場 | 順序 | 細節 |
 | :--- | :--- | :--- |
-| 台股 | mops skill（§7.7）：TWSE 電子書 → 官網 IR，路徑順序由 mops 經驗庫決定；「是否已公告」用 §5.1 鉅亨確認，鉅亨索引落後時改查 MoneyDJ（`references/sites_tw.md` §4.2）。興櫃只有半年報與年報 | `references/sites_tw.md` §7.7；`.claude/skills/mops/SKILL.md` |
+| 台股 | mops skill（§7.7）：TWSE 電子書 → 官網 IR，路徑順序由 mops 經驗庫決定；「是否已公告」用 §5.1 鉅亨確認，索引落後時改查 MoneyDJ（§4.2）。興櫃只有半年報與年報 | `references/sites_tw.md` §7.7；`.claude/skills/mops/SKILL.md` |
 | 美股 | ① SEC EDGAR（§7.6，edgar skill：10-K／10-Q；ADR 20-F／6-K）② 官網 IR（SEC Filings 頁）③ 財報狗 ④ 富途 `{代號}-US/announcement`；未在 SEC 註冊的 ADR（如 HEGIY）走母國市場 | `references/sites_us_global.md` §7.6、§7.3-US |
 | 港股 | ① hkexnews skill（§7.5，年報、中期報告與最新業績公告）② 富途 `{5碼}-HK/announcement` ③ 官網 IR | `references/sites_hk_cn.md` §7.5、§7.3-HK |
 | 日股 | ① EDINET（§7.4，年報與半期報的詳細版）② 株探開示清單（決算短信：EDINET 沒有的 Q1/Q3 與最新一期速報）③ 官網 IR ④ IR Bank `irbank.net/{代碼}/ir` ⑤ 富途 `{代碼}-JP/announcement` | `references/sites_jp.md` §7.4、§4.4、§7.3-JP |
@@ -224,7 +227,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 4. 平台 AI 生成的內容（如 CMoney Readmo、新浪 `/aiassist/`）標明「AI 生成」，不當網友輿情。
 5. 明顯誇大或與官方資料矛盾的說法，註明「與 {官方來源} 不符」，原文照引、不自行改寫。
 6. **具體財務事件要回查本機財報**：網友或媒體提到可驗證的事件（貸款到期、回購、增發、收購、管理費），先用內建 Grep 工具（沒有時用 `rg` 或 `grep -rn`）搜尋公司資料夾內的年報／季報 md。
-   - 查得到就註明「已證實（{報告} {段落/附註}）」，查不到才寫「尚待公告確認」；債務到期日的推算法見 `references/opinion_template.md` §8.3。
+   - 查得到就註明「已證實（{報告} {段落/附註}）」，查不到才寫「尚待公告確認」；債務到期日推算見 `references/opinion_template.md`。
 7. **新聞日期要核對**：頁面標示當天、內容卻是舊公告（新聞農場重貼）→ 註明「假時效，與 {官方來源} 不符」，不當新事件。
 
 ### 8.4 範本
@@ -245,7 +248,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
    - `save_path` 填完整 `.md` 檔案路徑（如 `<資料夾>/{TICKER}_Quarter_2026Q3.md`）；150 頁以上逾時不重送，細節見 `.claude/skills/Convert2md/SKILL.md` 步驟 3b 與錯誤處理表 [2026-11]。
 3. 株探決算短信、官網 IR、富途等**不是下載 skill 抓的**新 `.md`，跑 `check_md.py`（同時清掉指向暫存 `pdf_images/` 的圖片連結、補來源標頭）：
    ```bash
-   python <SK>/scripts/check_md.py --names "{公司名},{英文名},{TICKER}" --source "{原始網址}" "<資料夾>/{檔名}.md"
+   python3 <SK>/scripts/check_md.py --names "{公司名},{英文名},{TICKER}" --source "{原始網址}" "<資料夾>/{檔名}.md"
    ```
    `FAIL` → 依 §7.2 處置（刪 md 與 PDF、換英文版或換來源），寫進報告 §4。CID 亂碼的 md 已被 `Convert2md` 刪掉、PDF 保留 → 換來源後刪該 PDF。
 4. 其他檔：
@@ -264,7 +267,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 ### 10.2 收工前：修正流程
 
 1. 讀 `references/self_check.md` §10.2（ERROR／WARN 代號意義、找根因、驗證方法）。
-2. 跑 `python <SK>/scripts/selfcheck.py --fix`，逐條修 issues 清單與 ERROR，重跑到 `0 error`；WARN 列進報告。
+2. 跑 `python3 <SK>/scripts/selfcheck.py --fix`，逐條修 issues 清單與 ERROR，重跑到 `0 error`；WARN 列進報告。
 
 ### 10.3 可以改／不可以改
 

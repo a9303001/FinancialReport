@@ -9,7 +9,7 @@
 
 處理重點（SEC 實測 2026-11）：
   - 丟掉 <ix:header>、display:none、<script>/<style>/<head>（iXBRL 隱藏 context 會塞爆 md）
-  - 表格：合併 "$" / ")" / "%" 這類獨立儲存格、刪全空欄與全空列；單欄／單格的排版用表格改成段落
+  - 表格：rowspan／colspan 補空格維持欄位對齊；合併 "$" / ")" / "%" 這類獨立儲存格、刪全空欄與全空列；單欄／單格的排版用表格改成段落
   - 粗體短段落 → `### 標題`（SEC 用粗體 span 當 Item 標題，方便 AI 跳段）
   - 移除零寬字元、把 &nbsp; 換成空白、刪掉每頁重複的「Table of Contents」連結列
 結束碼：0 成功／1 有檔案失敗。
@@ -42,11 +42,12 @@ JOIN_NEXT = re.compile(r"^(\$|US\$|€|£|¥|NT\$|HK\$|Rp|RMB|\(|\$\s*\()$")
 
 
 class _Cell:
-    __slots__ = ("parts", "span")
+    __slots__ = ("parts", "span", "rows")
 
-    def __init__(self, span: int):
+    def __init__(self, span: int, rows: int = 1):
         self.parts: list[str] = []
         self.span = span
+        self.rows = rows
 
 
 class H2M(HTMLParser):
@@ -124,11 +125,7 @@ class H2M(HTMLParser):
             self._close_cell()
             if not self.tables[-1]:
                 self.tables[-1].append([])
-            try:
-                span = max(1, min(20, int(a.get("colspan", "1") or 1)))
-            except ValueError:
-                span = 1
-            c = _Cell(span)
+            c = _Cell(_span(a.get("colspan"), 20), _span(a.get("rowspan"), 500))
             self.tables[-1][-1].append(c)
             self.cell_stack[-1] = c
         elif tag in HEAD and not self.tables:
@@ -205,6 +202,14 @@ class H2M(HTMLParser):
         return text.strip() + "\n"
 
 
+def _span(v: str | None, top: int) -> int:
+    """colspan／rowspan 屬性值 → 1～top；寫錯或沒寫算 1。"""
+    try:
+        return max(1, min(top, int(v or 1)))
+    except ValueError:
+        return 1
+
+
 def _cell_text(c: _Cell) -> str:
     return re.sub(r"\s+", " ", "".join(c.parts)).strip().replace("|", "\\|")
 
@@ -212,10 +217,17 @@ def _cell_text(c: _Cell) -> str:
 def render_table(rows: list[list[_Cell]]) -> str:
     grid: list[list[str]] = []
     spans: list[list[tuple[int, int]]] = []  # 每列的 (起始欄, 跨幾欄)，只記 colspan > 1 的格
+    carry: dict[int, int] = {}  # 欄 → 上方 rowspan 還要往下占幾列；不補空格的話，這一列的數字會往左錯欄
     for r in rows:
         cells: list[str] = []
         sp: list[tuple[int, int]] = []
+        held = {k for k, n in carry.items() if n > 0}
+        carry = {k: n - 1 for k, n in carry.items() if n > 1}
         for c in r:
+            while len(cells) in held:
+                cells.append("")
+            if c.rows > 1:
+                carry.update({k: c.rows - 1 for k in range(len(cells), len(cells) + c.span)})
             t = _cell_text(c)
             if c.span > 1:
                 sp.append((len(cells), c.span))
@@ -268,7 +280,10 @@ def render_table(rows: list[list[_Cell]]) -> str:
 def _decode(raw: bytes) -> str:
     head = raw[:2048].decode("ascii", "ignore")
     m = re.search(r"""(?:charset|encoding)\s*=\s*["']?([\w-]+)""", head, re.I)
-    for enc in ([m.group(1)] if m else []) + ["utf-8", "cp1252"]:
+    declared = m.group(1).lower() if m else ""
+    if declared in ("iso-8859-1", "latin-1", "latin1"):
+        declared = "cp1252"  # 瀏覽器也這樣解：檔案裡的 0x92 是「’」，照 iso-8859-1 解會變成看不見的控制字元
+    for enc in ([declared] if declared else []) + ["utf-8", "cp1252"]:
         try:
             return raw.decode(enc)
         except (LookupError, UnicodeDecodeError):

@@ -1,6 +1,6 @@
 # collectStk 參考：MCP 預檢（§3.0）
 
-> **何時讀**：Phase 0 開工前，每次必讀；多家公司同日執行時只由主代理人讀。其他章節在 `../SKILL.md`。
+> **何時讀**：Phase 0 開工前，每次必讀。多家公司同日執行時由主代理人探測；子代理人直接用主代理人給的可用工具表，有工具停用時只讀 §3.0.2 與 §3.0.4。其他章節在 `../SKILL.md`。
 
 MCP 分兩類，故障原因與修法不同：
 
@@ -17,12 +17,16 @@ MCP 分兩類，故障原因與修法不同：
 
 | MCP | 探測呼叫 | 成功判準 |
 | :--- | :--- | :--- |
-| Firecrawl | `firecrawl_scrape`（url `https://example.com`、`formats: ["markdown"]`） | 回傳含 `documentation examples`，或 `metadata.title` 為 `Example Domain` |
-| Bright Data | `web_fetch`（同上） | 回傳 `title` 為 `Example Domain` |
+| Firecrawl | `firecrawl_scrape`（url `https://example.com`、`formats: ["markdown"]`、`objective` 必填） | 回傳含 `documentation examples`，或 `metadata.title` 為 `Example Domain` |
+| Bright Data | `web_fetch`（只填 url） | 回傳 `title` 為 `Example Domain` |
 | Apify | `apify--web-fetch`（`GET /`，query `url=https://example.com`）；沒有此工具就用 `call-actor` 跑 `apify/rag-web-browser` | 同上 |
-| Exa | `web_search_exa`（`numResults: 1`，查該公司名） | 有結果 |
+| Exa | `web_search_exa`（`numResults: 1`、`objective` 必填，查該公司名） | 有結果 |
 | Playwright | `browser_navigate` 到 `https://example.com` | 頁面標題 `Example Domain` |
 | yfinance | `get_historical_stock_prices`（該公司代碼、`period: 5d`） | 有資料（順便取最新價） |
+
+- yfinance 探測成功只代表股價、股利、財報三表可用。
+- 雲端的 `get_stock_info` 只回 `{"trailingPegRatio": null}`、`get_recommendations` 報 `'GradeDate'` 時 [2026-12]，是 Yahoo 擋這類查詢（401 Invalid Crumb），不是該公司沒資料。
+  - 不重試；PE 等用股價與財報自己算，評等改用搜尋。
 
 ## §3.0.2 怎麼判讀（帳號級錯誤 → 該 MCP 本輪全程停用）
 
@@ -37,7 +41,7 @@ MCP 分兩類，故障原因與修法不同：
 | Bright Data `Residential Failed (bad_endpoint)` | 帳號未完成 KYC | 只停用需要 residential 的站（雪球單篇，改走 `references/sites_hk_cn.md` §5.6 第 2 步），其他照用 |
 | Bright Data `502 origin_bad_gateway` | 閘道暫時故障，不算帳號級 | 照 §3.1 試 2 次即換，不空等 `retry_after` |
 | Bright Data 預檢 `Page timed out ... did not load within 45 s`（連 `example.com` 也逾時） | 暫時性逾時，不是帳號級（2026-12-05 預檢逾時後，同輪仍成功抓到雪球單篇） | 列為「可用（預檢逾時）」，本輪照用；個別站點再失敗才照 §3.1 換工具 [2026-12] |
-| 雲端代理回 `connect_rejected`（`curl` rc=56，host 未放行） | 環境網路政策擋直連，不是網站封鎖 | 本輪該 host 改走 MCP；新聞與公告頁用 `firecrawl_scrape` 的 `query` 格式只取正文（§3.1）；財報 PDF 無法落地時，報告列檔名與網址供下次補抓 |
+| 雲端代理回 `connect_rejected`（`curl` rc=56，host 未放行） | 環境網路政策擋直連，不是網站封鎖 | 本輪該 host 改走 MCP；新聞與公告頁用 `firecrawl_scrape` 只取正文（參數見 §3.1）；財報 PDF 無法落地時，報告列檔名與網址供下次補抓 |
 
 預檢結果寫成一行並寫進報告 §5，例：`可用：Firecrawl、Bright Data、Exa、Playwright、yfinance、curl｜停用：Apify（Monthly usage hard limit exceeded）`。
 
