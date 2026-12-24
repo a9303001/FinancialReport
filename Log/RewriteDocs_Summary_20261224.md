@@ -386,8 +386,9 @@
 4. **順豐房託（02191）**：12-23 已通過清盤與除牌，今天最後交易，但除牌還沒生效，名單仍是 11 檔。
 5. **`8433弘帆/sector.md`** 引用不存在的 `sector-consumer-goods` §3.2、§3.3，下次分析時改正。
 6. **Gemini 權限**：repo 內設定管不到。要自動執行就在自己電腦的 Antigravity 加 `command(git)`、`command(python3)`，以及 `mcp(yfinance/*)`、`mcp(sec-edgar-mcp/*)`、`mcp(pymupdf4llm-mcp/*)`、`mcp(playwright/*)`。
-7. 沿用未決定的：2245 詠勝昌要不要移到 `History/`、日本 5 個月規則、`check_result.py` F11 用語、`collectStk` 要不要加 Ullet、`SEC_EDGAR_USER_AGENT` 的 email 是否公開、`sector-router` §5.7 預設門檻。
+7. 沿用未決定的：2245 詠勝昌要不要移到 `History/`、日本 5 個月規則、`check_result.py` F11 用語、`SEC_EDGAR_USER_AGENT` 的 email 是否公開、`sector-router` §5.7 預設門檻。
    - 已決定（2026-12-24）：香港第 3 盞燈改用 4 個月規則；「連 6 月 ≥ 0」只留給階段 ②（`hk.md`）。
+   - 已決定（2026-12-24）：`collectStk` §7.3 日股加入 Ullet，排第 ⑥ 當最後備援；實測做法與限制見 `sites_jp.md` §4.4。
 
 ---
 
