@@ -22,7 +22,7 @@
   - 財報公布日：有兩篇 MOPS 轉載：「董事會通過第N季合併財務報告」重訊（累計營收至 EPS、期末總資產／總負債／權益）與「第N季綜合損益表，每股盈餘X元」（含單季、去年同季、本期累計、去年同期累計全表），財報 PDF 抓不到時可當損益表來源。收錄常早於鉅亨關鍵字索引。
   - 董監質設：「上市櫃公司董監質設異動公告」是多家合併表格，在正文搜尋公司名取該列（身份、設質／解質／累積張數、質權人）。
 - **經濟日報** `money.udn.com` [2026-12]
-  - 做法：搜尋頁 `search/result/1001/{關鍵字}` 與單篇 `money/story/{cate}/{id}` 皆 SSR，`curl` 可讀；正文在 `article-body__editor`，時間取 JSON-LD `datePublished`。
+  - 做法：搜尋頁 `search/result/1001/{關鍵字}` 與單篇 `money/story/{cate}/{id}` 皆 SSR，`curl` 可讀；正文取 `<section class="article-body__editor` 之後的 `<p>`（同名字串先出現在 CSS，直接搜會抓到樣式碼），時間取 JSON-LD `datePublished`。
   - 限制：-KY 股關鍵字要去掉「-KY」（`AES-KY` 只回舊文，`AES` 才有新文）。備援：`WebSearch` 搭 `site:money.udn.com`。
 - **Yahoo 股市** `tw.stock.yahoo.com/quote/{代號}.TW` / `.TWO` [2026-12]
   - 做法：SSR，上市櫃股的 `/news` 可讀，可當新聞備援。**發布時間取各單篇 JSON-LD `datePublished`**，不按位置配對 HTML 內的 `pubtime` 毫秒，因為它和文章 URL 的順序不固定。
