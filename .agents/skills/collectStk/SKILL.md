@@ -50,13 +50,13 @@ description: 收集個股「最新財務報告（2 年報 + 1 季報）」與「
 | `scripts/inventory.py` | 盤點公司資料夾已有的期別、輿情涵蓋到哪天 | Phase 1 |
 | `scripts/check_md.py` | 財報 md 驗證（大小、CID、公司名）＋清圖片連結＋補來源 | Phase 4 |
 | `scripts/selfcheck.py` | Skill 自我檢查（路徑、§引用、腳本編譯、鏡像同步、過期標記） | Phase 5 |
-| 下載 skill 腳本：`.claude/skills/` 下的 `edinet/scripts/edinet.py`（日）、`hkexnews/scripts/hkexnews.py`（港）、`edgar/scripts/edgar.py`（美）、`mops/scripts/mops.py`（台） | 下載、驗證、自檢、經驗回寫（細節見各 skill） | Phase 2、4、5（hkexnews 另供 Phase 3 查公告） |
+| `edinet.py`（日）、`hkexnews.py`（港）、`edgar.py`（美）、`mops.py`（台），在 `.claude/skills/<同名>/scripts/` | 下載、驗證、自檢、經驗回寫（細節見各 skill） | Phase 2、4、5（hkexnews 另供 Phase 3 查公告） |
 
 MCP 分兩類，故障原因與修法不同：
 
 | 類型 | 成員 | 設定位置 | 常見故障 |
 | :--- | :--- | :--- | :--- |
-| 本機 MCP | Playwright、yfinance、sec-edgar-mcp（只查 XBRL 數字／8-K；財報全文用 edgar skill）、pymupdf4llm-mcp（`convert_pdf_to_markdown`） | repo `.mcp.json`（與 `.claude/mcp_config.json` 同內容），session 啟動時在本機起程序 | 啟動失敗、逾時 |
+| 本機 MCP | Playwright、yfinance、sec-edgar-mcp（只查 XBRL／8-K）、pymupdf4llm-mcp（`convert_pdf_to_markdown`） | repo `.mcp.json`（與 `.claude/mcp_config.json` 同內容），session 啟動時在本機起程序 | 啟動失敗、逾時 |
 | claude.ai 連接器 | Firecrawl、Bright Data、Apify、Exa | 使用者 claude.ai 帳號的 Connectors 設定，每個工具各自有權限 | 跳出核准卡片／`MCP tool call requires approval`、需重新登入、額度用盡 |
 
 ## 2. 流程總覽
@@ -146,7 +146,7 @@ MCP 分兩類，故障原因與修法不同：
 2. **內建工具**：`curl`／`WebFetch`。
 3. **MCP 鏈**：`firecrawl_scrape` → Bright Data `web_fetch` → Apify → Playwright，依序遞補，任一成功即止；預檢停用的直接略過。
    - Apify 抓一般網頁用 `apify--web-fetch` 或 `apify/rag-web-browser`（`query` 填網址、`maxResults: 1`，一次約 0.01 CU）。
-   - `firecrawl_scrape` 只要指定段落的原文時，用 `formats: ["query"]` 搭 `queryOptions: {"prompt": "<要取的內容>", "mode": "directQuote"}`（約 5 credits）[2026-12]：`prompt` 必填，缺了會回 `formats "query" needs queryOptions with a non-empty prompt`；工具 schema 沒列出 `query`，但 2026-12-22 實測可用；失敗或回空就改 `formats: ["markdown"]`。
+   - `firecrawl_scrape` 只要指定段落的原文時，用 `formats: ["query"]` 搭 `queryOptions: {"prompt": "<要取的內容>", "mode": "directQuote"}`（約 5 credits，`prompt` 必填；工具 schema 沒列出但可用）[2026-12]；失敗或回空就改 `formats: ["markdown"]`。
 4. **索引**：整條鏈失敗，或 §4 註明「只能取索引」時，用 `firecrawl_search`／Bright Data `search_engine`／Exa `web_search_exa`／`WebSearch`（搭 `site:` 或 `allowed_domains`），依 §3.6 標註。
 
 執行規則：
@@ -302,7 +302,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 
 ### 7.7 台股：mops skill → Convert2md（固定流程）
 
-台股年報（股東會年報）與季報（財務報告書）一律呼叫 `mops` skill（`.claude/skills/mops/SKILL.md`），照它的 §1 全流程做：自檢 → `lessons` → `plan` → `download`／MCP → `ingest` → Convert2md → `verify` → 寫回經驗。清單、選檔、既有檔判定（取代 `inventory.py` 盤點財報）、下載、經驗庫與自我修正都在該 skill。
+台股年報（股東會年報）與季報（財務報告書）一律呼叫 `mops` skill，照它的 §1 全流程做到寫回經驗。清單、選檔、既有檔判定（取代 `inventory.py` 盤點財報）、下載與自我修正都在該 skill。
 
 - `mops.py verify` 取代 `check_md.py`，並替新檔補來源標頭。
 - 台股財報站點行為寫進 `.claude/skills/mops/references/sources.md`，不寫回本 skill。

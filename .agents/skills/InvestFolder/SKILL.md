@@ -50,8 +50,9 @@ Invest/
 └── CalcRate.xlsb      # 個股長期報酬試算（§8.2），與持股帳本無連動
 ```
 
-- 2026-12-22 實測：repo 內有 `checkSheet.xlsx` 與 `bak/checkSheet202612.xlsx`（2026-12-18 加入，內容與主檔相同；一律只讀主檔，因為備份不會更新）；`CalcRate.xlsb` 在 2026-12-14 的同步 commit 中被刪除，可能只留在使用者本機。找不到時就回覆「repo 內沒有 CalcRate.xlsb」，不要自行重建。
-- 檔名是 **`checkSheet.xlsx`**（2026-12-13 由 `check sheet.xlsx` 改名；Linux 區分大小寫，`c` 小寫、`S` 大寫）。腳本會依序找 `checkSheet.xlsx`、`CheckSheet.xlsx`、`check sheet.xlsx`、`check_sheet.xlsx`、`checksheet.xlsx`，以及去掉空白／底線／連字號後不分大小寫等於 `checksheet.xlsx` 的檔；找到的檔名不是 `checkSheet.xlsx` 時 `check` 報 DRIFT。
+- **只讀主檔** `checkSheet.xlsx`，不讀 `bak/`（例 `bak/checkSheet202612.xlsx`），因為備份不會更新。
+- **檔名區分大小寫**：`c` 小寫、`S` 大寫，因為雲端是 Linux。使用者改名時，腳本仍會依序找 `CheckSheet.xlsx`、`check sheet.xlsx`、`check_sheet.xlsx`、`checksheet.xlsx`，以及去掉空白／底線／連字號後不分大小寫等於 `checksheet.xlsx` 的檔，並由 `check` 報 DRIFT。
+- **`CalcRate.xlsb` 不在 repo**（2026-12-14 起，可能只留在使用者本機）：被問到時回覆「repo 內沒有 CalcRate.xlsb」，不要自行重建。
 - `Invest/` 由使用者手機或電腦同步（commit 訊息如 `Last Sync: … (Mobile)`）；AI 不 commit 這兩個檔的變更。
 
 ## 2. 工作表分類規則（依序判定，先符合先算）
@@ -110,7 +111,7 @@ Invest/
 
 ### 3.3 與 repo 其他檔的關係
 
-- `Analysis/MyBuy.md` 是 Arr B～E 欄的舊手動複本（Tab 分隔：No.、name、股數、買進價）。2026-12-13 起 `Analysis/MyBuy_Analysis.md` 改讀 Arr＋個股表，不再讀它；2026-12-15 實測這個檔已不在 repo。如果它又出現，`check` 會比對兩者並報 INFO（以 Arr 為準），本 Skill 不修改它。
+- `Analysis/MyBuy.md`（Arr B～E 欄的舊手動複本）已不在 repo，持股一律以 Arr 為準。如果它又出現，`check` 會比對兩者並報 INFO，本 Skill 不修改它。
 - 持股對應的公司資料夾：用代號比對 repo 根目錄資料夾前綴，例 `2832` → `2832台產/`、`02318` → `02318中國平安/`、`UHS` → `UHS/`。2026-12-13 沒有資料夾的有 `TM`（用 `7203Toyota/`）、`2887H` 台新庚特二、`54573` 宣德三。
 
 ## 4. 個股買賣紀錄表
@@ -289,17 +290,18 @@ Invest/
 3. **驗證**：重跑 `selftest`（OK）與 `check`（DRIFT 0）。
 4. **同步**：`.claude/skills/InvestFolder/` 是唯一編輯來源，改完用 repo 共用的同步指令鏡像到 `.agents/skills/`（Gemini 讀這份），兩份內容必須相同：
    ```bash
-   python3 .claude/skills/collectStk/scripts/selfcheck.py --fix   # 預期 0 error
-   diff -r -x __pycache__ .claude/skills/InvestFolder .agents/skills/InvestFolder && echo SAME
+   python3 .claude/scripts/docs_check.py sync    # 預期「剩餘差異 0」；Windows 用 python
+   python3 .claude/scripts/docs_check.py check   # 預期 0 個 FAIL
    ```
-   - Windows 把 `python3` 換成 `python`。`selfcheck.py` 不能用時，才手動整個資料夾複製（`rm -rf .agents/skills/InvestFolder && cp -r .claude/skills/InvestFolder .agents/skills/`，再刪 `scripts/__pycache__`）。
 5. **紀錄**：在 §12 加一行變更紀錄（日期＋改了什麼＋原因），commit 訊息用 `InvestFolder: …`。
 6. **回報**：在回覆中說明修了什麼。
 
 ## 12. 變更紀錄
 
+- 2026-12-24（RewriteDocs）：§1、§3.3、§12 刪掉改名與刪檔的過程，只留現況；§11 同步指令改用 `docs_check.py sync`。
 - 2026-12-22（RewriteDocs）：活頁簿 2026-12-18 更新後，補 `.e` 後綴寫法、`bak/` 備份、匯率與 §9 `湧盛` 加權日期實測值；`base_name()` 去掉 `.e` 留下的句點並補 selftest（原本 `hk.春泉Reits.e` 會得到 `hk.春泉Reits.`）。
-- 2026-12-15（RewriteDocs）：§1 註明 `CalcRate.xlsb` 已不在 repo；§3.3 註明 `Analysis/MyBuy.md` 已不在 repo；§11 同步改用 repo 共用的 `selfcheck.py --fix`（與其他 Skill 一致）。
-- 2026-12-13：活頁簿已改名為 `checkSheet.xlsx`（`check` 報 DRIFT）→ 更新檔名與搜尋順序。使用者說明個股表＝持股清單的交易紀錄 → 新增 §4.4、`classify_row()`（新增 `share_adjust`、`capital_return`、`other_income`，減資退款與借券收入不再算股利）、`trade_stats()`、`summary` 交易摘要與 `--asof`／`--since`、交易列股數對帳 WARN、近 12 個月無配息 INFO；`MyBuy.md` 比對降為 INFO（routine 已改讀 Arr）。
-- 2026-12-13：§11 同步指令原用 `rsync`，雲端 container 沒有這個指令 → 改用 `cp -r`（另附 PowerShell 版）。
-- 2026-12-13：建立。依實際活頁簿修正使用者口述：檔名是 `check sheet.xlsx`（不是 `CheckSheet.xlsx`）；新增舊版 9 欄個股表（`詠勝昌`）、`面額變更` 代碼、`長`／`短` 持有期例外、貸款表含 6 家銀行、隱藏表 `GVI`／`GVI_Arrange` 與 `CalcRate.xlsb` 說明。
+- 2026-12-15（RewriteDocs）：註明 `CalcRate.xlsb`、`Analysis/MyBuy.md` 已不在 repo。
+- 2026-12-13：依活頁簿改名與使用者說明新增交易紀錄解析。
+  - 新增 §4.4、`trade_stats()`、`summary` 的交易摘要與 `--asof`／`--since`。
+  - `classify_row()` 把減資退款、借券收入和股利分開，因為原本會高估股利。
+- 2026-12-13：建立。

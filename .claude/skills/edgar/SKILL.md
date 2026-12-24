@@ -161,7 +161,7 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 
 | 觀察種類 | 寫到哪 | 指令 |
 | :--- | :--- | :--- |
-| 只跟某家公司有關（資料夾不同名、財報放在 EX-13／特定 6-K 附件、6-K 很小、多類股沒有 dei 股數） | `company_hints.json`（機器用）＋ lessons「B. 公司特例」（人看） | `G hint --code T --set k=v --note "…"`；`G lesson --section company --key "{T} …" --text "…"` |
+| 只跟某家公司有關（例：資料夾不同名、財報放在特定附件、多類股沒有 dei 股數） | `company_hints.json`（機器用）＋ lessons「B. 公司特例」（人看） | `G hint --code T --set k=v --note "…"`；`G lesson --section company --key "{T} …" --text "…"` |
 | SEC 通用行為（新封鎖方式、端點欄位變了、分頁、Range） | lessons「A. SEC／EDGAR 行為」 | `G lesson --section sec --key … --text …` |
 | FY／季別命名、DEI 與日期推算不一致的新型態 | lessons「C. 命名與會計年度」；規則錯 → 改腳本 + selftest 案例 | `G lesson --section naming …` |
 | html2md 轉壞（殘留標籤、表格亂、標題錯） | 修 `Convert2md/scripts/html2md.py` + selftest 案例；lessons「D.」 | `G lesson --section convert …` |

@@ -103,7 +103,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - 毎月勤労統計 `mhlw.go.jp/toukei/itiran/roudou/monthly/…/houdou*.pdf`（上旬）、內閣府 GDP `esri.cao.go.jp/…/gaiyou*.pdf`（季後中旬）[2026-11]
 - 經產省商業動態 `meti.go.jp/statistics/tyo/syoudou/`：首頁「更新情報」列最新一期，`curl` 可讀（速報月底、確報次月中旬）[2026-12]
 - 東京 Kantei：`kantei.ne.jp/report/`，租金 `report/rent/{id}/`（月中）、70㎡ 價格 `report/70m2/{id}/`（下旬）[2026-11]
-- 三鬼商事都心 5 區辦公室 ⭐：`e-miki.com/rent/assets/prt/21_{yyyyMM}.pdf`（號數月＝內容前月；每月 10 日前後更新）[2026-12]；同期可補オフィスビル総研、ザイマックス總研空室月報（月初，PDF 可 curl）[2026-12]
+- 三鬼商事都心 5 區辦公室 ⭐：`e-miki.com/rent/assets/prt/21_{yyyyMM}.pdf`（號數月＝內容前月；每月第 2 個週四更新）[2026-12]；同期可補オフィスビル総研、ザイマックス總研空室月報（月初，PDF 可 curl）[2026-12]
 - JNTO 訪日外客：curl 403，用 Exa `web_fetch_exa` 讀 `jnto.go.jp/news/press/{yyyyMMdd}_monthly.html`（中旬）[2026-11]
 - 稅制大綱（12 月）、金融廳法規（不定期）
 

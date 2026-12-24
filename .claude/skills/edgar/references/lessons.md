@@ -7,14 +7,18 @@
 
 ## A. SEC／EDGAR 行為
 
-- [2026-11] **User-Agent**：SEC 接受通用 UA（`FinancialReport-edgar-skill/… (research; contact admin@example.com)`），雲端與本機直連 www.sec.gov、data.sec.gov 都 200；被擋時回 403 或內容含「Undeclared Automated Tool／Request Rate Threshold Exceeded」的 HTML 頁。
+- [2026-11] **User-Agent**：雲端與本機都能直連 www.sec.gov、data.sec.gov；SEC 接受通用 UA（`FinancialReport-edgar-skill/… (research; contact admin@example.com)`）。
+  - 被擋時回 403，或內容含「Undeclared Automated Tool／Request Rate Threshold Exceeded」的 HTML 頁。
 - [2026-11] **filing index**：`{accession}/index.json` 只有檔名沒有附件類型；要類型（EX-99.1、EX-13）讀 `{accession}-index.htm` 的表格。accession 打錯時 SEC 回 HTTP 200 + 「Directory listing is Not Available」頁，不是 404。
 - [2026-11] **6-K 與 XBRL**：外國發行人的 6-K 財報多半 `isXBRL=0`（TLK），不能靠 XBRL 旗標找季報；整份提交大小（submissions 的 `size`）≥ 數 MB 是可靠的第一道篩選。
 
 ## B. 公司特例
 
 - [2026-11] **TLK 6-K**：季報財報在 6-K 主文件本身（`tmb-YYYYMMDDx6k.htm`，7–8MB），沒有 EX-99；2026-11-25 的 6-K 是 2026-06-30 半年報重送，最新一期是 2026-10-30 提交的 9 月季報 → 一定要依期末日挑，不能取最新提交。
-- [2026-11] **TM（Toyota ADR）**：20-F 每年 6 月提交（FYE 3/31）；6-K 主文件只是封面，財報在附件：Q1＝EX-99.1「FY2027 FIRST QUARTER FINANCIAL SUMMARY」、半年＝EX-99.2「FY2027 SEMI-ANNUAL FINANCIAL SUMMARY」（2026-11-05，accession 0001193125-26-448368）→ 檔名 TM_Quarter_2027H1，與 edinet 的 7203_Quarter_2027H1 同一期。日文詳細版由 edinet 抓到 7203Toyota/；要 SEC 英文版才用 --out 7203Toyota --ticker TM。
+- [2026-11] **TM（Toyota ADR）**：20-F 每年 6 月提交（FYE 3/31）；6-K 主文件只是封面，財報在附件。
+  - 附件位置：Q1＝EX-99.1「FY20XX FIRST QUARTER FINANCIAL SUMMARY」、半年＝EX-99.2「FY20XX SEMI-ANNUAL FINANCIAL SUMMARY」（例 accession 0001193125-26-448368）。
+  - 命名：TM_Quarter_2027H1 與 edinet 的 7203_Quarter_2027H1 是同一期。
+  - 日文詳細版由 edinet 抓到 7203Toyota/；要 SEC 英文版才用 --out 7203Toyota --ticker TM。
 - [2026-11] **UHS 股數**：多類股（Class A/B/C/D），companyfacts 沒有 dei:EntityCommonStockSharesOutstanding → 流通股數看 10-Q/10-K 封面。
 - [2026-11] **HEGIY（恒安國際 ADR）**：unsponsored OTC ADR，不在 SEC 代碼表 → 走港股 HKEX。
 

@@ -51,7 +51,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 | `download` | 選檔 + 下載 + 寫執行報告 | `hkexnews.py download --code 01426` |
 | `verify` | Convert2md 後驗證 `.md`（存在、≥10KB、CID < 50、前 3 萬字有公司名／代號、下載英文版就必須是英文）；`--code` 預設上次 download 的公司；加 `--prune-zh` 刪被英文版取代的中文檔 | `hkexnews.py verify --code 01426 --prune-zh` |
 | `search` | 任意公告清單（collectState 收 REIT 公告、查單位數用） | `hkexnews.py search --code 00405 --from 2026-10-26 --type all --json` |
-| `fetch` | 下載單一公告 PDF（驗證 `%PDF` 檔頭、≥10KB，只收 hkexnews.hk 網址）；`--url` 用 `search --json` 回傳的 `url`、建議加 `--code`；404 會自動修正網址（§4.1） | `hkexnews.py fetch --url /listedco/listconews/sehk/2026/1123/2026112301695.pdf --dest <完整路徑>.pdf --code 00823` |
+| `fetch` | 下載單一公告 PDF（驗證 `%PDF` 檔頭、≥10KB，只收 hkexnews.hk 網址）；`--url` 用 `search --json` 回傳的 `url`、建議加 `--code`；404 會自動修正網址（§4.1） | `hkexnews.py fetch --url <search 回傳的 url> --dest <完整路徑>.pdf --code 00823` |
 | `learn` | 把一條經驗寫進本檔 §8 經驗庫並同步 `.agents` 鏡像 | `hkexnews.py learn --note "情況 → 做法／結果"` |
 
 `list`／`download` 參數：
@@ -78,7 +78,9 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 1. **代號 → stockId**：`/ncms/script/eds/activestock_sehk_e.json`（英文名）＋ `activestock_sehk_c.json`（中文名），欄位 `i`=stockId、`c`=代號、`n`=名稱，含 GEM（約 1.1 MB，快取 7 天於 `~/.cache/hkexnews/`）。
    - 已除牌查 `inactivestock_sehk_e/_c.json`（同一代號可能被多家用過 → 取 stockId 最大的最近一家）。
    - 備援：`/search/prefix.do`（JSONP，只回 1 筆前綴最相符：查 `08001` 會回 `80016`，所以不當主要來源）。
-2. **搜尋**：`/search/titleSearchServlet.do?sortDir=0&sortByOptions=DateTime&category=0&market=SEHK&stockId={id}&documentType=-1&fromDate={yyyyMMdd}&toDate={yyyyMMdd}&lang=EN&searchType=1&rowRange=200&t1code=…&t2Gcode=…&t2code=…`
+2. **搜尋**：`/search/titleSearchServlet.do`，查詢參數：
+   - 固定值：`sortDir=0&sortByOptions=DateTime&category=0&market=SEHK&documentType=-1&lang=EN&searchType=1&rowRange=200`
+   - 每次帶入：`stockId={id}&fromDate={yyyyMMdd}&toDate={yyyyMMdd}&t1code=…&t2Gcode=…&t2code=…`
    - servlet 名稱大小寫敏感（全小寫 404）。不限分類填 `-2`。
    - `result` 是「JSON 字串裡的 JSON」，要解兩次；`TITLE`／`LONG_TEXT` 有 HTML entity（`&#x2f;`）。
    - `hasNextRow: true` = 被 `rowRange` 截斷 → 腳本自動改逐分類搜尋。
@@ -201,15 +203,15 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 > 一行一條：`[yyyy-mm] 情況 → 做法／結果`。同一主題已有一行時直接改寫那一行（`Edit`），不追加重複的；失效的刪掉。兩個 `LEARN` 標記由 `hkexnews.py` 讀取，必須原樣保留。
 
 <!-- LEARN:START -->
-- [2026-11] `titleSearchServlet.do` 帶 `t1code=40000&t2Gcode=-2&t2code=-2`（報告）與 `t1code=10000&t2Gcode=3&t2code=-2`（財務資料公告）各 1 次即可拿齊 6 類，再用 `LONG_TEXT`「[Interim Results / Dividend or Distribution]」分類；00941 1000 天財務公告 31 筆，遠低於 rowRange 200。
+- [2026-11] `titleSearchServlet.do` 帶 `t1code=40000&t2Gcode=-2&t2code=-2`（報告）與 `t1code=10000&t2Gcode=3&t2code=-2`（財務資料公告）各 1 次即可拿齊 6 類，再用 `LONG_TEXT` 的方括號分類；1000 天約 31 筆，不會超過 rowRange 200。
 - [2026-11] `prefix.do` 只回 1 筆前綴最相符（`08001` → `80016` 新鴻基地產－Ｒ），GEM／已除牌代號會查錯或拿不到中文名 → 改用 `activestock_sehk_e/_c.json`、`inactivestock_sehk_e/_c.json`。
 - [2026-11] 中英文版是不同編號、同刊發時間（中文 `_c.pdf`）；17 家抽查全部成對。repo 舊檔有不少是中文版（02318 年報 2024/2025、00941 年報 2024／中報 2026、87001 年報）→ v2 會自動補抓英文版。
 - [2026-11] 3 月決算公司（02633）年報標題是「2025/2026 Annual Report」、中報「2025/2026 Interim Report」（12 月刊發）、中期業績 11 月刊發 → 決算月靠全年業績標題「YEAR ENDED 31 MARCH」判斷。
 - [2026-11] 港股 REIT（01426、87001）沒有季度業績；01426 的 Q1/Q3「營運數據」公告不屬 13600，要用 `search --keyword "Operating Statistics"` 另找。
 - [2026-11] A+H 股（01816、03606、00883、00941）季度業績在 13600：標題寫法各異（「THIRD QUARTERLY REPORT」「FIRST THREE QUARTERS」「Nine Months Ended」），都判為 Q3。
 - [2026-11] 舊流程把中期**業績公告**存成 `02318_Interim_2026`、把中期報告存成 `_Quarter_{FY}Q2`／`_InterimReport_{FY}`、87001 用中文原檔名、01426 用 HKEX 編號檔名 → 都已納入 §5.3 判定。
-- [2026-11] [02318] Interim Report 2026（14MB／188 頁）convert_pdf_to_markdown 回「timed out after 60s」，背景仍在寫檔，約 1～2 分鐘後 .md 停止變大（526KB、轉到最後一頁）→ 不要重送，用迴圈等檔案大小連續 30 秒不變再跑 Convert2md 步驟 4。
-- [2026-12] HK stateAnalysis 抓 11 檔 REIT 月報表（00823、00405、02778…）全部 404：網址用了中文版編號（英文 +1）卻漏 `_c`（如 00823 `2026120401026.pdf`，英文正解 `…01025.pdf`、中文 `…01026_c.pdf`）→ 網址一律用 `search --type monthly-return --json` 的 `url`，fetch 加 `--code`；v2.1.0 起 404 會自動修正並記 `URL_FIXED`（§4.1）。
+- [2026-11] 大檔（約 14MB／188 頁以上）convert_pdf_to_markdown 會回「timed out after 60s」，但背景仍在寫檔 → 不要重送，等 .md 大小連續 30 秒不變再跑 Convert2md 步驟 4。
+- [2026-12] 自己組公告網址會 404：中文版編號＝英文 +1 且多 `_c`（英文 `…01025.pdf`、中文 `…01026_c.pdf`）→ 一律用 `search --json` 的 `url`，fetch 加 `--code`；404 會自動修正並記 `URL_FIXED`（§4.1）。
 <!-- LEARN:END -->
 
 ## 9. 執行後經驗回寫與自我修正（每次執行完都要做）

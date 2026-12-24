@@ -29,7 +29,9 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 5. **看計畫**：plan 輸出每份是「已有」還是「待下載」。如果全部已有，就跳到步驟 9。缺口（年報不足、興櫃無 Q1/Q3、英文版未出）照抄進報告。
 6. **下載**：`M download --code {代號}`。如果結束碼 0，就到步驟 8；如果結束碼 4（`NEED_MCP=pdf`），就做步驟 7。
 7. **MCP 取 PDF**：照腳本印出的 ①②③ 逐份做（§4.2），最後 `M ingest …` 落地。如果某路徑失敗，就 `M learn --route … --fail --note "…"` → 換下一條（§4.3）。
-8. **轉檔**：如果印出 `CONVERT2MD_SCOPE=...`（有新 PDF），就執行 `Convert2md` skill，`<SCOPE>` 填該公司資料夾的絕對路徑；否則（沒有新檔，或用 `pdf.apify_markdown_mcp` 直接拿到 `.md`）跳過本步驟。Convert2md 成功後會刪掉來源 PDF、只留 `.md`，所以下次 `plan` 看到 `.md` 就判定已有。
+8. **轉檔**：如果印出 `CONVERT2MD_SCOPE=...`（有新 PDF），就執行 `Convert2md` skill，`<SCOPE>` 填該公司資料夾的絕對路徑；否則跳過。
+   - 沒印的情況：沒有新檔，或用 `pdf.apify_markdown_mcp` 直接拿到 `.md`。
+   - Convert2md 成功後會刪掉來源 PDF、只留 `.md`，所以下次 `plan` 看到 `.md` 就判定已有。
 9. **驗證**：`M verify --code {代號}`。如果有 ❌：CID 亂碼 → 依 §4.3 改抓英文版（`M plan --code {代號} --lang en`）；公司名對不上 → 刪檔重抓。
 10. **回報**：讀執行報告，寫明找到哪些期別、原始檔名、上傳日、略過／下載／缺口與推測原因（未上傳、興櫃無 Q1/Q3 等）。
 11. **經驗回寫與自我修正**：每次都依 §7、§9 做。
@@ -160,7 +162,7 @@ Apify token 設法（擇一，由使用者設定）：環境變數 `APIFY_TOKEN`
 
 | 種類 | 意義 | 要做的事 |
 | :--- | :--- | :--- |
-| `NETWORK`／`APIFY_ERROR`／`APIFY_AUTH`／`SIZE_MISMATCH` | 連線失敗／Apify 回錯誤／Apify 拒絕 token／落地檔大小與清單不同 | 依 §4.3 重試或換下一條路徑，並 `M learn --route … --fail`；`APIFY_AUTH` 的 token 由使用者處理（§4 路徑表），本次改走 AI 執行的 MCP 路徑 |
+| `NETWORK`／`APIFY_ERROR`／`APIFY_AUTH`／`SIZE_MISMATCH` | 連線失敗／Apify 回錯誤／Apify 拒絕 token／落地檔大小與清單不同 | 依 §4.3 重試或換路徑，並 `M learn --route … --fail`；`APIFY_AUTH` 由使用者處理（§4 路徑表），本次改走 MCP 路徑 |
 | `NOT_FOUND`／`AMBIGUOUS`／`NO_PLAN`／`BAD_ARGS` | 公司或資料夾找不到／對到多家／沒先跑 `plan`／參數組合錯 | 照錯誤訊息處理：`lookup` 確認代號、`--out` 指定資料夾、先跑 `plan`、修正參數 |
 | `PARSE_ERROR`／`LEARNED_CORRUPT`／`SCRIPT_BUG`（結束碼 3）／`SELFTEST_FAIL` | 清單解析不到檔案／`learned.json` 壞掉／腳本有錯／selftest 失敗 | 依 §9 自我修正 |
 

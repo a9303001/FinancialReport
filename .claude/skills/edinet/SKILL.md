@@ -78,7 +78,8 @@ description: 用金融廳 EDINET API v2 下載日股（含 J-REIT 投資法人�
 5. 都沒有 → 送佔位值，由 Claude Code 雲端環境的網路密鑰（Network secret）注入（host `api.edinet-fsa.go.jp`、header `Ocp-Apim-Subscription-Key`）。
    - 雲端已設好，`checkkey` 會顯示「來源：雲端網路密鑰（代理注入）」。
    - 換 key：claude.ai 雲端環境設定 → Network secrets；或請 Claude 呼叫 `request_credential`。
-   - Network secret 只綁在存它的那個環境（目前是 `FinancialReport` 環境 `env_01VgVNgx…`），所以排程任務跑在別的環境就會 401 `invalid subscription key`（2026-11-26 實例：`env_01QaMJgj…`）。修法：把排程任務的環境改成 `FinancialReport`，或在該環境也加這筆 Network secret。
+   - Network secret 只綁在存它的那個環境（目前是 `FinancialReport`），所以排程任務跑在別的環境就會 401 `invalid subscription key`。
+   - 修法：把排程任務的環境改成 `FinancialReport`，或在該環境也加這筆 Network secret。
 
 申請 key：EDINET 首頁 →「API」→ API キー発行（免費；需帳號 + 手機簡訊認證；重新發行後舊 key 立即失效）。EDINET key 通常是 32 碼 0-9a-f，腳本會檢查格式（只報長度，不印內容）。
 

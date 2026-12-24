@@ -54,7 +54,7 @@ git status --short          # 確認只有預期檔案，沒有 Invest/checkShee
 git commit -m "<類型或任務>: <日期與精簡說明>"   # 例：docs(github): 補雲端 gh 只能用 REST 的經驗
 ```
 
-- 如果改了任何 `.claude/skills/<name>/`，先同步到 `.agents/skills/<name>/`（`python3 .claude/skills/collectStk/scripts/selfcheck.py --fix`），再把兩邊一起暫存。
+- 如果改了任何 `.claude/skills/<name>/`，先同步到 `.agents/`（`python3 .claude/scripts/docs_check.py sync`），再把兩邊一起暫存。
 
 ### 1.3 推送前：再 pull 並 merge 一次，然後 push
 
@@ -84,7 +84,7 @@ gh api "repos/a9303001/FinancialReport/branches?per_page=100" --jq '.[].name'
 gh api "repos/a9303001/FinancialReport/pulls?state=open&per_page=100" --jq '.[] | {number, title, head: .head.ref, base: .base.ref, draft}'
 ```
 
-- 有未合併的 open PR：先看差異與能否合併；沒有衝突就合併（`gh pr merge <PR#> --merge`），再用 API 刪分支，或交給每 15 分鐘跑一次的 `auto-merge.yml`。
+- 有未合併的 open PR：先看差異與能否合併；沒有衝突就合併（本機 `gh pr merge <PR#> --merge`；雲端 `gh api -X PUT repos/a9303001/FinancialReport/pulls/<PR#>/merge`），再用 API 刪分支，或交給每 15 分鐘跑一次的 `auto-merge.yml`。
 - 遠端分支沒有 PR：先查 `gh api repos/a9303001/FinancialReport/compare/master...<branch> --jq '.ahead_by'`；`> 0` 才建 PR 合併，`0` 代表內容都在 `master`，可以清理。
 - 合併、刪分支會立即生效，只在任務或使用者明確要求時做。
 
@@ -108,10 +108,12 @@ gh api "repos/a9303001/FinancialReport/pulls?state=open&per_page=100" --jq '.[] 
   gh auth status
   gh api repos/a9303001/FinancialReport --jq '{default_branch, permissions}'
   ```
-- **Claude Code 雲端**：`gh` 只有 REST（`gh api repos/...`）能用；`gh pr`、`gh issue` 等走 GraphQL 的指令會回 `HTTP 403: GitHub GraphQL is not available`（2026-12-24 實測）。`gh auth status` 也可能把有效的憑證說成無效，以 `gh api` 能否讀到 repo 為準。開 PR 用：
-  ```bash
-  gh api repos/a9303001/FinancialReport/pulls -f title='<標題>' -f head='<工作分支>' -f base=master -f body='<說明>'
-  ```
+- **Claude Code 雲端**：`gh` 只有 REST（`gh api repos/...`）能用，因為 `gh pr`、`gh issue` 走 GraphQL，會回 `HTTP 403: GitHub GraphQL is not available`。
+  - `gh auth status` 可能把有效的憑證說成無效，以 `gh api` 能否讀到 repo 為準。
+  - 開 PR 用（草稿加 `-F draft=true`）：
+    ```bash
+    gh api repos/a9303001/FinancialReport/pulls -f title='<標題>' -f head='<工作分支>' -f base=master -f body='<說明>'
+    ```
 - **Antigravity 等雲端代理**：`/opt/antigravity/bin/gh` 每次執行會自動設定 git credential helper 與 `user.name`／`user.email`；`git` 認證異常時先跑一次 `gh auth status` 再試。
 - **`HTTP 401`／`Bad credentials`／`token expired`**：停止重試，請使用者重新連線 GitHub（Antigravity：Plugins → GitHub）後再繼續。
 - **寫入操作**（建 PR、合併、刪分支、留言）會立即生效，任務沒有明確要求就不做；§1.3 的「推工作分支後開 PR」屬於已要求。
@@ -124,7 +126,7 @@ gh api "repos/a9303001/FinancialReport/pulls?state=open&per_page=100" --jq '.[] 
 | 錯誤現象 | 常見根因 | 修復步驟 |
 | :--- | :--- | :--- |
 | `rejected ... (fetch first)`／`non-fast-forward` | 遠端剛有併發提交（PR 自動合併或手機 `Last Sync`） | 重做 §1.3 第 1 步，再推到同一個目的地 |
-| `RPC failed; HTTP 403 curl 22`＋`send-pack: unexpected disconnect` | 權限正常且沒有大檔時，多為雲端憑證代理短暫 403 或短期限流 | ① 用 `gh api repos/a9303001/FinancialReport/branches/master` 排除權限與保護規則 → ② 稍候再重做 §1.3，不要每秒重試 → ③ 仍失敗就改推短暫分支（§1.3 第 4 步），或留下乾淨的本地分支請使用者從本機推 |
+| `RPC failed; HTTP 403 curl 22`＋`send-pack: unexpected disconnect` | 沒有大檔時，多為雲端憑證代理短暫 403 或限流 | ① `gh api repos/a9303001/FinancialReport --jq .permissions` 排除權限 → ② 稍候重做 §1.3 → ③ 仍失敗就改推短暫分支（§1.3 第 4 步），或請使用者從本機推 |
 | `HTTP 401`／`Bad credentials`／`not logged in` | 憑證過期或撤銷 | 雲端：依 §3 請使用者重新連線；本機：檢查 PAT 效期與 `repo` 權限 |
 | `HTTP 403: GitHub GraphQL is not available` | Claude Code 雲端不支援 GraphQL | 改用 `gh api`（REST），寫法見 §3 |
 | `git branch -a` 只看到 `master` | `.git/config` 只追蹤單一分支 | 用 §1.4 的指令查遠端 |
@@ -155,5 +157,6 @@ gh api "repos/a9303001/FinancialReport/pulls?state=open&per_page=100" --jq '.[] 
 
 ## 6. 變更紀錄
 
+- 2026-12-24（RewriteDocs 第 2 輪）：補雲端合併 PR 的 REST 寫法；同步指令改用 `docs_check.py sync`；lessons 拆長行、刪一次性證據。
 - 2026-12-24（RewriteDocs）：推送目的地改成與 `README.md` 一致（雲端推工作分支＋PR，本機推 `master`），原本各處只寫直推 `master`；補 Claude Code 雲端 `gh` 只能用 REST、草稿 PR 也會被自動合併；`git add -A` 帶明確路徑可用（與 `hkexnews` §1 一致）。
 - 2026-12-23 v1.0.0：新建 `github` Skill（含經驗庫、`scripts/github_ops.py` 與鏡像），整理 2026-12-22 `fetch first` 併發與 `HTTP 403 curl 22` 的排查實證。
