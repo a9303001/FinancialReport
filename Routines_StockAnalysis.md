@@ -120,8 +120,9 @@ Step 5  逐間 commit & push → 全部做完後回覆摘要（§6）
    python3 .claude/skills/StockAnalysis/scripts/check_result.py <公司資料夾> --extra N
    python3 .claude/skills/sector-router/scripts/sector_md.py check <公司資料夾>
    ```
-   預期：第一個印出 `結果：0 FAIL`（結束碼 0），第二個結束碼 0。檢查器實測第一行時間戳、段落標題與順序、第 1 段十欄、「你問的問題」題數、
-   決策區行長與空話、表格殘留、FCF 判讀、4.1 不寫算式、第 13 段計算過程、技術分析用語、全檔 ≤ 1000 行。有 FAIL 就依訊息修正後重跑；WARN 盡量處理。
+   - 預期：第一個印出 `結果：0 FAIL`（結束碼 0），第二個結束碼 0。
+   - 有 FAIL 就依訊息括號裡的章節修正後重跑；檢查項目清單見 SKILL §9 A。
+   - WARN 逐項看：改了會更好讀就改，為了保留必要資訊而超過的可以留。
 2. **人工確認**（檢查器只看版面，看不到內容對錯）：
    - [ ] 通過 SKILL §9 交付前總檢查（A 結構與時間／B 版面／C 每股化與幣別／D 內容／E 汰除與行數）。
    - [ ] 第 1 段的動作、貴不貴、最大風險互相一致（SKILL §4.2）。
@@ -136,9 +137,8 @@ git commit -m "StockAnalysis: 執行日期 {日} - {COMPANY_NAME}"   # 例：Sto
 ```
 
 - 只 add 該公司資料夾（`AnalysisResult.md`、`sector.md`、SKILL §7 修正過的同資料夾 md），不用 `git add -A`，避免帶進暫存檔或別的變更。
-- **推送分支**（全 repo 統一，同 `README.md`「Skills 與自動化排程」）：Claude Code 雲端或指定 feature 分支 → push 該分支並開 PR
-  （`.github/workflows/auto-merge.yml` 會自動合併進 `master`）；本機直接執行 → push `master`。
-- push 被拒（non-fast-forward）→ `git fetch origin <分支> && git merge --no-edit FETCH_HEAD` 後重推；網路失敗重試最多 4 次（間隔 2／4／8／16 秒）。不 force push。
+- **推送**依 `github` Skill §1.3：先 merge 最新 `master`，雲端推工作分支並開 PR（會自動合併進 `master`），本機推 `master`。不 force push。
+- push 被拒 → `git fetch origin <分支> && git merge --no-edit FETCH_HEAD` 後重推；網路失敗重試最多 4 次（間隔 2／4／8／16 秒）。
 - （選配）執行日誌 `Log/StockAnalysis_Summary_{yyyyMMdd}.md`：本輪公司、成功／失敗、檢查器結果與實測行數、資料缺口。
 
 ---

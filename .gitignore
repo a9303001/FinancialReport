@@ -1,26 +1,24 @@
-### Windows
-# Windows thumbnail cache files
-Thumbs.db
-
-# Folder config file
-[Dd]esktop.ini
-
-# Recycle Bin used on file shares
-$RECYCLE.BIN/
-
-.zettel-notes
-
-# Windows shortcuts
-*.lnk
-~$*.xlsx
-*.pyc
-scratch_convert/
-# Playwright MCP run artifacts (snapshots, console logs)
-.playwright-mcp/
-
-# EDINET API key（絕不 commit）
-.claude/skills/edinet/.env
+# 憑證（絕不 commit；涵蓋所有資料夾的 .env，.env.example 不受影響）
 .env
 
-# Python bytecode（skill 腳本）
+# Python
 __pycache__/
+*.pyc
+
+# 暫存與工具執行產物
+scratch/
+scratch_convert/
+.playwright-mcp/
+.zettel-notes
+
+# Office 開檔時的鎖定檔
+~$*.xlsx
+
+# Windows
+Thumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store

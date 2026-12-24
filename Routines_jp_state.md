@@ -1,6 +1,10 @@
 # Routines — 日本國家層級 REIT 情報
 
-> **目的**：更新 `jp_state/` 最近 1 個月的原始資料，再整份重寫 `jp_state/AnalysisResult.md`。依序執行下列兩步，前一步做完才做下一步，因為分析要讀剛收好的資料；單步失敗就記錄原因後繼續，不停下來問使用者。
+> **目的**：更新 `jp_state/` 最近 1 個月的原始資料，再整份重寫 `jp_state/AnalysisResult.md`。
+> **執行模式**：全自動，中途不停下來問使用者。依序執行，前一步做完才做下一步，因為分析要讀剛收好的資料。
 
-1. 執行 `collectState` Skill，參數 `jp`（等同 `jp /collectState`）。
-2. 執行 `stateAnalysis` Skill，參數 `jp`（等同 `jp /stateAnalysis`），整份重寫 `jp_state/AnalysisResult.md`。
+1. **收集**：執行 `collectState` Skill，參數 `jp`（等同 `jp /collectState`）。
+   - 如果失敗，就記錄原因，照樣做第 2 步，因為 `stateAnalysis` 會自己上網補資料。
+2. **分析**：執行 `stateAnalysis` Skill，參數 `jp`（等同 `jp /stateAnalysis`），整份重寫 `jp_state/AnalysisResult.md`。
+   - 預期：該 Skill 的 `check` 印出 `0 個 FAIL`，並產出 `Log/stateAnalysis_JP_{yyyyMMdd}.md`。
+3. **確認已推送**：`git status --short` 沒有剩下 `jp_state/` 或 `Log/` 的變更；有就補 commit 與 push（目的地依 `github` Skill §1.3）。
