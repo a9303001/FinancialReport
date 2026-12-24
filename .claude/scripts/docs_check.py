@@ -249,8 +249,6 @@ def cmd_check(_: argparse.Namespace) -> int:
     conf = {n: read(REPO / n) for n in (".mcp.json", ".claude/mcp_config.json", ".claude/settings.json")}
     ls = subprocess.run(["git", "-C", str(REPO), "ls-files", ".claude", ".agents"], capture_output=True, text=True)
     fails += config_errors(conf, ls.stdout.split("\n"))
-    if read(REPO / "CLAUDE.md").strip() != "@AGENTS.md":
-        fails.append("CLAUDE.md 不是單行 @AGENTS.md")
     tables = {n: rotation(n, read(REPO / n))
               for n in ("Routines_collectStk.md", "Routines_StockAnalysis.md", "index.md")}
     base = tables["Routines_collectStk.md"]

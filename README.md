@@ -64,7 +64,6 @@ FinancialReport/
 ├── robots.txt                     # 爬蟲政策：AI 爬蟲全面開放
 ├── README.md                      # 本檔：總覽與各模型讀取指引
 ├── AGENTS.md                      # 規則主檔（個股／REIT 分析規則、語言與翻譯規則）
-├── CLAUDE.md                      # Claude Code 進入點（內容 = @AGENTS.md）
 │
 ├── <代號><公司名>/                # 現役公司資料夾，如 02318中國平安、2881富邦金、UHS
 │   ├── AnalysisResult.md          #   最新深度分析（先讀這個）
@@ -119,7 +118,7 @@ FinancialReport/
 
 | 模型家族 | 建議讀取策略 | 單次建議載入 | 提醒 |
 | :--- | :--- | :-: | :--- |
-| **Claude Opus**（Claude Code / Desktop） | 自動載入 `CLAUDE.md` → `AGENTS.md`；可執行 `.claude/skills/` 的 Skill 跑完整流程，一次讀多份年報做跨年度比對 | 3–5 檔 | 仍先 Glob／Grep 定位，不要整包載入 |
+| **Claude Opus**（Claude Code / Desktop） | 直接讀 `AGENTS.md`；可執行 `.claude/skills/` 的 Skill 跑完整流程，一次讀多份年報做跨年度比對 | 3–5 檔 | 仍先 Glob／Grep 定位，不要整包載入 |
 | **Claude Sonnet** | 主力日常模型：先 Glob 列檔 → Grep 關鍵字 → 只讀命中的段落；適合「一間公司完整分析」 | 2–4 檔 | 同時處理 3 間以上公司容易混淆年度與幣別，請拆任務 |
 | **Claude Haiku**（低成本、快） | 只讀 `AnalysisResult.md`＋`*_PublicOpinion.md` 的摘要段落；需要原文再 grep | 1–2 檔 | 整份 10-K 會擠掉推理空間 |
 | **Gemini Pro** | 長上下文可整份讀年報；可載入 `Analysis/` 的專用 routine 與 `AGENTS.md`，適合多年度趨勢比較 | 3–5 檔 | 中文資料夾名在網址要 percent-encoding |

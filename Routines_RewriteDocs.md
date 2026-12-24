@@ -61,7 +61,7 @@ git ls-files .claude ':(glob)*'      # .claude/ 全部檔案＋根目錄全部�
 
 ### 1.2 不可動
 
-- **`CLAUDE.md`**：固定一行 `@AGENTS.md`，只確認內容正確，因為 Claude Code 靠這一行載入 `AGENTS.md`。
+- **不建立 `CLAUDE.md`**：使用者 2026-12-24 刻意刪除，共通規則只放 `AGENTS.md`。
 - **公司資料夾**（根目錄 `<代號><名稱>/`、`UHS/`、`CF/`、`EVTC/`、`AES-KY/`）與 `History/`。
 - **其他資料夾**：`Analysis/`、`Prompt/`、`hk_state/`、`jp_state/`、`*ScreenerResult/`、`Invest/`、`.github/`、`Log/`（本任務的報告除外）。
   - 例外：你的修改讓這些資料夾裡的引用失效時，只修那個引用，並寫進報告。
@@ -190,7 +190,7 @@ git grep -lF "<網域或關鍵字>" -- . ':!.claude' ':!.agents' ':!History' ':!
 
 | 用途 | Claude Code 讀 | Gemini Antigravity 讀 |
 | :--- | :--- | :--- |
-| 共通規則 | `CLAUDE.md` → `AGENTS.md` | `AGENTS.md`（直接讀） |
+| 共通規則 | `AGENTS.md`（直接讀） | `AGENTS.md`（直接讀） |
 | Skill | `.claude/skills/<name>/SKILL.md` | `.agents/skills/<name>/SKILL.md` |
 | MCP | `.mcp.json` | `.agents/mcp_config.json` |
 | 權限 | `.claude/settings.json` | 不讀 repo，由使用者在自己電腦設定 |
@@ -237,7 +237,7 @@ grep -h '^description:' .claude/skills/*/SKILL.md | wc -c       # 和改前比�
 - **重要的放前面**：硬性規則與流程放檔案前半，因為被截斷的都是尾端。
 - **寫動作，不只寫工具名**：例如「上網搜尋（`WebSearch`）」。工具名對照表只維護 `collectStk/SKILL.md` 那一張；其他檔出現 Claude 專用工具名時補上動作。
 - **每一步都要有兩邊都做得到的路**：某步只有一邊有工具時，寫出另一邊的替代做法（例：呼叫 `Skill` 工具 ↔ 直接讀該 Skill 的 `SKILL.md` 照做）。
-- **規則直接寫在本文**：只有 Claude 會展開 `CLAUDE.md` 裡的 `@檔名`，Gemini 只會看到路徑。所以 `CLAUDE.md` 以外的檔案一律寫成「先讀 `檔名`」。
+- **規則直接寫在本文**：只有 Claude 會展開 `@檔名`，Gemini 只會看到路徑，所以一律寫成「先讀 `檔名`」。
 - **frontmatter 只靠 `name` 與 `description`**：Claude 專用欄位（例：`argument-hint`）可以留，但它表達的規則在本文也要有。
 
 **4. 設定檔寫法**
@@ -354,7 +354,7 @@ git commit -m "docs(RewriteDocs): B sector skills 補優先 KPI"
    comm -23 <(git ls-files .claude ':(glob)*' | sort) \
      <(git log --no-merges --grep='docs(RewriteDocs)' --name-only --format= refs/rewritedocs/base..HEAD | sort -u)
    ```
-   預期只剩 §1.2 的 `CLAUDE.md`。其他每一個（含沒有問題的設定檔）都回步驟 2 重做一次 §2.1；重做後仍沒有可改之處，才依「不可違反規則」第 2 條寫進報告。
+   預期清單是空的。剩下的每一個（含沒有問題的設定檔）都回步驟 2 重做一次 §2.1；重做後仍沒有可改之處，才依「不可違反規則」第 2 條寫進報告。
 2. 再跑一次 `check`、`long`、`unused` 與 §2.6 第 2 點的三個指令。
 3. 寫報告（§6.1），commit。
 4. 依 `github` Skill §1.3 推送：先再 merge 一次 `master`，重跑 `sync` 與 `check`，再推（雲端推工作分支並開 PR，本機推 `master`）。推上去的分支會被自動合併進 `master`，所以檢查過了才推。
