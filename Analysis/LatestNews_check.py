@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """LatestNewsResult.md 機械驗收（規則見 Analysis/LatestNews.md Step 7）。
 
-檢查範圍：表頭（時間戳／覆蓋期間／匯率）、八大區結構、零表格、1.1 短句、排行榜
+檢查範圍：全檔行數（≤ 800）、表頭（時間戳／覆蓋期間／匯率）、八大區結構、零表格、1.1 短句、排行榜
 （編號、日期、分級、分數、欄位、排序、降溫、篇幅）、⑤ 每股化、港股每股港幣化、
 傳聞日期、下一輪項目、第四區持股完整。
 
@@ -22,9 +22,10 @@ import os
 import re
 import sys
 
-NON_COMPANY = {"History", "Log", "Prompt", "Analysis", "StkScreenerResult",
+NON_COMPANY = {"History", "Log", "Prompt", "Analysis", "Invest", "StkScreenerResult",
                "HkReitScreenerResult", "JpReitScreenerResult"}
 ZONES = "一二三四五六七八"
+MAX_LINES = 800                                             # 全檔行數上限
 NEED = {"HIGH": "①②③④⑤⑥⑦⑧⑨⑩", "MEDIUM": "①②④⑤⑧⑩", "LOW": "①⑤⑩"}
 RANK = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
 MAX_ITEMS = 60                                              # 第二區上限（HIGH 不計）
@@ -110,6 +111,10 @@ def main():
         m, d = map(int, mmdd.split("-"))
         x = dt.date(today.year, m, d)
         return x if x <= today else dt.date(today.year - 1, m, d)
+
+    # 0. 行數
+    if len(lines) > MAX_LINES:
+        err.append(f"全檔 {len(lines)} 行，超過上限 {MAX_LINES}（依 LatestNews.md Step 4「篇幅」的順序精簡）")
 
     # 1. 時間戳與表頭
     ts = re.fullmatch(r"(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \(UTC\+8\)", lines[0].strip()) if lines else None
@@ -284,7 +289,7 @@ def main():
             err.append(f"第四區沒有列出持股 {name}")
 
     lv_count = {k: sum(1 for it in ranked if RANK[k] == it["key"][0]) for k in RANK}
-    print(f"TODAY {today}｜CUTOFF {cutoff}（{a.days} 天）")
+    print(f"TODAY {today}｜CUTOFF {cutoff}（{a.days} 天）｜行數 {len(lines)}／{MAX_LINES}")
     print(f"二區 {len(items)} 則（HIGH {lv_count['HIGH']}／MEDIUM {lv_count['MEDIUM']}／LOW {lv_count['LOW']}）"
           f"｜🆕 {len(new_ids)} 則｜降溫 {sum(1 for it in items if it['cool'])} 則｜六區傳聞 {len(rumors)} 則｜五區項目 {len(plans)} 條")
     for e in err:
