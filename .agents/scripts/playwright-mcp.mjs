@@ -167,12 +167,14 @@ if (executablePath) {
 log(`headless=${headless} no-sandbox=${isRoot} proxy-ca=${ca ? ca.file : 'none'}`);
 if (process.env.PLAYWRIGHT_MCP_DEBUG) log(`config: ${readFileSync(configPath, 'utf8')}`);
 
-const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-const child = spawn(
-  npx,
-  ['-y', `@playwright/mcp@${MCP_VERSION}`, '--config', configPath, ...process.argv.slice(2)],
-  { stdio: 'inherit', env: process.env },
-);
+const npxArgs = ['-y', `@playwright/mcp@${MCP_VERSION}`, '--config', configPath, ...process.argv.slice(2)];
+const options = { stdio: 'inherit', env: process.env };
+// Windows cannot run npx.cmd without a shell (Node docs: "Spawning .bat and .cmd
+// files on Windows"). Pass one quoted command line, because the temp path may
+// contain spaces and args + shell:true is deprecated (DEP0190).
+const child = process.platform === 'win32'
+  ? spawn(['npx.cmd', ...npxArgs.map((arg) => `"${arg}"`)].join(' '), { ...options, shell: true })
+  : spawn('npx', npxArgs, options);
 
 const cleanup = () => rmSync(configDir, { recursive: true, force: true });
 child.on('error', (err) => {

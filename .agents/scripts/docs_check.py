@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import filecmp
+import importlib.util
 import json
 import os
 import re
@@ -24,6 +25,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
+from urllib.parse import unquote
 
 REPO = Path(__file__).resolve().parents[2]
 SRC, DST = REPO / ".claude", REPO / ".agents"
@@ -33,9 +35,12 @@ MAX_LINES, MAX_DESC = 1000, 1024
 
 K = ".claude/skills"
 SELF_CHECKS = [  # (名稱, 指令)
+    ("docs_check selftest", [".claude/scripts/docs_check.py", "selftest"]),
     ("collectStk selfcheck", [f"{K}/collectStk/scripts/selfcheck.py"]),
+    ("collectStk selfcheck selftest", [f"{K}/collectStk/scripts/selfcheck.py", "selftest"]),
     ("stateAnalysis selftest", [f"{K}/stateAnalysis/scripts/state_analysis_tools.py", "selftest"]),
     ("sector_md check", [f"{K}/sector-router/scripts/sector_md.py", "check"]),
+    ("sector_md selftest", [f"{K}/sector-router/scripts/sector_md.py", "selftest"]),
     ("ArrangePublicOpinionMd selftest",
      [f"{K}/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py", "--selftest"]),
     ("InvestFolder selftest", [f"{K}/InvestFolder/scripts/invest_folder.py", "selftest"]),
@@ -113,6 +118,50 @@ def rotation(name: str, text: str) -> list[tuple[int, str]]:
     return out
 
 
+COUNTS = [  # (檔, 樣式, 各組數字代表什麼)；公司搬到 History/ 後這些數字最容易忘記改
+    ("index.md", r"active_companies: (\d+)\narchived_companies: (\d+)", "AH"),
+    ("index.md", r"(\d+) active and (\d+) archived", "AH"),
+    ("index.md", r"active_folders:\s+(\d+).*\narchived_folders:\s*(\d+)", "AH"),
+    ("index.md", r"現役公司資料夾 \| (\d+) 個.*\n\| 封存公司資料夾 \| (\d+) 個", "AH"),
+    ("index.md", r"(\d+) 間現役公司（另 (\d+) 間封存）", "AH"),
+    ("README.md", r"(\d+) 間公司（(\d+) 現役＋(\d+) 封存）", "TAH"),
+    ("README.md", r"現役追蹤\*\*：(\d+) 間公司（根目錄），其中 (\d+) 間在輪替表上", "AR"),
+    ("README.md", r"封存資料\*\*：(\d+) 間", "H"),
+    ("llms.txt", r"(\d+) active and (\d+) archived", "AH"),
+    ("llms.txt", r"all (\d+) companies", "T"),
+]
+
+
+def company_dirs() -> tuple[set[str], set[str]]:
+    """（根目錄, History/）的公司資料夾；哪些不算公司沿用 sector_md.py 的規則，避免再多一份清單。"""
+    spec = importlib.util.spec_from_file_location("sector_md", SRC / "skills/sector-router/scripts/sector_md.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return ({p.name for p in REPO.iterdir() if mod.is_company_dir(p)},
+            {p.name for p in (REPO / "History").iterdir() if p.is_dir()})
+
+
+def index_errors(text: dict[str, str], active: set[str], archived: set[str], rotated: int,
+                 exists=lambda f: (REPO / f).exists()) -> list[str]:
+    """公司數、index.md §9 的清單與網址，都要和實際資料夾相同。"""
+    want = {"A": len(active), "H": len(archived), "T": len(active) + len(archived), "R": rotated}
+    out = []
+    for name, pat, keys in COUNTS:
+        m = re.search(pat, text[name])
+        if not m:
+            out.append(f"{name}：找不到公司數「{pat}」（改了寫法就同步改 docs_check.py 的 COUNTS）")
+        elif [int(x) for x in m.groups()] != [want[k] for k in keys]:
+            out.append(f"{name}：「{m.group(0).splitlines()[0]}」應為 {[want[k] for k in keys]}")
+    rows = re.findall(r"^- `([^`]+)` → .*?(https://\S+)$", text["index.md"], re.M)
+    real = active | {f"History/{n}" for n in archived}
+    out += [f"index.md §9 與實際資料夾不同：{n}" for n in sorted({f for f, _ in rows} ^ real)]
+    for folder, url in rows:
+        path = re.sub(r"^.*?FinancialReport/(?:master|contents)/|\?ref=master$", "", unquote(url))
+        if path.removesuffix("/AnalysisResult.md") != folder or (folder in real and not exists(path)):
+            out.append(f"index.md §9：{folder} 的網址指到 {path}")
+    return out
+
+
 def config_errors(text: dict[str, str], tracked: list[str], exists=lambda f: (REPO / f).exists()) -> list[str]:
     """設定檔：JSON 合法、MCP 兩份相同且引用的檔存在、權限規則有效不重複、個人設定沒進 git。"""
     out, data = [], {}
@@ -176,6 +225,8 @@ def cmd_check(_: argparse.Namespace) -> int:
         fails.append("Routines_collectStk.md 解析不到輪替表")
     fails += [f"{n} 輪替表與 Routines_collectStk.md 不同：{sorted(set(t) ^ set(base))[:6] or '順序不同'}"
               for n, t in tables.items() if t != base]
+    fails += index_errors({n: read(REPO / n) for n in ("index.md", "README.md", "llms.txt")},
+                          *company_dirs(), len({f for _, f in base}))
     with ThreadPoolExecutor(len(SELF_CHECKS)) as ex:
         for name, rc, msg in ex.map(run_check, SELF_CHECKS):
             print(f"{'PASS' if rc == 0 else 'FAIL'}  {name}（rc={rc}）{msg}")
@@ -234,7 +285,11 @@ def lost(old: str, new: str) -> dict[str, list[str]]:
 
 
 def cmd_lost(a: argparse.Namespace) -> int:
-    files = [Path(f).resolve() for f in a.files] or docs()
+    files = [Path(f).resolve() for f in a.files]
+    if not files:  # 整份刪掉的文件也要列出來
+        r = subprocess.run(["git", "-C", str(REPO), "-c", "core.quotepath=off", "ls-tree", "-r", "--name-only", a.base,
+                            "--", ".claude/skills"], capture_output=True, text=True, encoding="utf-8")
+        files = sorted({*docs(), *(REPO / n for n in r.stdout.splitlines() if n.endswith(".md"))})
     total = 0
     for p in files:
         rel = p.relative_to(REPO).as_posix()
@@ -285,7 +340,7 @@ def company_keys(folder: str) -> list[str]:
 
 
 def unused(text: str, archived: list[str], used: set[str], today: date) -> list[tuple[int, str]]:
-    """逐行找：①已封存公司的代號或名稱 ②沒有任何現役檔案出現過的網站 ③[yyyy-mm] 超過 12 個月。"""
+    """逐行找：①已封存公司的代號或名稱 ②沒有任何現役檔案出現過的網站 ③[yyyy-mm] 或 JSON 的 last_ok 超過 12 個月。"""
     out = []
     for i, line in enumerate(text.split("\n"), 1):
         for folder in archived:
@@ -294,7 +349,8 @@ def unused(text: str, archived: list[str], used: set[str], today: date) -> list[
         for d in sorted(domains(line)):
             if not d.startswith("xxx.") and not any(u == d or u.endswith("." + d) for u in used):
                 out.append((i, f"沒人用過的網站 {d}"))
-        tags = [int(y) * 12 + int(m) for y, m in re.findall(r"\[(20\d\d)-(\d\d)\]", line)]
+        tags = [int(y) * 12 + int(m) for y, m in
+                re.findall(r'(?:\[|"last_ok": ")(20\d\d)-(\d\d)(?:-\d\d)?[\]"]', line)]
         if tags and today.year * 12 + today.month - max(tags) > 12:
             out.append((i, "超過 12 個月沒有用到或驗證"))
     return out
@@ -341,6 +397,20 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         (unused("- TLK 走 a.com\n- 72761 走 www.b.com\n- PBR [2025-11]\n- PER [2025-12]",
                 ["TLK印尼電信", "7276小糸製作所", "PBR巴西石油"], {"x.a.com"}, date(2026, 12, 24)),
          [(1, "已封存公司 TLK印尼電信"), (2, "沒人用過的網站 b.com"), (3, "超過 12 個月沒有用到或驗證")]),
+    ]
+    idx = ("active_companies: 1\narchived_companies: 1\n1 active and 1 archived\nactive_folders: 1\narchived_folders: 1\n"
+           "| 現役公司資料夾 | 1 個 |\n| 封存公司資料夾 | 1 個 |\n1 間現役公司（另 1 間封存）\n"
+           "- `1大` → https://x/FinancialReport/master/1%E5%A4%A7/AnalysisResult.md\n"
+           "- `History/B` → *(無分析檔)* https://x/FinancialReport/contents/History/B?ref=master\n")
+    site = {"index.md": idx, "llms.txt": "1 active and 1 archived, all 2 companies",
+            "README.md": "2 間公司（1 現役＋1 封存）現役追蹤**：1 間公司（根目錄），其中 1 間在輪替表上 封存資料**：1 間"}
+    cases += [
+        (index_errors(site, {"1大"}, {"B"}, 1, lambda f: True), []),
+        (len(index_errors(site, {"1大"}, {"B"}, 1, lambda f: False)), 2),
+        (len(index_errors(site, {"1大"}, {"B", "C"}, 1, lambda f: True)), 10),  # 9 處公司數＋§9 少列 C
+        (len(index_errors({**site, "index.md": idx.replace("%A7", "%A8")}, {"1大"}, {"B"}, 1, lambda f: True)), 1),
+        (unused('"last_ok": "2025-11-30"\n"last_ok": "2025-12-01"', [], set(), date(2026, 12, 24)),
+         [(1, "超過 12 個月沒有用到或驗證")]),
     ]
     mcp = '{"mcpServers": {"a": {"args": [".claude/x.py"]}}}'
     good = {".mcp.json": mcp, ".claude/mcp_config.json": mcp,

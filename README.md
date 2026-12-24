@@ -85,7 +85,7 @@ FinancialReport/
 │   └── <yyyyMMdd>_<類型>_<來源>_<標題>.md  # 單篇新聞／報告／官方數據（已轉 Markdown）
 ├── Log/                           # 排程執行紀錄與彙總
 ├── Prompt/                        # 維護規則（prompt.md：兩張輪替表必須同步）與參考文件
-├── Analysis/                      # 選股、REIT 殖利率篩選（Reit_Hk.md、Reit_Jp.md）、持股追蹤與新聞掃描的 routine 與結果檔（原 gemini/）
+├── Analysis/                      # 選股、REIT 殖利率篩選（Reit_Hk.md、Reit_Jp.md）、持股追蹤與新聞掃描的 routine 與結果檔
 ├── Invest/                        # 個人持股活頁簿 checkSheet.xlsx（Arr、個股表＝各持股交易紀錄、長／短、…貸）；結構見 InvestFolder Skill，唯讀
 │
 ├── Routines_collectStk.md         # 每日輪替表（唯一真實依據）＋收集排程
