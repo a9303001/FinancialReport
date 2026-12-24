@@ -1,6 +1,6 @@
 # StockAnalysis 參考：FCF 細則（SKILL.md §3.3）
 
-> 只在 Step 4 算 FCF、Step 6 寫第 4 段與第 13 段時讀；金融業只需要 §3.3.2。內文的 § 編號指 `SKILL.md`。
+> 只在 Step 4 算 FCF、Step 6 寫第 4 段與第 13 段時讀；金融業只需要 §3.3.2。沒寫在本檔的 § 編號：§4.1～§6、§8 在 `writing_rules.md`，其餘在 `SKILL.md`。
 
 ---
 
