@@ -220,6 +220,3 @@ Apify token 設法（擇一，由使用者設定）：環境變數 `APIFY_TOKEN`
 
 - 2026-12-17：季報「英文版尚未上傳」提醒改用只算財報的 `en_lag_days_fin`（原混算年報，1521 誤報 0 天，實際晚 65 天）；selftest 補案例。
 - 2026-12-14：`mops.py` 開頭設 `TZ=Asia/Taipei` + `time.tzset()`，修雲端容器 UTC 使報告與 `learned.json` 日期差一天（Windows 無 tzset，沿用本機時區）。
-- 2026-12-11：財報清單網址加 `check2858=Y`，修金控（2881）只回子公司選單、0 個財報列；selftest 補案例。
-- 2026-12-10：§4.2 第 3 步補「curl 下載 Apify `output.dataset` 簽名網址」取回 PDF base64（`get-dataset-items` 單頁上限 262 KB，簽名網址可直接拿完整 JSON）。
-- 2026-11-26 v1.0.0：新建。從 collectStk 搬入 MOPS／TWSE 電子書／法說簡報／台股官網 IR 知識；經驗庫 `learned.json`（路徑成敗自動排序、公司專屬經驗、英文版時差）；新路徑 `pdf.apify_raw_mcp`。

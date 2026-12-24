@@ -179,6 +179,5 @@ API 文件：EDINET API 仕様書 v2 `https://disclosure2dl.edinet-fsa.go.jp/gui
 
 ## 10. 變更紀錄
 
-- 2026-12-01：`Log/edinet_Summary_{yyyyMMdd}.md` 檔名與標題日期改用台北時間（雲端容器為 UTC，原本會比 collectStk 執行日少一天）；selftest --offline 全過。
+- 2026-12-01：`Log/edinet_Summary_{yyyyMMdd}.md` 檔名與標題日期改用台北時間；selftest --offline 全過。
 - 2026-11-26 v2.0.1：修既有檔只看檔名，決算短信（`4979_Quarter_2026Q2.md`）、資産運用報告（`2971_AnnualReport_2026Jul.md`）被當成詳細版而永遠不下載 → 改檢查 `.md` 檔頭文件種類，同名別種文件另存 `_EDINET`。
-- 2026-11-26 v2.0.0：全域節流 + 退避重試（處理 HTTP 200 內含 429）；只掃法定申報窗口；認得日文原檔名與舊命名；輸出改 UTF-8、原子寫入；新增錯誤報告、`selftest`、`verify`、`--full-scan`、`--no-create`、J-REIT 自動 3/0。

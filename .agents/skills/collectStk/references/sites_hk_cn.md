@@ -79,7 +79,7 @@
 
 ## §5.6 雪球
 
-1. **單篇長文** `xueqiu.com/{用戶id}/{貼文id}`：用 Bright Data `web_fetch`（舊名 `scrape_as_markdown`，`text` 格式；可跳過內建工具），第一次常回空白，重試 1 次即可取得全文與「发布于」時間 [2026-12]。個股頁不用 Bright Data，因為只會逾時或回行情框、沒有討論流。
+1. **單篇長文** `xueqiu.com/{用戶id}/{貼文id}`：用 Bright Data `web_fetch`（`text` 格式；可跳過內建工具），第一次常回空白，重試 1 次即可取得全文與「发布于」時間 [2026-12]。個股頁不用 Bright Data，因為只會逾時或回行情框、沒有討論流。
 2. **個股頁討論流** `https://xueqiu.com/S/{代號}`（單篇的 Bright Data 失敗或回 `bad_endpoint`（KYC）時也走這步）[2026-12]：
    - 用 `firecrawl_scrape`，`proxy: stealth`、`formats: ["markdown"]`、`waitFor: 5000`（必須帶：不帶時只回行情頁框、沒有討論流），可取作者、相對時間（「N小时前」或 `MM-DD HH:MM`）、單篇網址與摘要。
    - 不用 `formats: ["query"]`（會回空）；Apify 與 Playwright 略過（見 §4.3 雪球條）。

@@ -41,7 +41,7 @@ git fetch origin master --prune
 git merge origin/master --no-edit
 ```
 
-- `preflight` 印出分支、`git status` 與警告。結束碼 1 代表有 `[WARN]`；在工作分支上出現「目前分支為 …」屬正常，其他警告（受保護檔案、被追蹤的 `.env`）要先處理。
+- `preflight` 印出分支、`git status` 與警告。結束碼 1 代表有 `[WARN]`（受保護檔案有變更、`.env` 被追蹤），要先處理；在工作分支上執行不算警告。
 - 如果目前就在 `master` 且工作區乾淨，也可以用 `git pull --no-rebase origin master`。
 - 如果工作區有未提交修改：先確認是預期的檔案 → `git stash push -m "wip"` → 執行上面的 fetch 與 merge → `git stash pop`；有衝突依 §4 處理。
 - 如果拉到新 commit：跑 `git log -n 5 --stat` 看剛併入哪些檔案，避免重做或蓋掉最新資料。
@@ -158,5 +158,4 @@ gh api "repos/a9303001/FinancialReport/pulls?state=open&per_page=100" --jq '.[] 
 ## 6. 變更紀錄
 
 - 2026-12-24（RewriteDocs 第 2 輪）：補雲端合併 PR 的 REST 寫法；同步指令改用 `docs_check.py sync`；lessons 拆長行、刪一次性證據。
-- 2026-12-24（RewriteDocs）：推送目的地改成與 `README.md` 一致（雲端推工作分支＋PR，本機推 `master`），原本各處只寫直推 `master`；補 Claude Code 雲端 `gh` 只能用 REST、草稿 PR 也會被自動合併；`git add -A` 帶明確路徑可用（與 `hkexnews` §1 一致）。
-- 2026-12-23 v1.0.0：新建 `github` Skill（含經驗庫、`scripts/github_ops.py` 與鏡像），整理 2026-12-22 `fetch first` 併發與 `HTTP 403 curl 22` 的排查實證。
+- 2026-12-24（RewriteDocs）：推送目的地改成與 `README.md` 一致（雲端推工作分支＋PR，本機推 `master`）；補 Claude Code 雲端 `gh` 只能用 REST、草稿 PR 也會被自動合併；`git add -A` 帶明確路徑可用（與 `hkexnews` §1 一致）。

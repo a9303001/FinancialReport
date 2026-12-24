@@ -16,7 +16,7 @@
   - 限制：未登入即封鎖，Playwright 會被導到登入頁。
   - 備援：Firecrawl 沒額度時用 `WebSearch` 搭 `allowed_domains: ["x.com", "twitter.com"]` 取索引。
 - **Seeking Alpha** [2026-10]
-  - 做法：`firecrawl_search` + `site:seekingalpha.com` + `tbs: qdr:m` 找文章，再用 Bright Data `web_fetch`（舊名 `scrape_as_markdown`）取標題/日期/摘要（第一次常空白，重試 1 次）。
+  - 做法：`firecrawl_search` + `site:seekingalpha.com` + `tbs: qdr:m` 找文章，再用 Bright Data `web_fetch`取標題/日期/摘要（第一次常空白，重試 1 次）。
   - 備援：搜尋改用 `WebSearch` 搭 `allowed_domains: ["seekingalpha.com"]`（可排除仿冒 SA 的垃圾頁；不加 domain 限制會混入被入侵的 `.gov.my`、`.ca.gov`、`.edu.tw`，一律排除）。讀文章改用 Apify `apify/rag-web-browser`（`query` 填文章網址），回 200，`markdown` 含發布時間、作者、Summary 與 Quick Insights。
   - 無效路徑：`firecrawl_scrape` 全引擎失敗；`WebFetch` 回 403；Bright Data `search_engine` 選 `bing` 會回原始 HTML、無法解析，所以不選 `bing`。
 

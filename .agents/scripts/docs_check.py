@@ -42,6 +42,7 @@ SELF_CHECKS = [  # (名稱, 指令)
     ("StockAnalysis check_result selftest", [f"{K}/StockAnalysis/scripts/check_result.py", "selftest"]),
     ("collectState selftest", [f"{K}/collectState/scripts/state_tools.py", "selftest"]),
     ("collectStk inventory selftest", [f"{K}/collectStk/scripts/inventory.py", "selftest"]),
+    ("collectStk check_md selftest", [f"{K}/collectStk/scripts/check_md.py", "selftest"]),
     ("Convert2md selftest", [f"{K}/Convert2md/scripts/verify_and_report.py", "selftest"]),
 ]
 

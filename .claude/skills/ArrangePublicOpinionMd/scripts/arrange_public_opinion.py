@@ -36,7 +36,6 @@ SKIP_DIRS = {'.git', '.github', '.claude', '.agents', 'Log', 'Prompt',
              'discard', 'History', 'Analysis', 'Invest'}
 
 MERGED_RE = re.compile(r'^(\d{4})_PublicOpinion(_part\d+)?\.md$')
-LEGACY_RE = re.compile(r'^(\d{4})_輿情彙整(_part\d+)?\.md$')
 
 BODY_MARK = '<!-- body:start -->'
 SOURCE_RE = re.compile(r'<!-- source-file: (.+?) \|')
@@ -495,29 +494,6 @@ def classify(path: Path, company: str, rep: Report) -> bool:
     return False
 
 
-def migrate_legacy(company_dir: Path, ctx: Ctx, rep: Report) -> dict[Path, int]:
-    """§5.1 舊版檔名遷移：{YYYY}_輿情彙整.md → {YYYY}_PublicOpinion.md。
-
-    回傳「新檔已存在、需當成一般來源併入」的舊檔 → 年份。
-    """
-    pending: dict[Path, int] = {}
-    for old in sorted(company_dir.glob('*.md')):
-        m = LEGACY_RE.match(old.name)
-        if not m:
-            continue
-        new = company_dir / f'{m.group(1)}_PublicOpinion{m.group(2) or ""}.md'
-        if new.exists():
-            pending[old] = int(m.group(1))
-            rep.notes.append(f'{company_dir.name}：`{new.name}` 已存在，舊檔 `{old.name}` 改以一般來源併入')
-            continue
-        if not ctx.dry_run and not (ctx.use_git and run_git(ctx.root, [
-                'mv', '--', old.relative_to(ctx.root).as_posix(),
-                new.relative_to(ctx.root).as_posix()])[0]):
-            old.rename(new)
-        rep.notes.append(f'{company_dir.name}：舊檔 `{old.name}` 改名為 `{new.name}`')
-    return pending
-
-
 def remove(path: Path, ctx: Ctx, rep: Report, company: str) -> str:
     """刪單一檔並回傳結果字串（dry-run 只預覽）。"""
     if ctx.dry_run:
@@ -561,13 +537,11 @@ KIND_ZH = {'annual': '年報', 'interim': '季報／半年報', 'opinion': '輿�
 def process_company(company_dir: Path, ctx: Ctx, rep: Report) -> None:
     company = company_dir.name
     rep.companies += 1
-    pending_legacy = migrate_legacy(company_dir, ctx, rep)
 
     by_year: dict[int, list[Path]] = {}
     reports: list[tuple[Path, str]] = []
     for path in sorted(company_dir.glob('*.md')):
-        if not path.is_file() or (ctx.dry_run and LEGACY_RE.match(path.name)
-                                  and path not in pending_legacy):
+        if not path.is_file():
             continue
         rep.scanned += 1
         try:
@@ -579,12 +553,9 @@ def process_company(company_dir: Path, ctx: Ctx, rep: Report) -> None:
                     rep.expired.append((company, path.name, KIND_ZH['opinion'], end.isoformat(),
                                         '檔名年度', remove(path, ctx, rep, company)))
                 continue
-            # (b) 輿情原檔（含需併入的舊版彙整檔）
-            if path in pending_legacy:
-                keep, year, tag = True, pending_legacy[path], 'legacy'
-            else:
-                keep = classify(path, company, rep)
-                year, tag = year_of(path, ctx.today) if keep else (0, '')
+            # (b) 輿情原檔
+            keep = classify(path, company, rep)
+            year, tag = year_of(path, ctx.today) if keep else (0, '')
             if not keep:
                 # (c) 非輿情：年報／季報進保存期限檢查
                 kind = report_kind(path)

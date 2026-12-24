@@ -1,6 +1,6 @@
 ---
 name: collectStk
-description: 收集個股「最新財務報告（2 年報 + 1 季報）」與「近三個月輿情討論/新聞」，存入公司資料夾，轉 Markdown 後產出執行報告並 push。輸入 COMPANY_TICKER 與 COMPANY_NAME。日股年報／季報詳細版（有価証券報告書、半期報告書）一律先用 edinet skill 下載、港股年報／中期報告／最新業績一律先用 hkexnews skill 下載、美股（含 ADR）10-K／10-Q／20-F／6-K 一律先用 edgar skill 下載、台股年報／季報（TWSE 電子書／MOPS）一律先用 mops skill 下載，再用 Convert2md 轉 md。開工先做 MCP 預檢（§3.0）；收工前必跑自我檢查（§10），發現本 Skill、腳本或相依 skill 有錯就直接修正並驗證。（舊名 CollectsentimentAndReports）
+description: 收集個股「最新財務報告（2 年報 + 1 季報）」與「近三個月輿情討論/新聞」，存入公司資料夾，轉 Markdown 後產出執行報告並 push。輸入 COMPANY_TICKER 與 COMPANY_NAME。日股年報／季報詳細版（有価証券報告書、半期報告書）一律先用 edinet skill 下載、港股年報／中期報告／最新業績一律先用 hkexnews skill 下載、美股（含 ADR）10-K／10-Q／20-F／6-K 一律先用 edgar skill 下載、台股年報／季報（TWSE 電子書／MOPS）一律先用 mops skill 下載，再用 Convert2md 轉 md。開工先做 MCP 預檢（§3.0）；收工前必跑自我檢查（§10），發現本 Skill、腳本或相依 skill 有錯就直接修正並驗證。
 ---
 /goal
 # collectStk — 執行指南
@@ -33,7 +33,7 @@ description: 收集個股「最新財務報告（2 年報 + 1 季報）」與「
 | 抓網頁 | `WebFetch` | `read_url`／`read_url_content` |
 | 指令、下載、跑腳本 | `Bash`（`curl`、`python` 等） | `run_shell_command` |
 | 讀寫檔 | `Read`／`Edit`／`Write` | `view_file`／`write_file`／`edit_file` |
-| MCP 爬取 | `firecrawl_*`、Bright Data `web_fetch`（舊名 `scrape_as_markdown`）／`search_engine`、`mcp__Apify__*`、`mcp__playwright__*`、Exa `web_search_exa` | 已連接的同名 MCP 工具 |
+| MCP 爬取 | `firecrawl_*`、Bright Data `web_fetch`／`search_engine`、`mcp__Apify__*`、`mcp__playwright__*`、Exa `web_search_exa` | 已連接的同名 MCP 工具 |
 | 呼叫其他 Skill | `Skill`（`edinet`、`hkexnews`、`edgar`、`mops`、`Convert2md`） | 直接讀該 skill 的 `SKILL.md` 照做 |
 
 - **內建工具** = `WebSearch`、`WebFetch`、`curl` 這類原生工具。`curl` 一律帶瀏覽器 User-Agent（下文寫 `<UA>`）：`-A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36"`。
@@ -89,7 +89,7 @@ MCP 分兩類，故障原因與修法不同：
 | MCP | 探測呼叫 | 成功判準 |
 | :--- | :--- | :--- |
 | Firecrawl | `firecrawl_scrape`（url `https://example.com`、`formats: ["markdown"]`） | 回傳含 `documentation examples`，或 `metadata.title` 為 `Example Domain` |
-| Bright Data | `web_fetch`（舊名 `scrape_as_markdown`；同上） | 回傳 `title` 為 `Example Domain` |
+| Bright Data | `web_fetch`（同上） | 回傳 `title` 為 `Example Domain` |
 | Apify | `apify--web-fetch`（`GET /`，query `url=https://example.com`）；沒有此工具就用 `call-actor` 跑 `apify/rag-web-browser` | 同上 |
 | Exa | `web_search_exa`（`numResults: 1`，查該公司名） | 有結果 |
 | Playwright | `browser_navigate` 到 `https://example.com` | 頁面標題 `Example Domain` |
@@ -120,7 +120,7 @@ MCP 分兩類，故障原因與修法不同：
   - 所以 repo 設定維持現狀，修法只在使用者帳號端。
 - **修法（使用者做一次，之後所有雲端與排程執行都生效）**：
   1. 開 `https://claude.ai/customize/connectors` → 點 **Firecrawl** → 工具權限（Tool permissions）設為「一律允許（Always allow）」；**Bright Data**、**Apify**、**Exa** 同樣處理。
-  2. 可整個連接器設一律允許；最少要開：Firecrawl `firecrawl_scrape`、`firecrawl_search`；Bright Data `web_fetch`（舊名 `scrape_as_markdown`）、`search_engine`；Apify `apify--web-fetch`、`call-actor`、`get-dataset-items`；Exa `web_search_exa`。
+  2. 可整個連接器設一律允許；最少要開：Firecrawl `firecrawl_scrape`、`firecrawl_search`；Bright Data `web_fetch`、`search_engine`；Apify `apify--web-fetch`、`call-actor`、`get-dataset-items`；Exa `web_search_exa`。
   3. 選項是灰色 = 組織管理員鎖住，要請管理員開。
 - **需重新登入**：同一頁面點該連接器重新連線。**額度**：到該服務後台加值或等下個計費週期。
 

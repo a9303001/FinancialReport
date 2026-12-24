@@ -91,8 +91,10 @@ def parse(text: str) -> tuple[dict, list[dict], str]:
 
 def check_one(folder: Path, skills: set[str]) -> list[str]:
     f = folder / FILENAME
+    if not folder.is_dir():
+        return [f"資料夾不存在：{folder}（名稱照 index.md §4.1；封存公司寫 History/<資料夾>）"]
     if not f.is_file():
-        return [f"找不到 {FILENAME}"]
+        return [f"找不到 {FILENAME}（依 sector-router §3.2 建立）"]
     errs: list[str] = []
     try:
         meta, sectors, body = parse(f.read_text(encoding="utf-8"))
