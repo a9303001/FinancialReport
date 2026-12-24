@@ -13,7 +13,7 @@ Phase 0 開 `<SCRATCH>/collectStk_issues.md`，每遇到下列狀況就立刻記
 
 ## §10.2 收工前：修正流程
 
-1. 跑 `python <SK>/scripts/selfcheck.py --fix`：自動同步 `.claude/skills` → `.agents/skills`、刪 `.playwright-mcp/`，並列出：
+1. 跑 `python3 <SK>/scripts/selfcheck.py --fix`：自動同步 `.claude/skills` → `.agents/skills`、刪 `.playwright-mcp/`，並列出：
    - **ERROR**：E1 缺檔、E2 § 引用斷掉、E3 腳本語法錯、E4 鏡像不同或多出 `.claude/skills` 已刪除的 skill、E5 `.env` 被追蹤、E6～E9 `edinet.py`、`hkexnews.py`、`edgar.py`、`mops.py` 的 `selftest --offline` 失敗。
    - **WARN**：W1 超過 6 個月的 `[yyyy-mm]`、W2 SKILL.md > 450 行或 references 單檔 > 150 行、W3 留有 `.playwright-mcp/`。
    - 改到 edinet／hkexnews／edgar／mops 時，另照各自的 §9 做（補 selftest 案例、更新其 §10 變更紀錄）。

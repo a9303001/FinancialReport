@@ -40,6 +40,7 @@ description: 收集個股「最新財務報告（2 年報 + 1 季報）」與「
 - `<UA>`＝`Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36`；`curl` 一律帶 `-A "<UA>"`。
 - Claude 的 MCP 工具如果是延遲載入（deferred），先用 `ToolSearch`（例：`select:mcp__brightdata__web_fetch`）載入再呼叫；搜不到才算「環境沒連上」。
 - 路徑代號：`<REPO>` = repo 根目錄；`<SK>` = `<REPO>/.claude/skills/collectStk`（Gemini 用 `.agents/skills/collectStk`，內容相同）；`<SCRATCH>` = 暫存目錄；`<資料夾>` = 公司資料夾的絕對路徑。
+- 指令寫 `python3`；Windows 改用 `python`。
 
 本 Skill 的檔案（`.claude/skills/collectStk/` 是唯一編輯來源，`.agents/` 是鏡像）：
 
@@ -164,7 +165,7 @@ Playwright 的 snapshot、console log 會寫進 repo 根目錄 `.playwright-mcp/
 ### 7.1 先盤點，再下載
 
 ```bash
-python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
+python3 <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 ```
 
 輸出依「年報／季報／決算短信／輿情」分組，列出期別、大小、檔頭內容實際是哪種文件（日股舊檔常把決算短信存成 `_Quarter_`）、輿情檔最新日期、未轉檔 PDF、可疑小檔。
@@ -247,7 +248,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
    - `save_path` 填完整 `.md` 檔案路徑（如 `<資料夾>/{TICKER}_Quarter_2026Q3.md`）；150 頁以上逾時不重送，細節見 `.claude/skills/Convert2md/SKILL.md` 步驟 3b 與錯誤處理表 [2026-11]。
 3. 株探決算短信、官網 IR、富途等**不是下載 skill 抓的**新 `.md`，跑 `check_md.py`（同時清掉指向暫存 `pdf_images/` 的圖片連結、補來源標頭）：
    ```bash
-   python <SK>/scripts/check_md.py --names "{公司名},{英文名},{TICKER}" --source "{原始網址}" "<資料夾>/{檔名}.md"
+   python3 <SK>/scripts/check_md.py --names "{公司名},{英文名},{TICKER}" --source "{原始網址}" "<資料夾>/{檔名}.md"
    ```
    `FAIL` → 依 §7.2 處置（刪 md 與 PDF、換英文版或換來源），寫進報告 §4。CID 亂碼的 md 已被 `Convert2md` 刪掉、PDF 保留 → 換來源後刪該 PDF。
 4. 其他檔：
@@ -266,7 +267,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 ### 10.2 收工前：修正流程
 
 1. 讀 `references/self_check.md` §10.2（ERROR／WARN 代號意義、找根因、驗證方法）。
-2. 跑 `python <SK>/scripts/selfcheck.py --fix`，逐條修 issues 清單與 ERROR，重跑到 `0 error`；WARN 列進報告。
+2. 跑 `python3 <SK>/scripts/selfcheck.py --fix`，逐條修 issues 清單與 ERROR，重跑到 `0 error`；WARN 列進報告。
 
 ### 10.3 可以改／不可以改
 

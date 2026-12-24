@@ -36,6 +36,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - `cc`：2～3 個小寫字母（別名 japan→jp、hong kong→hk、taiwan→tw）。如果 `references/{cc}.md` 不存在，就先走 §6 新國家流程。
 - `<REPO>` repo 根目錄｜`<SKILL>`＝`<REPO>/.claude/skills/stateAnalysis`（Gemini 用 `.agents/`）
 - `<REF>`＝`<SKILL>/references/{cc}.md`｜`<TPL>`＝`<SKILL>/references/output_template.md`｜`<TOOLS>`＝`<SKILL>/scripts/state_analysis_tools.py`
+- 指令寫 `python3`；Windows 改用 `python`。
 - `<FOLDER>`＝`<REPO>/{cc}_state`｜`<OUT>`＝`<FOLDER>/AnalysisResult.md`｜`<SCRATCH>` 暫存目錄（不在 repo 內）｜`TODAY`（UTC+8）
 
 ## 2. 流程（某一項失敗時，記錄後繼續下一項）
@@ -43,13 +44,13 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 1. **準備**：讀 `<REF>`、`<TPL>`、`references/chapter_guide.md`；`git fetch origin master && git merge --no-edit FETCH_HEAD`。
    - 如果 `<FOLDER>` 沒資料或最新月檔早於 1 個月前，就照樣做、靠 deep research 補，並在第十四章寫「建議先跑 `{cc} /collectState`」。
 2. **讀回**（§3.1）：決定輪次 N 與深挖焦點（§3.3）。
-   - 如果上一版存在，就跑 `python <TOOLS> budget --file <OUT>`。
-   - 如果沒有上一版，或上一版章名對不上現行樣板，就跑 `python <TOOLS> skeleton --cc {cc} > <SCRATCH>/draft.md`，把景氣、序列、政策、市場數據等長期記憶搬進新骨架；個股逐檔內容整段刪除（市場平均值可保留）。
+   - 如果上一版存在，就跑 `python3 <TOOLS> budget --file <OUT>`。
+   - 如果沒有上一版，或上一版章名對不上現行樣板，就跑 `python3 <TOOLS> skeleton --cc {cc} > <SCRATCH>/draft.md`，把景氣、序列、政策、市場數據等長期記憶搬進新骨架；個股逐檔內容整段刪除（市場平均值可保留）。
 3. **Delta Scan**：依 `<REF>` 發布行事曆確認上一版之後哪些數據有新一期；沒有新一期的標 `＝（自 yyyy-mm-dd 起未更新）`。
 4. **Deep research**：先清上一版第十四章 P0，再做本輪焦點與每輪必抓（§3.1）。
-5. **判定**（依序，因為後一步要用前一步的結果）：新月份寫進序列 → `python <TOOLS> series --file <草稿>` → 溫度計（各板塊 → 整體）→ 四階段 → 五盞燈 → 借錢成本與便宜度 → REIT 市場體檢 → 市場燈號（§5.5）→ 政策劇本 → 最快進場時點。
-6. **Final Rewrite**（§7）：先砍 → 寫佐證區（五～十四章）→ 名詞小辭典 → 一般人區（四 → 三 → 二 → 一 → 〇；最後寫最重要的〇章，因為它必須是全文的濃縮）→ 前置資訊條；寫作中可跑 `python <TOOLS> check --cc {cc} --file <草稿> --draft`。
-7. **蓋時間戳** → `python <TOOLS> check --cc {cc} --file <OUT>`，必須印出 `0 個 FAIL`（結束碼 0）；WARN 不影響結束碼，但要逐項處理或在日誌說明。
+5. **判定**（依序，因為後一步要用前一步的結果）：新月份寫進序列 → `python3 <TOOLS> series --file <草稿>` → 溫度計（各板塊 → 整體）→ 四階段 → 五盞燈 → 借錢成本與便宜度 → REIT 市場體檢 → 市場燈號（§5.5）→ 政策劇本 → 最快進場時點。
+6. **Final Rewrite**（§7）：先砍 → 寫佐證區（五～十四章）→ 名詞小辭典 → 一般人區（四 → 三 → 二 → 一 → 〇；最後寫最重要的〇章，因為它必須是全文的濃縮）→ 前置資訊條；寫作中可跑 `python3 <TOOLS> check --cc {cc} --file <草稿> --draft`。
+7. **蓋時間戳** → `python3 <TOOLS> check --cc {cc} --file <OUT>`，必須印出 `0 個 FAIL`（結束碼 0）；WARN 不影響結束碼，但要逐項處理或在日誌說明。
 8. **交付**（§8）。
 
 ## 3. 資料、記憶與研究
