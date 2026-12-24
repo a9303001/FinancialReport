@@ -6,7 +6,10 @@ description: REIT 產業分析 Skill。涵蓋 J-REIT 投資法人、港股 REIT�
 # sector-reits — 不動產投資信託（REIT）
 
 > **目的與用法**：分析個別不動產投資信託（REIT，含 J-REIT 投資法人、港股產業信託）時，由 `sector-router` 判定後載入；先過 `sector-router` §5 共通框架，再用本檔檢查物業與資本結構，輸出依 `sector-router` §6。
-> **相關**：配息來源拆解與 `每單位配息（DPU）÷ 調整後營運現金流（AFFO）` 等配息品質算法見 `StockAnalysis` §3.4；REIT 5 項必備數據見 `AGENTS.md` 三、§2（並依三、§1 同時執行「二、個股分析規則」）；國家層級房市景氣與進場時點見 `stateAnalysis`（有對應 `jp_state/AnalysisResult.md` 或 `hk_state/AnalysisResult.md` 時一併讀取）。
+> **相關文件**：
+> - 配息品質算法（配息來源拆解、`每單位配息（DPU）÷ 調整後營運現金流（AFFO）`）：`StockAnalysis` §3.4。
+> - REIT 5 項必備數據：`AGENTS.md` 三、§2；並依三、§1 同時執行「二、個股分析規則」。
+> - 國家層級房市景氣與進場時點：日股先讀 `jp_state/AnalysisResult.md`、港股先讀 `hk_state/AnalysisResult.md`（由 `stateAnalysis` 產生；沒有就略過）。
 
 ---
 
@@ -27,6 +30,7 @@ description: REIT 產業分析 Skill。涵蓋 J-REIT 投資法人、港股 REIT�
 
 ## 3. 必看 KPI
 
+- **優先 KPI**（報告挑 2–4 個時從這裡選）：出租率與 WALE、續約租金調幅、LTV 與平均借款利率（含到期年限）、P/NAV 與殖利率利差。
 - 本節為全物業共通 KPI；個別物業板塊加查項目見 §4。
 - **出租率／空租率**（期末與期中平均）、**加權平均剩餘租期（WALE）**、未來 12–24 個月到期租約佔總租金比例。
 - **續約與新租租金調幅（rent reversion）**、**既有同物業 NOI 年增率（same-store NOI growth）**。

@@ -39,6 +39,10 @@ SELF_CHECKS = [  # (名稱, 指令)
     ("InvestFolder selftest", [f"{K}/InvestFolder/scripts/invest_folder.py", "selftest"]),
     ("InvestFolder check", [f"{K}/InvestFolder/scripts/invest_folder.py", "check"]),
     ("github selftest", [f"{K}/github/scripts/github_ops.py", "selftest"]),
+    ("StockAnalysis check_result selftest", [f"{K}/StockAnalysis/scripts/check_result.py", "selftest"]),
+    ("collectState selftest", [f"{K}/collectState/scripts/state_tools.py", "selftest"]),
+    ("collectStk inventory selftest", [f"{K}/collectStk/scripts/inventory.py", "selftest"]),
+    ("Convert2md selftest", [f"{K}/Convert2md/scripts/verify_and_report.py", "selftest"]),
 ]
 
 
@@ -284,7 +288,11 @@ def main() -> int:
     if not (REPO / "AGENTS.md").is_file():
         print(f"[中止] 找不到 {REPO}/AGENTS.md", file=sys.stderr)
         return 2
-    return a.fn(a)
+    try:
+        return a.fn(a)
+    except BrokenPipeError:  # 輸出接 | head 時提早結束
+        sys.stdout = open(os.devnull, "w")
+        return 0
 
 
 if __name__ == "__main__":

@@ -85,6 +85,7 @@ python <SKILL>/scripts/verify_and_report.py <SCRATCH>/convert_tasks.json
 
 - 報告寫到 `<REPO>/Log/conversion_summary.md`（加不加 `<SCOPE>` 都寫這裡），同時印到畫面。
 - 成功的 `.md` 會自動移除指向暫存 `pdf_images/` 的死圖連結；最後刪除 `<SCRATCH>/pdf_images/`。
+- 文字過少：去掉空白與圖片連結後不到 200 字就判失敗，因為純掃描檔沒有文字層，刪了來源就沒有內容；要換文字版來源或另做 OCR。
 - CID 亂碼：PDF 嵌入式字型（CIDFont）解不開時會產出 `(cid:123)` 這類字串。佔比 ≥ 5% 或出現 ≥ 50 次就判定失敗，不嘗試修補。
 
 刪檔規則：
@@ -93,7 +94,7 @@ python <SKILL>/scripts/verify_and_report.py <SCRATCH>/convert_tasks.json
 | :--- | :--- | :--- |
 | ✅ 成功 | 保留 | 刪除 |
 | ❌ CID 亂碼 | 刪除 | 保留 |
-| ❌ 未產生／0 KB | 刪除 | 保留 |
+| ❌ 未產生／0 KB／文字不到 200 字 | 刪除 | 保留 |
 
 ## 步驟 5 — 回報
 
@@ -111,6 +112,6 @@ python <SKILL>/scripts/verify_and_report.py <SCRATCH>/convert_tasks.json
 | 150 頁以上回「timed out after 60s」 | 伺服器仍在背景寫檔：不重送，等 `.md` 出現且大小連續 30 秒不變，再直接做步驟 4（不重跑步驟 1，原因見下）[2026-12] |
 | `html2md.py` 印 `FAIL` | 記錄錯誤訊息 → 繼續；如果是腳本 bug，修 `scripts/html2md.py`，再跑 `edgar.py selftest --offline`（內含 html2md 測試案例） |
 | HTML 轉出的 `.md` 還有大量 `<div`／`ix:` 標籤 | `html2md.py` 沒處理到新的 HTML 寫法 → 修 `scripts/html2md.py`，並在 `edgar.py selftest` 補案例 |
-| 任一腳本有 bug | 修 `scripts/` 下對應的檔，再跑 `python .claude/skills/collectStk/scripts/selfcheck.py --fix` 同步到 `.agents/` 並做編譯檢查（`.claude/skills/Convert2md/` 是唯一編輯來源） |
+| 任一腳本有 bug | 修 `scripts/` 下對應的檔，先跑 `python <SKILL>/scripts/verify_and_report.py selftest`（預期 `selftest：OK`），再跑 `python .claude/skills/collectStk/scripts/selfcheck.py --fix` 同步到 `.agents/` 並做編譯檢查（`.claude/skills/Convert2md/` 是唯一編輯來源） |
 
 - 逾時後不重跑 `scan_pending.py`、沿用原本的 `convert_tasks.json`，因為背景寫完的 `.md` 會讓 PDF 被判為已轉換、清單變空，步驟 4 就不會刪 PDF。

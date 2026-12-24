@@ -302,7 +302,7 @@ def main(argv: list[str]) -> int:
             try:
                 a, b = convert(Path(t["src"]), Path(t["md"]))
                 print(f"OK   {Path(t['md']).name}  {a / 1024:.0f} KB → {b / 1024:.0f} KB")
-            except Exception as e:  # noqa: BLE001 — 單檔失敗記錄後繼續（Convert2md 規則 5）
+            except Exception as e:  # noqa: BLE001 — 單檔失敗記錄後繼續（Convert2md 不可違反規則 6）
                 bad += 1
                 print(f"FAIL {Path(t['src']).name}：{type(e).__name__}: {e}")
         print(f"[html2md] {len(tasks) - bad}/{len(tasks)} 成功")

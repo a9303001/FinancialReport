@@ -28,6 +28,7 @@ import re
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 
@@ -167,27 +168,28 @@ def check_secrets() -> None:
 
 
 # ---------------------------------------------------------------- E6~E9 edinet、hkexnews、edgar、mops selftest
-def check_edinet() -> None:
-    _run_selftest("edinet", "E6")
-    _run_selftest("hkexnews", "E7")
-    _run_selftest("edgar", "E8")
-    _run_selftest("mops", "E9")
+def check_downloaders() -> None:
+    """四個下載 skill 的離線 selftest 平行跑；錯誤仍依 E6→E9 順序列出。"""
+    with ThreadPoolExecutor(4) as ex:
+        for err in ex.map(_run_selftest, ("edinet", "hkexnews", "edgar", "mops"), ("E6", "E7", "E8", "E9")):
+            if err:
+                errors.append(err)
 
 
-def _run_selftest(name: str, code: str) -> None:
+def _run_selftest(name: str, code: str) -> str | None:
     py = SKILLS / name / "scripts" / f"{name}.py"
     if not py.is_file():
-        return
+        return None
     try:
         r = subprocess.run([sys.executable, str(py), "selftest", "--offline"], capture_output=True,
                            text=True, encoding="utf-8", errors="replace", timeout=120)
     except (OSError, subprocess.TimeoutExpired) as e:
-        errors.append(f"{code} {name} selftest 無法執行：{e}")
-        return
+        return f"{code} {name} selftest 無法執行：{e}"
     if r.returncode != 0:
         fails = [l.strip() for l in r.stdout.splitlines() if l.strip().startswith("FAIL")]
-        errors.append(f"{code} {name} selftest 失敗：" + ("；".join(fails[:5]) or r.stderr.strip()[-300:])
-                      + f"（照 {name} SKILL.md §9 修；鏡像不一致可先 --fix）")
+        return (f"{code} {name} selftest 失敗：" + ("；".join(fails[:5]) or r.stderr.strip()[-300:])
+                + f"（照 {name} SKILL.md §9 修；鏡像不一致可先 --fix）")
+    return None
 
 
 # ---------------------------------------------------------------- W1-W3
@@ -227,7 +229,7 @@ def main() -> None:
     check_compile()
     check_mirror(a.fix)
     check_secrets()
-    check_edinet()  # 放在鏡像同步之後：selftest 也會檢查 .agents 鏡像
+    check_downloaders()  # 放在鏡像同步之後：selftest 也會檢查 .agents 鏡像
     check_warnings(a.fix)
     for x in fixed:
         print("FIXED ", x)
