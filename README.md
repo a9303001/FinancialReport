@@ -175,7 +175,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `collectState` | `jp /collectState`、`hk /collectState`：收集該國最近 1 個月的總經／房地產／REIT 數據、報告、新聞與輿情（hk 加中國房地產）到 `<cc>_state/`，並刪掉更舊的；只收集不分析 |
 | `stateAnalysis` | `jp /stateAnalysis`、`hk /stateAnalysis`：判斷該國房地產景氣，只對 REIT 整體市場給燈號與進場時點（個別 REIT 用 `StockAnalysis`），整份重寫 `<cc>_state/AnalysisResult.md` |
 | `sector-router` | 產業分流：分析任何個股時先載入；依最新財報重新判定產業（可多個），載入對應 `sector-*` 並套用共通框架，再寫回 `sector.md` |
-| `sector-*`（18 個） | `healthcare`、`consumer-services`、`business-services`、`banks`、`insurance`、`software`、`hardware`、`semiconductors`、`media`、`telecom`、`consumer-goods`、`materials`、`industrials`、`autos`、`energy`、`utilities`、`reits`、`real-estate`；內容是必看 KPI、附註、紅旗與評價方法 |
+| `sector-*`（18 個） | 各產業的必看 KPI、附註、紅旗與評價方法；完整清單與涵蓋範圍見 `sector-router` §4 |
 | `InvestFolder` | 說明 `Invest/checkSheet.xlsx` 的結構，並用 `scripts/invest_folder.py summary` 輸出持股、交易摘要、實收股利與成本殖利率；只讀，不改活頁簿 |
 | `github` | Git／GitHub 標準流程與除錯：開工前與每次 push 前先 merge 最新 `master`、精準暫存、`rejected` 與 `HTTP 403` 排查、分支合併 |
 
@@ -189,7 +189,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `Routines_StockAnalysis.md` | 每日 | 依同一組執行日期 × 公司資料夾（另列 `MARKET`／`EXTRA_ANALYSIS`）執行深度分析，輸出 `AnalysisResult.md` |
 | `Routines_Move2History.md` | 不定期 | 讓根目錄公司資料夾集合等於輪替表；不在表上的移入 `History/`（雙向搬移、不刪資料） |
 | `Routines_jp_state.md`／`Routines_hk_state.md` | 排程 | 依序跑 `collectState` → `stateAnalysis`（hk 含中國房地產），更新 `<cc>_state/AnalysisResult.md` |
-| `Routines_RewriteDocs.md` | 不定期 | 每次都最佳化 `.claude/` 所有檔案（Skill 文件與腳本）與根目錄所有檔案，直接刪掉過時內容，再同步到 `.agents/`；仍有效的規則不變；用 `.claude/scripts/docs_check.py` 驗證 |
+| `Routines_RewriteDocs.md` | 不定期 | 每次都最佳化 `.claude/` 所有檔案（Skill 文件與腳本）與根目錄所有檔案，直接刪掉過時與沒在用的內容，再同步到 `.agents/`；仍有效的規則不變；用 `.claude/scripts/docs_check.py` 驗證 |
 | `hourAnalysis.md` | 臨時 | 使用者臨時指定的個股分析清單，逐一執行 `StockAnalysis` |
 | `Analysis/Reit_Hk.md`／`Analysis/Reit_Jp.md` | 不定期 | 港股 REIT 殖利率 Top10／日股 REIT 殖利率 Top20（每檔一個詳細檔）篩選與分析 |
 
@@ -205,7 +205,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 3. 放入年報／季報：執行 `collectStk`，或手動放 PDF 後用 `Convert2md` 轉 `.md`；檔名依 [`index.md` §3](index.md#s3)。
 4. 執行 `StockAnalysis` Skill 產生 `AnalysisResult.md`（同時建立 `sector.md`）。
 5. 如果公司原本在 `History/`，跑 `Routines_Move2History.md` 把它搬回根目錄。
-6. 同步索引：更新 [`index.md`](index.md) §4 公司清單與 §9 直通網址（中文資料夾補 percent-encoded 網址，可用 `python3 -c "import urllib.parse;print(urllib.parse.quote('資料夾名'))"` 產生），必要時更新 [`llms.txt`](llms.txt) 與本檔的公司數。
+6. 同步索引：更新 [`index.md`](index.md) §4 公司清單與 §9 直通網址（中文資料夾補 percent-encoded 網址，可用 `python3 -c "import urllib.parse;print(urllib.parse.quote('資料夾名'))"` 產生），公司數有變時同步 [`llms.txt`](llms.txt) 與本檔。
 
 ---
 

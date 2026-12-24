@@ -82,7 +82,7 @@ Step 5  逐間 commit & push → 全部做完後回覆摘要（§6）
    ```
 2. 同步最新資料：`git fetch origin master && git merge --no-edit FETCH_HEAD`（雲端 feature 分支也能拿到 `master` 最新內容；本機在 `master` 上用 `git pull` 也可以）。
    - 如果有未提交變更，就先 `git stash`，同步後 `git stash pop`。
-   - 如果網路失敗，就重試最多 3 次（間隔 2／4／8 秒）；仍失敗就記錄後用本機資料繼續。
+   - 如果網路失敗，就重試最多 4 次（間隔 2／4／8／16 秒）；仍失敗就記錄後用本機資料繼續。
 
 ### Step 1 — 鎖定今日公司
 
