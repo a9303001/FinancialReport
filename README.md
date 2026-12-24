@@ -164,7 +164,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 
 | Skill | 功能 |
 | :--- | :--- |
-| `StockAnalysis` | 個股深度分析：判定產業 → deep research → 七大支柱 → 近 5 年 FCF → 每股化 → REIT 配息品質 → 整份重寫 `AnalysisResult.md`（零表格、≤ 1000 行）並更新 `sector.md` |
+| `StockAnalysis` | 個股深度分析：判定產業 → deep research → 七大支柱 → 近 5 年 FCF → 每股化 → REIT 配息品質 → 整份重寫 `AnalysisResult.md`（零表格、≤ 800 行）並更新 `sector.md` |
 | `collectStk` | 收集個股最新財報（2 年報＋1 季報；依市場呼叫下列四個下載 Skill）與近三個月輿情／新聞，轉 Markdown、寫執行報告並 push |
 | `mops` | 下載台股（上市／上櫃／興櫃，含 KY）年報與季報（TWSE 電子書／MOPS）；雲端 IP 被封鎖時依腳本指示走 MCP |
 | `edinet` | 用金融廳 EDINET API v2 下載日股（含 J-REIT）有価証券報告書與半期／四半期報告書完整版 PDF |

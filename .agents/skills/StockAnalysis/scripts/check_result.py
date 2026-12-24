@@ -2,7 +2,7 @@
 """check_result.py — 驗收 StockAnalysis 產出的 AnalysisResult.md 版面。
 
 對應 SKILL.md：§4（段落標題與順序、第 1 段十欄）、§5.3（零表格）、§6.5（決策區每行 ≤ 120 字元、不寫空話）、
-§8.3（全檔 ≤ 1000 行、各段行數預算）、§3.3.3／§3.3.4（F10：第 4 段有「FCF 判讀」一行，金融業可寫 FCF 不適用；全檔不寫每股 FCF 中位數與常態 FCF Yield）、
+§8.3（全檔 ≤ 800 行、各段行數預算）、§3.3.3／§3.3.4（F10：第 4 段有「FCF 判讀」一行，金融業可寫 FCF 不適用；全檔不寫每股 FCF 中位數與常態 FCF Yield）、
 §3.2（F11：不做技術分析，擋線型、指標、量價、52 週高低、短線籌碼用語）、
 §4.4／§5.1.1（F12：口徑聲明給 AI 看，只能放第 12 段）、
 §3.3.4／§4.4（F13：計算過程給 AI 看，FCF 算式只能放全檔最後的第 13 段）、
@@ -86,8 +86,8 @@ VAGUE = ("持續觀察", "審慎樂觀", "有待觀察", "值得關注")
 NEWS_H3 = "### 本輪最重要的 3 件新事"
 ASK_H3 = "### 你問的問題"
 # SKILL.md §8.3.1 行數預算（建議值，超過只 WARN）；0 代表「第 0–1 段合計」
-BUDGET = {1: 20, 2: 30, 3: 30, 4: 165, 5: 150, 6: 320, 8: 25, 9: 20, 10: 70, 11: 35, 12: 15, 13: 90}
-MAX_LINES = 1000
+BUDGET = {1: 20, 2: 30, 3: 30, 4: 90, 5: 125, 6: 220, 8: 25, 9: 20, 10: 70, 11: 35, 12: 15, 13: 90}
+MAX_LINES = 800
 DECISION_MAX = 120
 OTHER_MAX = 200
 
@@ -435,7 +435,9 @@ def selftest() -> int:
     expect("決策區長行", GOOD.replace("做汽車零件，賣給日本車廠", "零件" * 70), "F06")
     expect("決策區空話", GOOD.replace("可續抱", "持續觀察"), "F07")
     expect("表格", GOOD.replace("內容\n\n## 6.", "| a | b |\n|---|---|\n| 1 | 2 |\n\n## 6.", 1), "F08")
-    expect("超過 1000 行", GOOD + "\n" * 1000, "F09")
+    expect("超過 800 行", GOOD + "\n" * (MAX_LINES - count_lines(GOOD) + 1), "F09")
+    fs, _, _ = check_text(GOOD + "\n" * (MAX_LINES - count_lines(GOOD)), 0)
+    cases.append(("剛好 800 行可過", not any(f.startswith("F09") for f in fs), fs))
     read_line = "- **FCF 判讀**：⚪ 合格，配息有現金撐\n"
     expect("缺 FCF 判讀", GOOD.replace(read_line, ""), "F10")
     expect("判讀只寫在第 6 段不算", GOOD.replace(read_line, "").replace("## 6. 深入分析\n\n內容", "## 6. 深入分析\n\n" + read_line), "F10")
