@@ -19,7 +19,7 @@ SKILL_DIR = HERE.parent.parent                 # .../.claude/skills/github
 REPO_ROOT = SKILL_DIR.parent.parent.parent     # repo root
 MASTER_DIR = REPO_ROOT / ".claude" / "skills" / "github"
 MIRROR_DIR = REPO_ROOT / ".agents" / "skills" / "github"
-IGNORE_NAMES = {".env", "__pycache__"}
+IGNORE_NAMES = {".env", "__pycache__", ".DS_Store"}  # 與 docs_check.py 的 SKIP 一致
 
 MAX_TOTAL_LINES = 1000
 SECTIONS = {
