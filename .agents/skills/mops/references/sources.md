@@ -23,11 +23,11 @@
   - 做法（雲端直連被擋時）：Apify `call-actor`（`apify/web-fetch`、`formats: ["raw"]`）→ `get-dataset-items`（`fields: "raw,fetch.contentLengthBytes"`）→ 結果過大會自動存檔 → `mops.py ingest`。
   - 限制：actor 抓檔上限 120 秒、無逾時參數，成敗看 TWSE 當下回應速度（約 1.6 MB 需 6～95 秒）→ 逾時就重跑一次；step=9 連結數分鐘內可重用。
   - 無效路徑：`firecrawl_scrape`（`parsers: ["pdf"]`）與 Bright Data 直接解析 PDF（逾時）。
-- **MOPS 新版** `mops.twse.com.tw/mops/#/web/t57sb01_q1`、**舊版** `mopsov.twse.com.tw` [2026-11]
-  - 不使用：雲端同樣封鎖，查詢頁需 JS 表單，Firecrawl 只拿到空表單 → 財報檔一律走 TWSE 電子書；重訊走鉅亨（collectStk §5.1）。
-- **MOPS 法說會簡報** `mopsov.twse.com.tw/nas/STR/{代號}{yyyyMMdd}M001.pdf` [2026-11]
-  - 做法（雲端，直連回 307 + 947 bytes）：Apify `call-actor`（`apify/web-fetch`、`formats: ["markdown"]`）→ `get-dataset-items`（`fields: markdown`）取全文。
-  - 做法（台灣 IP）：`curl -sL -c cj -b cj`。
+- **MOPS 新版** `mops.twse.com.tw/mops/#/web/t57sb01_q1`、**舊版** `mopsov.twse.com.tw` [2026-12]
+  - 不使用：首頁連得上也只有 JS 外殼，查詢頁需 JS 表單，Firecrawl 只拿到空表單 → 財報檔一律走 TWSE 電子書；重訊走鉅亨（collectStk §5.1）。
+- **MOPS 法說會簡報** `mopsov.twse.com.tw/nas/STR/{代號}{yyyyMMdd}M001.pdf` [2026-12]
+  - 做法（先試）：`curl -sL -c cj -b cj -o <檔>.pdf`；台灣 IP 可直連，雲端時擋時放（同「共通」），所以檔頭不是 `%PDF`（307 + 947 bytes 封鎖頁）時重試一次。
+  - 做法（重試仍被擋）：Apify `call-actor`（`apify/web-fetch`、`formats: ["markdown"]`）→ `get-dataset-items`（`fields: markdown`）取全文。
   - 連結可從 `poorstock.com/earningcall/{代號}` 取得；存成 `{代號}_Presentation_{yyyyMMdd}.md`。
 - **TWSE OpenAPI** `openapi.twse.com.tw/v1/opendata/t187ap03_L`（上市公司基本資料）[2026-12]：雲端可直連 JSON，是 `mops.py lookup` 的資料來源，查代號也用它（代號、簡稱、英文簡稱、已發行普通股數（每股化用）、官網）。
 - **TPEx OpenAPI** `tpex.org.tw/openapi/v1/mopsfin_t187ap03_O`（上櫃）、`mopsfin_t187ap03_R`（興櫃）[2026-12]：雲端可直連 JSON，用途同上；`DateOfListing` 可看出興櫃轉上櫃（2249：2026-10-22）。

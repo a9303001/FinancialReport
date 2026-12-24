@@ -23,10 +23,13 @@ description: 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人�
 5. **下載**：`G download --code {TICKER}`。
    - 已有的期別自動略過（§5.3）；找不到公司資料夾會自動建 `{TICKER}/`。
    - 公司資料夾不叫 `{TICKER}` 時，加 `--out "<資料夾>"` 指定，或用 `G hint --code {TICKER} --set folder=<資料夾>` 記下來，之後自動套用。
-6. **轉檔**：如果步驟 5 印出 `CONVERT2MD_SCOPE=...`，就執行 `Convert2md` skill；否則（沒有新檔）跳過步驟 6、7。
+6. **轉檔**：如果步驟 5 印出 `CONVERT2MD_SCOPE=...`，就執行 `Convert2md` skill；否則（沒有新檔，也沒有上次留下、還沒轉檔的檔）跳過步驟 6、7。
    - `<SCOPE>` 填該公司資料夾的絕對路徑；有印 `CONVERT2MD_HTML=1` 時，`scan_pending.py` 必加 `--html`。
    - Convert2md 成功後會刪掉來源 `.htm`、只留 `.md`，所以下次 `download` 看到 `.md` 就略過該期別。
-7. **驗證**：`G verify --code {TICKER}`。如果有 ❌：殘留標籤 → 修 html2md（§9）；表單／期末日不符 → 刪掉後加 `--force` 重抓。
+7. **驗證**：`G verify --code {TICKER}`。如果有 ❌：
+   - 尚未轉成 `.md` → 重做步驟 6；仍失敗就在回報寫明。
+   - 殘留標籤 → 修 html2md（§9）。
+   - 表單／期末日不符 → 刪掉後加 `--force` 重抓。
 8. **回報**：讀執行報告，寫明期別、accession、提交日、略過／下載／缺口與推測原因（未申報、未在 SEC 註冊等）、最新流通股數。
 9. **經驗回寫與自我修正**：每次都依 §9 做，依據是報告的「本次觀察」與印出的 `LEARN:` 行。
 10. **提交**：`git add` 公司資料夾的新 `.md`、`Log/edgar_*`、（有修正或經驗回寫時）skill 檔與 `.agents` 鏡像 → commit → push。被 collectStk 呼叫時，由 collectStk 統一 push。
@@ -62,7 +65,7 @@ description: 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人�
 
 `hint` 參數：
 
-- `--set` 可用的 key：`folder`（資料夾名）、`sixk_min_size`（6-K 候選最小 bytes，預設 400000）、`sixk_doc_type`（偏好的 6-K 附件類型，如 `EX-99.2`）；value 留空 = 刪除。
+- `--set` 可用的 key：`folder`（資料夾名）、`sixk_min_size`（6-K 候選最小 bytes，預設 400000）、`sixk_doc_type`（偏好的 6-K 附件類型，如 `EX-99.2`）；value 留空（`folder=`）= 刪除。
 - `--note`：寫一句備註。
 
 `lesson --section` 可用 `sec`、`company`、`naming`、`convert`（對應 lessons.md 的 A～D 節）。
@@ -75,7 +78,7 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 
 1. 環境變數 `SEC_EDGAR_USER_AGENT`（與 `sec-edgar-mcp` 共用同一個變數）。
 2. `.claude/skills/edgar/.env`、`.agents/skills/edgar/.env`、`~/.config/edgar/.env`（複製 `.env.example` 填寫；`.env` 已被 `.gitignore` 排除）。
-3. 預設通用值（2026-11 實測可用；如果開始被擋，就改用 1. 或 2.）。
+3. 預設通用值（2026-12 實測可用；如果開始被擋，就改用 1. 或 2.）。
 
 ## 4. 錯誤報告 `Log/edgar_error.md`
 
@@ -86,7 +89,7 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 | `BLOCKED`（HTTP 403 或 SEC 封鎖頁） | UA 沒宣告／被判定超速（封鎖約 10 分鐘） | 把報告的修正步驟轉告使用者；本次改走其他來源（§1 步驟 3），不連續重試 |
 | `RATE_LIMIT`／`NETWORK`／`API_ERROR` | 限流、連線、SEC 端異常 | 重跑一次（清單有快取）；仍失敗 → 其他來源，並在回報寫明 |
 | `NOT_FOUND`／`AMBIGUOUS` | 代碼找不到（未在 SEC 註冊的 ADR，如 HEGIY）／對到多家 | 用 `lookup` 確認，或改用 CIK |
-| `BAD_ARGS` | 參數組合錯（例：`hint` 沒給 `--set`／`--note`／`--forget`） | 照錯誤訊息改參數（§2） |
+| `BAD_ARGS` | 參數寫錯（例：`hint` 沒給 `--set`／`--note`／`--forget`，或 `--set` 沒寫 `=`、key 打錯、數字填錯） | 照錯誤訊息改參數（§2） |
 | `SCRIPT_BUG`（結束碼 3，附 traceback）／`SELFTEST_FAIL` | 腳本本身有錯／selftest 失敗 | 依 §9 自我修正 |
 
 ## 5. 選件、命名與既有檔判定
@@ -197,5 +200,5 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 
 ## 10. 變更紀錄
 
+- 2026-12-24（RewriteDocs 第 5 輪）：修 `hint --set folder`（漏寫 `=`）誤刪設定、key 或數字打錯照存（`list` 之後報 `SCRIPT_BUG`）、`hint --code BRK.B` 存了讀不到；selftest 補案例。
 - 2026-12-24（RewriteDocs 第 4 輪）：修 `lesson` 改寫多行條目會留下舊子條列、`hint` 換 `sixk_doc_type` 後仍沿用舊的 6-K 判斷、`hint --note` 重複不合併、`_EX13.md` 來源網址寫成主文件；`verify --code` 認得 CIK；selftest 補案例。
-- 2026-12-24（RewriteDocs 第 3 輪）：新增 `hint --forget`（從 `company_hints.json` 移除整家公司；沒給內容的 `hint` 改回 BAD_ARGS，不再存空白條目），並刪掉沒在用的經驗；selftest 補案例。

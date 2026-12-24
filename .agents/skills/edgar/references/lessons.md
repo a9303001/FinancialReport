@@ -7,10 +7,11 @@
 
 ## A. SEC／EDGAR 行為
 
-- [2026-11] **User-Agent**：雲端與本機都能直連 www.sec.gov、data.sec.gov；SEC 接受通用 UA（`FinancialReport-edgar-skill/… (research; contact admin@example.com)`）。
+- [2026-12] **User-Agent**：雲端與本機都能直連 www.sec.gov、data.sec.gov；SEC 接受通用 UA（`FinancialReport-edgar-skill/… (research; contact admin@example.com)`）。
   - 被擋時回 403，或內容含「Undeclared Automated Tool／Request Rate Threshold Exceeded」的 HTML 頁。
-- [2026-11] **filing index**：`{accession}/index.json` 只有檔名沒有附件類型；要類型（EX-99.1、EX-13）讀 `{accession}-index.htm` 的表格。accession 打錯時 SEC 回 HTTP 200 + 「Directory listing is Not Available」頁，不是 404。
-- [2026-11] **6-K 與 XBRL**：外國發行人的 6-K 財報多半 `isXBRL=0`，不能靠 XBRL 旗標找季報；整份提交大小（submissions 的 `size`）≥ 數 MB 是可靠的第一道篩選。
+- [2026-12] **filing index**：`{accession}/index.json` 只有檔名沒有附件類型；要類型（EX-99.1、EX-13）讀 `{accession}-index.htm` 的表格。accession 打錯時回 HTTP 404（「Filing Not Available」頁），腳本報 `NOT_FOUND`。
+- [2026-12] **6-K 與 XBRL**：外國發行人的 6-K 財報多半 `isXBRL=0`，不能靠 XBRL 旗標找季報；改用整份提交大小（submissions 的 `size`）當第一道篩選。
+  - 門檻不可高於腳本預設的 400 KB：TM 半期報告書英譯本整份只有 529 KB（決算短信英譯 9～16 MB，月報與新聞稿約 20 KB）。
 
 ## B. 公司特例
 
@@ -19,8 +20,8 @@
   - 半期報告書英譯本（含附註，比決算短信詳細）約 11 月底另送一份 6-K 的 EX-99.1（例 0001193125-26-479077，2026-11-27 提交）；提交後腳本會改選這一份。
   - 命名：TM_Quarter_2027H1 與 edinet 的 7203_Quarter_2027H1 是同一期。
   - 日文詳細版由 edinet 抓到 7203Toyota/；要 SEC 英文版才用 --out 7203Toyota --ticker TM。
-- [2026-11] **UHS 股數**：多類股（Class A/B/C/D），companyfacts 沒有 dei:EntityCommonStockSharesOutstanding → 流通股數看 10-Q/10-K 封面。
-- [2026-11] **HEGIY（恒安國際 ADR）**：unsponsored OTC ADR，不在 SEC 代碼表 → 走港股 HKEX。
+- [2026-12] **UHS 股數**：多類股（Class A/B/C/D），companyfacts 沒有 dei:EntityCommonStockSharesOutstanding → 流通股數看 10-Q/10-K 封面。
+- [2026-12] **HEGIY（恒安國際 ADR）**：unsponsored OTC ADR，不在 SEC 代碼表 → 走港股 HKEX。
 
 ## C. 命名與會計年度
 

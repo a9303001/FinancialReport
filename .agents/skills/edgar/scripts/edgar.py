@@ -251,7 +251,7 @@ def lookup(q: str, rows: list[dict]) -> list[dict]:
     if qs.isdigit() and len(qs) <= 10:
         hit = [r for r in rows if r["cik"] == int(qs)]
         return hit[:1] or [{"cik": int(qs), "ticker": "", "title": f"CIK {int(qs)}"}]
-    t = qs.upper().replace(".", "-").replace("/", "-")
+    t = ticker_key(qs)
     exact = [r for r in rows if r["ticker"].upper() == t]
     if exact:
         return exact[:1]
@@ -264,14 +264,19 @@ def lookup(q: str, rows: list[dict]) -> list[dict]:
     return out
 
 
+def ticker_key(code: str) -> str:
+    """統一成 SEC 寫法：brk.b、BRK/B → BRK-B。hints 的 key 也用這個，否則 download 讀不到。"""
+    return code.strip().upper().replace(".", "-").replace("/", "-")
+
+
 def resolve_company(code: str) -> dict:
     hints = load_hints()
-    h = hints.get(code.upper())
+    h = hints.get(ticker_key(code))
     try:
         hits = lookup(code, load_tickers())
     except EdgarError:
         if h and h.get("cik"):  # 代碼表抓不到 → 用上次學到的 CIK
-            return {"cik": int(h["cik"]), "ticker": code.upper(), "title": h.get("title", "")}
+            return {"cik": int(h["cik"]), "ticker": ticker_key(code), "title": h.get("title", "")}
         raise
     if not hits:
         raise EdgarError("NOT_FOUND", f"SEC 代碼表找不到「{code}」：可能是未在 SEC 註冊的 ADR（unsponsored/OTC，如 HEGIY）、"
@@ -1024,7 +1029,7 @@ def add_source_header(md: Path, it: dict, m: dict) -> bool:
 
 def _is_last_run(code: str, m: dict) -> bool:
     """--code 是不是上次 download 的公司；ticker（BRK.B＝BRK-B）與 CIK 都認得。"""
-    c = code.strip().upper().replace(".", "-").replace("/", "-")
+    c = ticker_key(code)
     return c == m["code"] or (c.isdigit() and int(c) == int(m["cik"]))
 
 
@@ -1038,14 +1043,11 @@ def _cmd_verify(a) -> int:
     bad, L = 0, [f"## {datetime.now():%H:%M:%S} — verify {m['code']}（{out.name}）", ""]
     for it in m["items"]:
         md = out / Path(it.get("cover") or f"{it['base']}.htm").with_suffix(".md").name
-        if it["status"] == "skipped" and not md.is_file():
-            line = f"- ➖ `{it['base']}`：由既有檔 `{it.get('cover')}` 涵蓋（非 .md）"
-        else:
-            ok, note = verify_md(md, it, m)
-            bad += not ok
-            if ok and it["status"] != "skipped" and add_source_header(md, it, m):
-                note += "；已補來源標頭"
-            line = f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "skipped" else "")
+        ok, note = verify_md(md, it, m)
+        bad += not ok
+        if ok and it["status"] != "skipped" and add_source_header(md, it, m):
+            note += "；已補來源標頭"
+        line = f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "skipped" else "")
         L.append(line)
         print(line)
     if not bad:  # 成功 → 把這家公司的資訊記進 company_hints.json（下次直接用）
@@ -1098,29 +1100,41 @@ def merge_note(notes: list[str], note: str, month: str) -> list[str]:
     return [n for n in notes if not re.sub(r"^\[\d{4}-\d{2}\] ", "", n).startswith(note[:20])] + [f"[{month}] {note}"]
 
 
+HINT_KEYS = ("folder", "sixk_min_size", "sixk_doc_type")
+
+
+def parse_hint(kv: str) -> tuple[str, str | int]:
+    """--set key=value。沒寫 =、key 打錯、數字填錯都要擋：否則會誤刪設定、存進沒人讀的 key，或讓下次 list 當掉。"""
+    k, eq, v = (x.strip() for x in kv.partition("="))
+    if not eq or k not in HINT_KEYS:
+        raise EdgarError("BAD_ARGS", f"--set「{kv}」要寫成 key=value（key 可用：{'、'.join(HINT_KEYS)}；value 留空 = 刪除）")
+    if k == "sixk_min_size" and v:
+        if not v.isdecimal():
+            raise EdgarError("BAD_ARGS", f"sixk_min_size 要是整數 bytes：{v}")
+        return k, int(v)
+    return k, v
+
+
 def _cmd_hint(a) -> int:
-    h = load_hints()
+    h, code = load_hints(), ticker_key(a.code)
     if a.forget:
-        if h.pop(a.code.upper(), None) is None:
-            raise EdgarError("NOT_FOUND", f"company_hints.json 沒有 {a.code.upper()}")
+        if h.pop(code, None) is None:
+            raise EdgarError("NOT_FOUND", f"company_hints.json 沒有 {code}")
         save_hints(h)
-        print(f"[edgar] 已從 company_hints.json 移除 {a.code.upper()}")
+        print(f"[edgar] 已從 company_hints.json 移除 {code}")
         return 0
     if not (a.set or a.note):  # 否則會存進一筆空白的公司
         raise EdgarError("BAD_ARGS", "hint 要搭配 --set、--note 或 --forget")
-    e = h.setdefault(a.code.upper(), {})
-    for kv in a.set or []:
-        k, _, v = kv.partition("=")
-        if not k:
-            continue
+    e = h.setdefault(code, {})
+    for k, v in [parse_hint(kv) for kv in a.set or []]:
         if v == "":
             e.pop(k, None)
         else:
-            e[k] = int(v) if v.isdigit() and k != "folder" else v
+            e[k] = v
     if a.note:
         e["notes"] = merge_note(e.get("notes", []), a.note, f"{date.today():%Y-%m}")
     save_hints(h)
-    print(json.dumps({a.code.upper(): e}, ensure_ascii=False, indent=1))
+    print(json.dumps({code: e}, ensure_ascii=False, indent=1))
     return 0
 
 
@@ -1242,6 +1256,9 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     check("hint --note 同一件事 → 只留最新一筆",
           merge_note(["[2026-11] 季報附件改成 EX-99.2，要看第二個檔", "[2026-11] 別的事"], "季報附件改成 EX-99.2，要看第二個檔案", "2026-12")
           == ["[2026-11] 別的事", "[2026-12] 季報附件改成 EX-99.2，要看第二個檔案"])
+    check("hint 的代碼寫法統一（BRK.B → BRK-B，download 才讀得到）", ticker_key(" brk.b ") == "BRK-B" == ticker_key("BRK/B"))
+    check("hint --set 解析", parse_hint("sixk_min_size=200000") == ("sixk_min_size", 200000)
+          and parse_hint("folder=7203Toyota") == ("folder", "7203Toyota") and parse_hint("folder=") == ("folder", ""))
     last = {"code": "BRK-B", "cik": 1067983}
     check("verify --code 認得 CIK 與 BRK.B 寫法", all(_is_last_run(x, last) for x in ("1067983", "brk.b", "BRK-B"))
           and not _is_last_run("UHS", last))
@@ -1297,7 +1314,9 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         check("company_hints.json 是合法 JSON", True)
     except EdgarError as e:
         check("company_hints.json 是合法 JSON", False, str(e))
-    for label, kw, want in (("沒給內容 → BAD_ARGS", {}, "BAD_ARGS"), ("--forget 不存在的公司 → NOT_FOUND", {"forget": True}, "NOT_FOUND")):
+    for label, kw, want in (("沒給內容 → BAD_ARGS", {}, "BAD_ARGS"), ("--set 沒寫 = → BAD_ARGS（不可當成刪除）", {"set": ["folder"]}, "BAD_ARGS"),
+                            ("--set key 打錯 → BAD_ARGS", {"set": ["foldr=X"]}, "BAD_ARGS"),
+                            ("--set 數字填錯 → BAD_ARGS", {"set": ["sixk_min_size=abc"]}, "BAD_ARGS"), ("--forget 不存在的公司 → NOT_FOUND", {"forget": True}, "NOT_FOUND")):
         try:
             _cmd_hint(argparse.Namespace(**{"code": "ZZZZ", "set": None, "note": None, "forget": False, **kw}))
             check(f"hint {label}", False, "沒有報錯")
@@ -1352,7 +1371,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--text", required=True)
     s = sub.add_parser("hint", help="設定公司特例（references/company_hints.json）")
     s.add_argument("--code", required=True)
-    s.add_argument("--set", action="append", help="key=value；value 留空 = 刪除該 key")
+    s.add_argument("--set", action="append", help=f"key=value，key 可用 {'／'.join(HINT_KEYS)}；value 留空 = 刪除該 key")
     s.add_argument("--note", help="一句話備註")
     s.add_argument("--forget", action="store_true", help="移除整家公司（已移到 History/、不再追蹤時）")
     for name in ("list", "download"):

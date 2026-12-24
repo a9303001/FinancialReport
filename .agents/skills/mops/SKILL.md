@@ -19,7 +19,7 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 - MOPS 財報 PDF 實際放在 TWSE 電子書 `doc.twse.com.tw`；MOPS 網頁本身是 JS 表單，所以財報檔一律走 TWSE 電子書，不在 MOPS 網頁上耗時。
 - TWSE／MOPS 依來源 IP 封鎖：
   - 台灣本機 IP 可直連。
-  - 雲端容器（海外 IP）時擋時放：被擋時拿到 947 bytes「FOR SECURITY REASONS」頁，沒被擋就能正常取清單與 PDF（2026-12-24 約 25 次請求被擋 4 次），所以先直連重試一次再走 MCP。
+  - 雲端容器（海外 IP）時擋時放：被擋時拿到 947 bytes「FOR SECURITY REASONS」頁，沒被擋就能正常取清單與 PDF（`references/sources.md` §S1），所以先直連重試一次再走 MCP。
   - 腳本會自己偵測環境（`blocked_ip`／`open_ip`），能做的自己做，做不到就印出 MCP 步驟並以結束碼 4 交還給 AI。
 - 每條路徑的成敗都記在 `learned.json`，腳本依經驗自動排序路徑（連敗 ≥ 2 次的往後排）；你依 §7 補記腳本看不到的經驗，讓下次更快。
 
@@ -35,7 +35,10 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 8. **轉檔**：如果印出 `CONVERT2MD_SCOPE=...`（有新 PDF，或上次留下、還沒轉檔的 PDF），就執行 `Convert2md` skill，`<SCOPE>` 填該公司資料夾的絕對路徑；否則跳過。
    - 沒印的情況：沒有待轉的 PDF，或用 `pdf.apify_markdown_mcp` 直接拿到 `.md`。
    - Convert2md 成功後會刪掉來源 PDF、只留 `.md`，所以下次 `plan` 看到 `.md` 就判定已有。
-9. **驗證**：`M verify --code {代號}`。如果有 ❌：CID 亂碼 → 依 §4.3 改抓英文版（`M plan --code {代號} --lang en`）；公司名對不上 → 刪檔重抓。
+9. **驗證**：`M verify --code {代號}`。如果有 ❌：
+   - 尚未轉成 `.md`（PDF 還在，含上次留下的）→ 重做步驟 8；仍失敗就在回報寫明。
+   - CID 亂碼 → 依 §4.3 改抓英文版（`M plan --code {代號} --lang en`）。
+   - 公司名對不上 → 刪檔重抓。
 10. **回報**：讀執行報告，寫明找到哪些期別、原始檔名、上傳日、略過／下載／缺口與推測原因（未上傳、興櫃無 Q1/Q3 等）。
 11. **經驗回寫與自我修正**：每次都依 §7、§9 做。
 12. **提交**：`git add` 公司資料夾的新 `.md`、`Log/mops_*`、`.claude/skills/mops/` 與 `.agents/skills/mops/`（`learned.json` 每次執行都會更新）→ commit → push。被 collectStk 呼叫時，由 collectStk 統一 push。
@@ -53,7 +56,7 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 | :--- | :--- | :--- |
 | `selftest` | 自我檢查（解析、命名、既有檔判定、SKILL.md↔CLI、鏡像、learned.json）；不加 `--offline` 另測 OpenAPI 與直連 | `mops.py selftest` |
 | `lookup` | 用代號／簡稱／英文簡稱找公司（上市、上櫃、興櫃），印出市場別、已發行股數（每股化用）、官網 | `mops.py lookup 胡連` |
-| `plan` | 取清單、選檔、比對既有檔、存計畫（`~/.cache/mops/plan_{代號}.json`） | `mops.py plan --code 6279` |
+| `plan` | 取清單、選檔、比對既有檔、存計畫（`~/.cache/mops/plan_{代號}.json`，`MOPS_CACHE_DIR` 可改） | `mops.py plan --code 6279` |
 | `download` | 依計畫下載；做不到就印 MCP 步驟，結束碼 4 | `mops.py download --code 6279` |
 | `ingest` | 把 MCP 拿到的檔（Apify 結果 JSON 的 raw／markdown、PDF、MD）用正確檔名落地 | `mops.py ingest --code 6279 --file 202603_6279_AI1.pdf --from <檔>` |
 | `verify` | Convert2md 後驗證 `.md`（檢查項見下），並替本次 mops 落地的檔補「來源」標頭 | `mops.py verify --code 6279` |
@@ -221,7 +224,7 @@ Apify token 設法（擇一，由使用者設定）：環境變數 `APIFY_TOKEN`
 
 ## 10. 變更紀錄
 
+- 2026-12-24（RewriteDocs 第 5 輪）：修上次留下、還沒轉檔的 PDF 被 `verify` 當成通過；`learn --code 簡稱` 記到讀不到的 key；沒試直連或單純斷線被記成「封鎖頁」失敗；selftest 補案例。
 - 2026-12-24（RewriteDocs 第 4 輪）：修直連時認不得 step=9 頁的相對連結 `/pdf/…`（腳本自己直連一定拿不到 PDF），雲端改成先直連重試一次再走 MCP。
   - 另修：重跑 `download` 會重抓本次已落地的檔、`ingest --target` 會蓋掉同名 `.md`、輸入檔不存在或 JSON 不完整被報成 `SCRIPT_BUG`。
   - 沒轉檔的 PDF 會再印 `CONVERT2MD_SCOPE`；`lessons` 加印只算財報的英文版時差；selftest 補案例。
-- 2026-12-24（RewriteDocs 第 3 輪）：新增 `learn --code X --forget`（從 `learned.json` 移除整家公司），並刪掉沒在用的經驗；selftest 補案例。

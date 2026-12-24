@@ -22,9 +22,11 @@ from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
 import html as htmllib
 import http.client
 import http.cookiejar
+import io
 import json
 import os
 import re
@@ -625,16 +627,22 @@ def write_summary(lines: list[str]) -> Path:
 
 
 # ---------------------------------------------------------------- plan
+BLOCK_MSG = "947 bytes 安全性封鎖頁（依來源 IP）"
+
+
 def _detect_env(code: str, force: str | None) -> tuple[str, bytes | None, str]:
+    """回傳 (環境, 第一頁內容, Content-Type)；直連失敗時第三項改放失敗原因，強制指定環境時為空（沒試過，不計成敗）。"""
     if force:
         return force, None, ""
     url = list_urls(code, date.today())[0][1]
     try:
         st, data, ct = http_req(url, timeout=30, retries=0)
-    except MopsError:
-        return "blocked_ip", None, ""
-    if st != 200 or is_block_page(data):
-        return "blocked_ip", None, ""
+    except MopsError as e:
+        return "blocked_ip", None, str(e)
+    if is_block_page(data):
+        return "blocked_ip", None, BLOCK_MSG
+    if st != 200:
+        return "blocked_ip", None, f"HTTP {st}"
     return "open_ip", data, ct
 
 
@@ -655,6 +663,7 @@ def _cmd_plan(a) -> int:
         used = f"AI 提供的清單檔（{a.route}）"
     else:
         env, first, ct = _detect_env(code, a.env)
+        why = "" if env == "open_ip" else ct  # 直連失敗原因；--env 強制指定（沒試過）時是空的
         if env == "open_ip":
             for i, (tag, url) in enumerate(list_urls(code, date.today())):
                 if i == 0 and first is not None:
@@ -662,7 +671,7 @@ def _cmd_plan(a) -> int:
                 else:
                     st, data, ctype = http_req(url, timeout=45)
                     if st != 200 or is_block_page(data):
-                        env = "blocked_ip"
+                        env, why = "blocked_ip", BLOCK_MSG if is_block_page(data) else f"HTTP {st}"
                         break
                 texts.append(decode_html(data, ctype))
             used = "直連 doc.twse.com.tw"
@@ -682,9 +691,10 @@ def _cmd_plan(a) -> int:
                     record_route("list.apify_rest", False, env, str(e))
                     texts = []
             if not texts:
-                record_route("list.direct", False, env, "947 bytes 安全性封鎖頁（依來源 IP）")
+                if why:
+                    record_route("list.direct", False, env, why)
                 order = [r for r in route_order("list", env, learned) if r not in SCRIPT_ROUTES]
-                print(f"[mops] ⚠ 本機 IP 被 TWSE 封鎖（{env}），script 無法直接取得清單。")
+                print(f"[mops] ⚠ script 無法直接取得清單（{env}：{why or '--env 指定，沒有試直連'}）。")
                 print(f"[mops] 建議 MCP 順序：{' → '.join(order)}（詳見 SKILL.md §4）")
                 print("[mops] 請用 MCP 依序抓下列網址（firecrawl_scrape：formats [\"html\"]、proxy \"stealth\"、maxAge 0、onlyMainContent false），")
                 print("       每頁 HTML 存成一個檔（工具結果若被自動存檔，直接用該檔路徑），再執行：")
@@ -1044,14 +1054,11 @@ def _cmd_verify(a) -> int:
     for it in plan["selected"]:
         name = it.get("saved") or it.get("cover") or f"{it['target']}.pdf"
         md = folder / (Path(name).stem + ".md")
-        if it["status"] == "covered" and not md.is_file():
-            line = f"- ➖ `{it['target']}`：由既有檔 `{it['cover']}` 涵蓋（非 .md，本次不驗證）"
-        else:
-            ok, note = verify_md(md, c, it)
-            if ok and it.get("file") and it["status"] in ("downloaded", "ingested") and add_source_header(md, it):
-                note += "；已補來源標頭"
-            bad += not ok
-            line = f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "covered" else "")
+        ok, note = verify_md(md, c, it)
+        if ok and it.get("file") and it["status"] in ("downloaded", "ingested") and add_source_header(md, it):
+            note += "；已補來源標頭"
+        bad += not ok
+        line = f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "covered" else "")
         L.append(line)
         print(line)
     sp = write_summary(L)
@@ -1077,14 +1084,15 @@ def _cmd_learn(a) -> int:
     if a.code:
         if not (a.note or a.ir):
             raise MopsError("BAD_ARGS", "--code 要搭配 --note、--ir 或 --forget")
-        info = {}
+        code, info = a.code, {}
         try:
             hit = lookup(a.code, load_companies())
-            info = {"name": hit[0]["abbr"], "market": hit[0]["market"]} if len(hit) == 1 else {}
+            if len(hit) == 1:  # 用簡稱也要記到代號底下，plan／lessons 才讀得到
+                code, info = hit[0]["code"], {"name": hit[0]["abbr"], "market": hit[0]["market"]}
         except MopsError:
             pass
-        record_company(a.code, a.note or "", ir=a.ir, **info)
-        print(f"[mops] 已記錄 {a.code} 的公司經驗")
+        record_company(code, a.note or "", ir=a.ir, **info)
+        print(f"[mops] 已記錄 {code} 的公司經驗")
     if not a.route and not a.code:
         raise MopsError("BAD_ARGS", "learn 需要 --route 或 --code")
     return 0
@@ -1225,6 +1233,30 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         check("重跑 download：已落地的不重抓、缺的才抓、--force 全抓", [needs_fetch(x, False) for x in pl["selected"]] == [False, True]
               and needs_fetch(pl["selected"][0], True))
         check("已落地但沒轉檔的 PDF → 仍要 Convert2md", unconverted(pl) == ["6279_Quarter_2026Q3.pdf"])
+        keep, ran = {k: globals()[k] for k in ("CACHE", "LOG_DIR", "LEARNED_FILES", "SKILL_DIR", "load_companies", "http_req", "apify_token")}, []
+        try:  # 用暫存資料夾跑 verify／plan／learn，不碰真的計畫、Log 與經驗庫
+            globals().update(CACHE=tdp, LOG_DIR=tdp, LEARNED_FILES=[], SKILL_DIR=tdp, apify_token=lambda: None, load_companies=lambda: [
+                {"code": "6279", "name": "胡連", "abbr": "胡連", "en": "HULANE", "market": "上櫃"}])
+            save_plan(dict(pl, selected=[{k: v for k, v in pl["selected"][0].items() if k not in ("saved", "status")}]))
+            with contextlib.redirect_stdout(io.StringIO()):
+                ran.append(_cmd_verify(argparse.Namespace(code="6279")))
+                _cmd_learn(argparse.Namespace(route=None, code="胡連", note="測試", ir=None, forget=False))
+                base = {"html": None, "code": "6279", "name": None, "out": td}
+                _cmd_plan(argparse.Namespace(env="blocked_ip", **base))
+                ran.append(load_learned()["routes"]["blocked_ip"])
+
+                def no_net(*_a, **_k):
+                    raise MopsError("NETWORK", "連線失敗")
+                globals()["http_req"] = no_net
+                _cmd_plan(argparse.Namespace(env=None, **base))
+            got = load_learned()
+        finally:
+            globals().update(keep)
+        check("既有 PDF 還沒轉檔 → verify 不可算通過", ran[0] == 1, str(ran[0]))
+        check("learn --code 簡稱 → 記到代號底下", list(got["companies"]) == ["6279"], str(got["companies"]))
+        r = got["routes"]["blocked_ip"].get("list.direct", {})
+        check("plan --env blocked_ip 沒試直連 → 不計失敗", ran[1] == {}, str(ran[1]))
+        check("連線失敗不可記成 IP 封鎖頁", r.get("fail") == 1 and "連線失敗" in r.get("last_msg", ""), str(r))
         (tdp / "6279_Quarter_2026Q3.md").write_text("x", encoding="utf-8")
         check("已有 .md → 不必轉檔", unconverted(pl) == [])
         check("小檔佔名 → 新檔另存 _MOPS", weak is not None and weak.stem == "1264_Quarter_2026Q3")

@@ -28,7 +28,9 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
    - Convert2md 成功後會刪掉來源 PDF、只留 `.md`，所以下次 `download` 看到英文 `.md` 就略過該期別。
    - 年報常 150～300 頁：如果 `convert_pdf_to_markdown` 回「timed out after 60s」，伺服器仍在背景寫檔，所以不要重送，等 `.md` 大小連續 30 秒不變（見 Convert2md「錯誤處理」表）。
 5. **驗證**：`H verify --code {5碼代號} --prune-zh`。`--prune-zh` 只刪「英文版已驗證通過」那一期的中文檔。如果有 ❌：
+   - 尚未轉成 `.md`（PDF 還在，含上次留下的）→ 重做步驟 4；仍失敗就在回報寫明。
    - CID 亂碼 → 刪掉該期的 PDF（還有 `.md` 時一起刪，否則會被當成已有而略過），再跑 `H download --code {5碼代號} --lang zh`。
+     - 接著用 `H learn` 記下這家公司，之後 `list`／`download` 都加 `--accept-zh`，否則每次都會重抓同一份亂碼的英文版。
    - 「應是英文卻是中文」→ 查 FILE_LINK。
    - 公司名對不上 → 刪掉後重查 `list`。
 6. **回報**：讀執行報告，寫明期別、語言、文件編號、刊發日、略過／下載／補抓英文版／刪除的中文檔、缺口與推測原因（未刊發、新上市等）。
@@ -58,7 +60,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 - `--annual N`（預設 2）／`--periodic M`（預設 1，中期或季度「報告」）；`--days N`：往回幾天（預設 1000，涵蓋 2 份年報）。
 - `--no-latest`：不額外抓「期末比所有報告都新」的業績公告（預設會抓 1 份，例如 Q3 業績、報告還沒出的中期／全年業績）。
 - `--fye-month M`：決算月（1～12）。預設自動推估（§5.1），推錯時才指定。
-- `--lang en|zh`：預設 `en`（英文版優先，§5.4）；`zh` 只在英文版轉檔 CID 亂碼時用。`--accept-zh`：既有中文版視為已涵蓋，不補抓英文版（使用者明確要中文時才用）。
+- `--lang en|zh`：預設 `en`（英文版優先，§5.4）；`zh` 只在英文版轉檔 CID 亂碼時用。`--accept-zh`：既有中文版視為已涵蓋，不補抓英文版（只用在使用者明確要中文，或經驗庫記了這家公司英文版會 CID 亂碼）。
 - `--out DIR`：輸出資料夾。不填時用 repo 根目錄下「代號開頭、下一字不是數字」的唯一資料夾（如 `02318中國平安`）；`download` 找不到就自動建。`list` 也可用。
 - 只有 `download`：`--no-create`（找不到資料夾時報錯）、`--force`（已存在也重抓）。
 
@@ -75,7 +77,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 
 ## 3. API、分類代碼與中英文版（2026-11 實測）
 
-1. **代號 → stockId**：`/ncms/script/eds/activestock_sehk_e.json`（英文名）＋ `activestock_sehk_c.json`（中文名），欄位 `i`=stockId、`c`=代號、`n`=名稱，含 GEM（約 1.1 MB，快取 7 天於 `~/.cache/hkexnews/`）。
+1. **代號 → stockId**：`/ncms/script/eds/activestock_sehk_e.json`（英文名）＋ `activestock_sehk_c.json`（中文名），欄位 `i`=stockId、`c`=代號、`n`=名稱，含 GEM（約 1.1 MB，快取 7 天於 `~/.cache/hkexnews/`，`HKEXNEWS_CACHE_DIR` 可改）。
    - 已除牌查 `inactivestock_sehk_e/_c.json`（同一代號可能被多家用過 → 取 stockId 最大的最近一家）。
    - 備援：`/search/prefix.do`（JSONP，只回 1 筆前綴最相符：查 `08001` 會回 `80016`，所以不當主要來源）。
 2. **搜尋**：`/search/titleSearchServlet.do`，查詢參數：
@@ -113,7 +115,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 | `API_ERROR` | 回應不是預期 JSON／股票清單壞掉（HKEXnews 改版） | 用 `curl` 看實際回應 → 依 §9 修腳本並補 selftest |
 | `NOT_FOUND`／`AMBIGUOUS` | 代號找不到／名稱對到多檔／多個同代號資料夾；或 `fetch` 的公告 PDF 404 且自動修正也失敗 | 用 `lookup` 確認，用 5 碼代號；資料夾用 `--out` 指定；PDF 404 見 §4.1 |
 | `URL_FIXED` | `fetch` 網址 404，腳本已自動改用正確網址並下載成功（§4.1） | 檔案已拿到；修**呼叫端**：改用 `search --json` 的 `url`，fetch 加 `--code` |
-| `BAD_ARGS` | 參數寫錯（日期不是 YYYY-MM-DD、`--keyword` 不是合法正規表示式、`--note` 太短） | 照錯誤訊息改參數（§2） |
+| `BAD_ARGS` | 參數寫錯（日期不是 YYYY-MM-DD、`--fye-month` 不在 1～12、`--keyword` 不是合法正規表示式、`--note` 太短） | 照錯誤訊息改參數（§2） |
 | `SCRIPT_BUG`（結束碼 3，附 traceback）／`SELFTEST_FAIL` | 腳本本身有錯／selftest 失敗 | 依 §9 自我修正 |
 
 ### 4.1 公告 PDF 網址 404（`fetch` 自動修正）
@@ -203,7 +205,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 > 一行一條：`[yyyy-mm] 情況 → 做法／結果`。同一主題已有一行時直接改寫那一行（`Edit`），不追加重複的。直接刪掉：失效的、沒在用的（公司已移到 `History/`）、已寫進 §1～§7 或腳本已自動處理的。兩個 `LEARN` 標記由 `hkexnews.py` 讀取，必須原樣保留。
 
 <!-- LEARN:START -->
-- [2026-11] 港股 REIT（01426、87001）沒有季度業績；01426 的 Q1/Q3「營運數據」公告不屬 13600，要用 `search --keyword "Operating Statistics"` 另找。
+- [2026-12] 港股 REIT（01426、87001）沒有季度業績；01426 的 Q1/Q3「營運數據」公告不屬 13600，要用 `search --keyword "Operating Statistics"` 另找。
 <!-- LEARN:END -->
 
 ## 9. 執行後經驗回寫與自我修正（每次執行完都要做）
@@ -237,5 +239,5 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 
 ## 10. 變更紀錄
 
+- 2026-12-24 v2.1.2（RewriteDocs 第 5 輪）：修上次留下、還沒轉檔的 PDF 被 `verify` 當成通過；`--fye-month 13` 不報錯且期末日全部推錯，改報 `BAD_ARGS`；補英文版 CID 亂碼時避免每次重抓的做法；selftest 補案例。
 - 2026-12-24 v2.1.1（RewriteDocs 第 4 輪）：修中途斷線的 PDF 被當成下載成功；`02318.HK` 查不到；代號查詢結果被永久快取（除牌、改名後仍回舊資料）；日期或 `--keyword` 寫錯被報成 `SCRIPT_BUG`；上次沒轉檔的 PDF 會再印 `CONVERT2MD_SCOPE`；selftest 補案例。
-- 2026-12-10 v2.1.0：修 `fetch` 抓 REIT 月報表全部 404（呼叫端拿中文版編號卻漏 `_c`）。新增 `--code` 與 404 自動修正網址、`URL_FIXED` 紀錄、§4.1；selftest 補 `parse_link`／`guess_alt_links` 案例。

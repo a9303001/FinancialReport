@@ -798,6 +798,13 @@ def verify_md(md: Path, company: dict, ticker: str) -> tuple[bool, str]:
     return True, f"OK（{size / 1024:.0f} KB，CID {cid}）"
 
 
+def verify_item(it: dict, out: Path, company: dict, ticker: str) -> tuple[bool, str]:
+    """驗證一份文件的 .md。略過的既有檔也要查：上次留下的 PDF 還沒轉成 .md 就是沒完成，不可算通過。"""
+    md = out / Path(it.get("cover") or f"{it['base']}.pdf").with_suffix(".md").name
+    ok, note = verify_md(md, company, ticker)
+    return ok, f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "skipped" else "")
+
+
 # ---------------------------------------------------------------- selftest
 def _own_cli_text(text: str) -> str:
     """拿掉「別支腳本的指令」code span（如 selfcheck.py --fix），剩下的 --參數 才拿來和本 CLI 比對。"""
@@ -877,6 +884,7 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         (tdp / "x.pdf").write_bytes(b"%PDF")
         r_skip = {"format": "pdf", "status": "skipped", "cover": "x.pdf"}
         check("既有 PDF 還沒轉檔 → 仍要 Convert2md", needs_convert(r_skip, tdp))
+        check("既有 PDF 還沒轉檔 → verify 不可算通過", not verify_item(dict(r_skip, base="x"), tdp, dec, "3445")[0])
         (tdp / "x.md").write_text("x", encoding="utf-8")
         check("已有 .md → 不必轉檔", not needs_convert(r_skip, tdp)
               and not needs_convert(dict(r_skip, cover="3445_annual_2024.md"), tdp))
@@ -1091,14 +1099,8 @@ def _cmd_verify(a) -> int:
     items = m.get("items") or []
     bad, L = 0, [f"## {datetime.now():%H:%M:%S} — verify {m['code']}（{out.name}）", ""]
     for it in items:
-        # 本次下載的 → 檢查同名 .md；略過的 → 檢查涵蓋它的既有檔（舊命名／日文檔名）
-        md = out / Path(it.get("cover") or f"{it['base']}.pdf").with_suffix(".md").name
-        if it["status"] == "skipped" and not md.is_file():
-            line = f"- ➖ `{it['base']}`：由既有檔 `{it.get('cover')}` 涵蓋（非 .md，本次不驗證）"
-        else:
-            ok, note = verify_md(md, company, m["code"])
-            bad += not ok
-            line = f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "skipped" else "")
+        ok, line = verify_item(it, out, company, m["code"])
+        bad += not ok
         L.append(line)
         print(line)
     sp = write_summary(L)

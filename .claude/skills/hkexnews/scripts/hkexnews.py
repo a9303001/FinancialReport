@@ -24,6 +24,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import html
 import http.client
 import io
@@ -42,7 +43,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-VERSION = "2.1.1"
+VERSION = "2.1.2"
 
 for _s in (sys.stdout, sys.stderr):  # Windows 主控台（cp950）印中文 → 一律 UTF-8
     try:
@@ -1200,6 +1201,17 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
             check("中途斷線的 PDF → 丟棄並重試", not list(tdp.iterdir()))
         (tdp / "x.pdf").write_bytes(b"%PDF")
         check("既有 PDF 還沒轉檔 → 仍要 Convert2md", needs_convert({"cover": "x.pdf"}, tdp))
+        keep = MANIFEST, LOG_DIR
+        try:  # 用暫存的 download 紀錄跑 verify
+            globals().update(MANIFEST=tdp / "run.json", LOG_DIR=tdp)
+            MANIFEST.write_text(json.dumps({"last": "02318", "runs": {"02318": {
+                "code": "02318", "folder": td, "stock": {"code": "02318", "name_en": "PING AN", "name_zh": "中國平安"},
+                "items": [{"base": "x", "status": "skipped", "cover": "x.pdf", "lang": "en"}]}}}), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = _cmd_verify(argparse.Namespace(code=None, prune_zh=False))
+            check("既有 PDF 還沒轉檔 → verify 不可算通過", rc == 1, str(rc))
+        finally:
+            globals().update(MANIFEST=keep[0], LOG_DIR=keep[1])
         (tdp / "x.md").write_text("x", encoding="utf-8")
         check("已有 .md → 不必轉檔", not needs_convert({"cover": "x.pdf"}, tdp) and not needs_convert({"cover": None}, tdp))
 
@@ -1226,6 +1238,7 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     finally:
         _stock_list = keep
     for label, fn in (("--from 2026/10/26", lambda: _parse_day("2026/10/26", date.today())),
+                      ("--fye-month 13", lambda: _cmd_list_download(argparse.Namespace(fye_month=13))),
                       ("--keyword 壞掉的正規表示式", lambda: _cmd_search(argparse.Namespace(keyword="(")))):
         try:
             fn()
@@ -1479,6 +1492,8 @@ ACTION_LABEL = {"skip": "略過", "download": "下載", "upgrade": "補抓英文
 
 
 def _cmd_list_download(a) -> int:
+    if a.fye_month is not None and not 1 <= a.fye_month <= 12:  # 13 會讓期末日全部推錯卻不報錯
+        raise HkexError("BAD_ARGS", f"--fye-month 要在 1～12：{a.fye_month}")
     stock = resolve_stock(a.code)
     print(f"[hkexnews] 公司：{stock['code']} {stock['name_zh']} / {stock['name_en']}（stockId {stock['stockId']}"
           + ("，已除牌" if stock.get("status") == "inactive" else "") + "）", file=sys.stderr)
@@ -1598,27 +1613,24 @@ def _cmd_verify(a) -> int:
     L = [f"## {datetime.now():%H:%M:%S} — verify {m['code']}（{out.name}）", ""]
     for it in items:
         md = out / Path(it.get("cover") or f"{it['base']}.pdf").with_suffix(".md").name
-        if it["status"] == "skipped" and not md.is_file():
-            line = f"- ➖ `{it['base']}`：由既有檔 `{it.get('cover')}` 涵蓋（非 .md，本次不驗證）"
-        else:
-            ok, note = verify_md(md, stock, it.get("lang") if it["status"] == "downloaded" else None)
-            bad += not ok
-            line = f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "skipped" else "")
-            if not ok and it["status"] == "downloaded":
-                observe(f"{md.name} 驗證失敗：{note}（來源 {it.get('url')}）")
-            dups = [n for n in it.get("zh_dups") or [] if (out / n).is_file()]
-            if ok and dups:
-                if a.prune_zh:
-                    rm = prune_zh(out, dups, md)
-                    line += f"；已刪被取代的中文檔 {'、'.join(rm) or '（無）'}"
-                    if (new := drop_en_suffix(md)) != md:  # 中文檔刪掉後原名空出 → _EN 改回標準檔名
-                        line += f"；{md.name} 改名為 {new.name}"
-                        it["cover"], it["base"] = new.with_suffix(".pdf").name, new.stem
-                        it["zh_dups"] = []
-                        changed = True
-                else:
-                    pending += dups
-                    line += f"；中文重複檔 {'、'.join(dups)} 可刪（加 --prune-zh）"
+        ok, note = verify_md(md, stock, it.get("lang") if it["status"] == "downloaded" else None)
+        bad += not ok
+        line = f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "skipped" else "")
+        if not ok and it["status"] == "downloaded":
+            observe(f"{md.name} 驗證失敗：{note}（來源 {it.get('url')}）")
+        dups = [n for n in it.get("zh_dups") or [] if (out / n).is_file()]
+        if ok and dups:
+            if a.prune_zh:
+                rm = prune_zh(out, dups, md)
+                line += f"；已刪被取代的中文檔 {'、'.join(rm) or '（無）'}"
+                if (new := drop_en_suffix(md)) != md:  # 中文檔刪掉後原名空出 → _EN 改回標準檔名
+                    line += f"；{md.name} 改名為 {new.name}"
+                    it["cover"], it["base"] = new.with_suffix(".pdf").name, new.stem
+                    it["zh_dups"] = []
+                    changed = True
+            else:
+                pending += dups
+                line += f"；中文重複檔 {'、'.join(dups)} 可刪（加 --prune-zh）"
         L.append(line)
         print(line)
     if changed:
