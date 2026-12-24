@@ -8,11 +8,12 @@
   window    印出本次窗口（起迄日、月檔檔名），並把 0.Index.md／既有 .md 標頭裡已收過的原文 URL
             寫到 <SCRATCH>/state_known_urls.txt，收集時用來去重（不重複下載）
   purge     刪除 {cc}_state/ 內發布日早於窗口起日（TODAY − 1 個月）的資料（預設只列出，加 --apply 才真的刪；
-            0.Index.md、AnalysisResult.md 受保護；舊版遺留的 StateAnalysis.md 一律刪除）
+            0.Index.md、AnalysisResult.md 受保護）
   convert   把 PDF 以外的檔案（HTML / Word / Excel / PowerPoint / RTF / TXT / CSV / JSON …）轉成 .md，
             成功才刪原檔；PDF 交給 Convert2md Skill；下載殘留暫存檔（.tmp / .part / .crdownload）直接刪
   finalize  依 manifest（可多份、可用萬用字元）幫每份 .md 補上來源標頭、移除失效圖片連結，並重建 0.Index.md；
             發布日落在窗口外、或與檔名日期前綴不一致的紀錄會列出警告
+  selftest  離線自檢（暫存資料夾裡跑一次 window → purge → finalize → check，不碰 repo）
   check     自檢：殘留非 .md 檔、檔名缺日期、日期在窗口外（太舊或在未來）、缺來源標頭、空檔、CID 亂碼、
             當月輿情新聞檔是否存在
 
@@ -45,10 +46,8 @@ WINDOW_MONTHS = 1
 # collectState 每次都要產生的檔（check 會確認存在）
 REQUIRED = {"0.Index.md"}
 # 不受保留期限制、不需日期前綴、不補來源標頭、不列入 0.Index.md 的檔：
-# 0.Index.md ＋ stateAnalysis Skill 產出的 AnalysisResult.md（collectState 不讀寫；還沒產生也不算錯）
+# 0.Index.md ＋ stateAnalysis Skill 產出的 AnalysisResult.md（collectState 只讀不寫；還沒產生也不算錯）
 PROTECTED = REQUIRED | {"AnalysisResult.md"}
-# 舊版 collectState 產生、現已停用的檔：purge 一律刪除
-OBSOLETE = {"StateAnalysis.md"}
 FOLDER_RE = re.compile(r"^[a-z]{2,3}_state$")
 # yyyyMMdd_ 或 yyyyMM_ 開頭
 DATE_PREFIX_RE = re.compile(r"^(\d{4})(\d{2})(\d{2})?_")
@@ -199,7 +198,7 @@ def cmd_window(a) -> int:
     out(f"- 當月彙整檔：{today:%Y%m}_{cc.upper()}_{DIGEST_MARK}.md")
     olds = [p.name for p in iter_files(folder)
             if not (p.name in PROTECTED and p.parent == folder)
-            and (p.name in OBSOLETE or (prefix_date(p.name)[0] or today) < start)]
+            and (prefix_date(p.name)[0] or today) < start]
     out(f"- 窗口外待 purge：{len(olds)} 個" + ("（先跑 purge --apply）" if olds else ""))
     urls = known_urls(folder)
     if a.scratch:
@@ -225,9 +224,6 @@ def cmd_purge(a) -> int:
         rel = p.relative_to(folder).as_posix()
         if p.name in PROTECTED and p.parent == folder:
             keep.append((rel, "受保護檔", "-"))
-            continue
-        if p.name in OBSOLETE and p.parent == folder:
-            drop.append((rel, "已停用檔（collectState 不再產生）", "-"))
             continue
         d, how = file_date(p)
         (keep if d >= cutoff else drop).append((rel, how, d.isoformat()))
@@ -645,9 +641,6 @@ def cmd_check(a) -> int:
         rel = p.relative_to(folder).as_posix()
         if p.name in PROTECTED and p.parent == folder:
             continue
-        if p.name in OBSOLETE and p.parent == folder:
-            issues.append(f"已停用檔仍在：{rel} → purge --apply")
-            continue
         if p.suffix.lower() != ".md":
             hint = "（已有同名 .md，確認內容後可刪）" if p.with_suffix(".md").exists() else ""
             issues.append(f"非 .md 殘留：{rel}{hint}")
@@ -690,6 +683,60 @@ def cmd_check(a) -> int:
     return 1 if issues else 0
 
 
+# ───────────────────────── selftest ─────────────────────────
+def cmd_selftest(_) -> int:
+    import contextlib
+    import io
+    import tempfile
+    D = dt.date
+    bad = [f"{name}：{got!r}，應為 {want!r}" for name, got, want in (
+        ("月底回推", months_ago(D(2026, 3, 31), 1), D(2026, 2, 28)), ("跨年回推", months_ago(D(2026, 1, 15), 1), D(2025, 12, 15)),
+        ("日檔前綴", prefix_date("20261115_News_X.md"), (D(2026, 11, 15), "day")),
+        ("月檔前綴", prefix_date("202611_JP_輿情新聞.md"), (D(2026, 11, 30), "month")),
+        ("壞日期", prefix_date("20261345_X.md"), (None, None)), ("只有年月", parse_published("2026-11"), D(2026, 11, 30)),
+        ("過短網頁", quality("短", ".html")[0], False), ("短 CSV 可收", quality("a,b\n" * 10, ".csv")[0], True),
+        ("封鎖頁", quality("Just a moment " * 30, ".html")[0], False),
+        ("CID 亂碼", quality("(cid:12)" * 60, ".pdf")[0], False)) if got != want]
+    body = "正文內容" * 60
+    with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.TextIOWrapper(io.BytesIO(), "utf-8")):
+        f, s = Path(tmp) / "jp_state", Path(tmp) / "s"
+        f.mkdir()
+        for n in ("20261215_News_A_x.md", "20261101_News_B_old.md", "AnalysisResult.md",
+                  "202612_JP_輿情新聞.md", "202611_JP_輿情新聞.md"):
+            (f / n).write_text(body, encoding="utf-8")
+        ns = argparse.Namespace(folder=str(f), today="2026-12-24", months=1, scratch=str(s), apply=False,
+                                manifest=[str(s / "m*.jsonl")])
+        cmd_purge(ns)
+        if len(list(f.iterdir())) != 5:
+            bad.append("purge dry-run 不可刪檔")
+        ns.apply = True
+        cmd_purge(ns)
+        left = {p.name for p in f.iterdir()}
+        if left != {"202611_JP_輿情新聞.md", "202612_JP_輿情新聞.md", "20261215_News_A_x.md", "AnalysisResult.md"}:
+            bad.append(f"purge --apply 後剩 {left}")
+        s.mkdir()
+        (s / "m1.jsonl").write_text(json.dumps({"file": "20261215_News_A_x.html", "url": "https://e.com/a",
+                                                "published": "2026-12-15", "type": "News"}) + "\n", encoding="utf-8")
+        cmd_finalize(ns)
+        cmd_window(ns)
+        if (s / "state_known_urls.txt").read_text(encoding="utf-8").strip() != "https://e.com/a":
+            bad.append("finalize → window 的已收 URL 清單不對")
+        if cmd_check(ns) != 0:
+            bad.append("check 應全部通過")
+        (f / "x.pdf").write_bytes(b"%PDF")
+        if cmd_check(ns) != 1:
+            bad.append("殘留 PDF 時 check 應失敗")
+        try:
+            safe_folder(tmp)
+            bad.append("safe_folder 沒擋下非 _state 資料夾")
+        except SystemExit:
+            pass
+    for b in bad:
+        out(f"FAIL {b}")
+    out(f"selftest：{'FAIL' if bad else 'OK'}")
+    return 1 if bad else 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="collectState helper")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -709,8 +756,9 @@ def main() -> int:
         if name == "finalize":
             s.add_argument("--manifest", nargs="*", default=[],
                            help="一或多個 manifest 路徑，可用萬用字元（.json 陣列或 .jsonl）")
+    sub.add_parser("selftest")
     a = ap.parse_args()
-    return {"window": cmd_window, "purge": cmd_purge, "convert": cmd_convert,
+    return {"selftest": cmd_selftest, "window": cmd_window, "purge": cmd_purge, "convert": cmd_convert,
             "finalize": cmd_finalize, "check": cmd_check}[a.cmd](a)
 
 

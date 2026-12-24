@@ -3,6 +3,7 @@
 
 用法：
   python .claude/skills/collectStk/scripts/inventory.py <公司資料夾> [--ticker 3445] [--json]
+  python .claude/skills/collectStk/scripts/inventory.py selftest   # 檔名與內容判斷的離線自檢
 
 只讀不寫。認得統一命名與 §7.1 列出的舊命名；日股另用檔頭內容判斷實際文件種類
 （有価証券報告書／半期報告書／決算短信／資産運用報告），因為舊檔常把決算短信存成 _Quarter_。
@@ -120,7 +121,45 @@ def classify(p: Path) -> dict:
     return {"file": p.name, "category": "其他", "period": "", "ticker": "", "edinet_suffix": False}
 
 
+def selftest() -> int:
+    """改 RULES／KIND_PATTERNS 後必跑：每種命名各一例，加上曾經判錯的例子。"""
+    import tempfile
+    names = {
+        "UHS_AnnualReport_2025": ("年報", "2025"), "3445_AnnualReport_2025_EDINET": ("年報", "2025"),
+        "2971_AnnualReport_2026Jul": ("年報", "2026Jul"), "UHS_Quarter_2026Q3": ("季報", "2026Q3"),
+        "02318_Quarter_2026H1_HKEX": ("季報", "2026H1"), "02318_AnnualReport_2025_Results": ("年報(業績公告)", "2025"),
+        "2026042200516": ("港股(HKEX 編號原名)", "2026042200516"),
+        "20260428_2025年年報": ("年報(中文原名)", "2025"), "20250828_2025年中期報告": ("半年報(中文原名)", "2025"),
+        "2022年報2022_2245_20230601F04": ("年報(TWSE原名)", "2022"), "202603_2881_AI1": ("季報(TWSE原名)", "202603"),
+        "evtc-20260630": ("SEC原檔名(看檔頭)", "20260630"), "UHS_10Q_2026-03-31": ("季報(10-Q)", "2026-03-31"),
+        "202612_輿情新聞": ("輿情(當月)", "202612"), "2025_PublicOpinion": ("輿情(年度合併)", "2025"),
+        "sector": ("其他", ""),
+    }
+    heads = {
+        "決算短信\n半期報告書提出予定日 2026年11月14日": "決算短信", "半期報告書\n第38期": "半期報告書",
+        "Semi-Annual Report\nAnnual Report": "資産運用報告", "2026 年半年報": "?", "2025 年報": "年報",
+        "<!-- AI-META\nkind: interim_report 中期報告\n-->\n2025 Annual Report": "年報",
+    }
+    bad = [f"{n}：{got}，應為 {want}" for n, want in names.items()
+           if (got := (classify(Path(n + ".md"))["category"], classify(Path(n + ".md"))["period"])) != want]
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / "x.md"
+        for text, want in heads.items():
+            f.write_text(text, encoding="utf-8")
+            if (got := content_kind(f)) != want:
+                bad.append(f"內容「{text[:20]!r}」：{got}，應為 {want}")
+        f.write_text("重整延到 2026-11-30\n> 抓取時間：2026-10-05\n到期 2099-01-01\n", encoding="utf-8")
+        if latest_date(f) != "2026-10-05":
+            bad.append(f"latest_date：{latest_date(f)}，應為 2026-10-05")
+    for b in bad:
+        print("FAIL", b)
+    print(f"selftest：{'FAIL' if bad else 'OK'}（{len(names) + len(heads) + 1} 個案例）")
+    return 1 if bad else 0
+
+
 def main() -> None:
+    if sys.argv[1:] == ["selftest"]:
+        sys.exit(selftest())
     ap = argparse.ArgumentParser(description="collectStk 公司資料夾盤點")
     ap.add_argument("folder")
     ap.add_argument("--ticker", help="只列這個代碼的財報（雙重上市資料夾會混有另一市場代碼，如 3445 / 688432）")

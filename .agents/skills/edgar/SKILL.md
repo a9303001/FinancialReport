@@ -9,7 +9,10 @@ description: 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人�
 - **輸入**：ticker（如 `UHS`），也可用 CIK 或公司名。
 - **產出**：公司資料夾內的 `.md`（命名見 §5）、執行報告 `Log/edgar_Summary_{YYYYMMDD}.md`、錯誤報告 `Log/edgar_error.md`（§4）。
 - **流程**：ticker → CIK → submissions 申報清單 → 選最新 2 份年報 + 1 份季報（外國發行人：從大型 6-K 的附件找最新一期財報）→ 既有檔略過 → 下載 HTML → `Convert2md --html` → `verify`（補來源標頭）→ 回報 → §9。
-- **腳本**：`.claude/skills/edgar/scripts/edgar.py`（只用 Python 標準函式庫，Windows／macOS／Linux／雲端都能跑）；HTML→MD 轉換器在 `.claude/skills/Convert2md/scripts/html2md.py`；經驗庫 `references/lessons.md`、公司特例 `references/company_hints.json`。`.agents/skills/edgar/` 是給 Gemini、Codex 的鏡像，內容必須與 `.claude` 版完全相同（`selftest` 會檢查）。下文 `G` = `python .claude/skills/edgar/scripts/edgar.py`（macOS／Linux 用 `python3`；Gemini、Codex 用 `.agents/...`）。
+- **腳本**：`.claude/skills/edgar/scripts/edgar.py`，只用 Python 標準函式庫，Windows／macOS／Linux／雲端都能跑。
+- **指令縮寫**：下文 `G` = `python .claude/skills/edgar/scripts/edgar.py`（macOS／Linux 用 `python3`；Gemini、Codex 用 `.agents/...`）。
+- **鏡像**：`.agents/skills/edgar/` 給 Gemini、Codex 用，內容必須與 `.claude` 版完全相同（`selftest` 會檢查）。
+- **相關檔**：HTML→MD 轉換器 `.claude/skills/Convert2md/scripts/html2md.py`；經驗庫 `references/lessons.md`；公司特例 `references/company_hints.json`。
 
 ## 1. 執行流程（依序執行）
 
@@ -17,8 +20,12 @@ description: 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人�
 2. **自檢**：`G selftest --offline`（約 1 秒）。如果有 FAIL，就先依 §9 修好再繼續。
 3. **檢查連線**：`G checkua`。如果結束碼是 2（被 SEC 擋 `BLOCKED`，已寫 `Log/edgar_error.md`），就把修法（§3）告訴使用者，本次改走 collectStk §7.3 美股的其他來源。
 4. **列清單**：`G list --code {TICKER}`，核對公司、期別、預定檔名、`[本機已有 …]`。如果對到多家，就改用 CIK；查無就 `G lookup 公司名`。
-5. **下載**：`G download --code {TICKER}`。已有的期別自動略過（§5.3）；找不到公司資料夾會自動建 `{TICKER}/`；公司資料夾不叫 `{TICKER}` 時，加 `--out "<資料夾>"` 指定，或用 `G hint --code {TICKER} --set folder=<資料夾>` 記下來，之後自動套用。
-6. **轉檔**：如果步驟 5 印出 `CONVERT2MD_SCOPE=...`，就執行 `Convert2md` skill，`<SCOPE>` 填該公司資料夾的絕對路徑，`scan_pending.py` 加 `--html`（有印 `CONVERT2MD_HTML=1` 時必加）；否則（沒有新檔）跳過步驟 6、7。Convert2md 成功後會刪掉來源 `.htm`、只留 `.md`，所以下次 `download` 看到 `.md` 就略過該期別。
+5. **下載**：`G download --code {TICKER}`。
+   - 已有的期別自動略過（§5.3）；找不到公司資料夾會自動建 `{TICKER}/`。
+   - 公司資料夾不叫 `{TICKER}` 時，加 `--out "<資料夾>"` 指定，或用 `G hint --code {TICKER} --set folder=<資料夾>` 記下來，之後自動套用。
+6. **轉檔**：如果步驟 5 印出 `CONVERT2MD_SCOPE=...`，就執行 `Convert2md` skill；否則（沒有新檔）跳過步驟 6、7。
+   - `<SCOPE>` 填該公司資料夾的絕對路徑；有印 `CONVERT2MD_HTML=1` 時，`scan_pending.py` 必加 `--html`。
+   - Convert2md 成功後會刪掉來源 `.htm`、只留 `.md`，所以下次 `download` 看到 `.md` 就略過該期別。
 7. **驗證**：`G verify --code {TICKER}`。如果有 ❌：殘留標籤 → 修 html2md（§9）；表單／期末日不符 → 刪掉後加 `--force` 重抓。
 8. **回報**：讀執行報告，寫明期別、accession、提交日、略過／下載／缺口與推測原因（未申報、未在 SEC 註冊等）、最新流通股數。
 9. **經驗回寫與自我修正**：每次都依 §9 做，依據是報告的「本次觀察」與印出的 `LEARN:` 行。
@@ -40,9 +47,11 @@ description: 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人�
 | `lookup` | 用 ticker／CIK／公司名找公司 | `edgar.py lookup "universal health"` |
 | `list` | 列出要抓的年報／季報、預定檔名、本機是否已有，不下載 | `edgar.py list --code UHS` |
 | `download` | 下載 + 寫執行報告 | `edgar.py download --code EVTC` |
-| `verify` | Convert2md 後驗證 `.md`（存在、≥10KB、CID < 50、殘留 HTML/XBRL 標籤 < 50、前 2 萬字有公司名／CIK、檔頭 FORM 與期末日相符）＋補來源標頭＋把公司資訊寫進 `company_hints.json`；`--code` 預設上次 download 的公司 | `edgar.py verify --code EVTC` |
+| `verify` | Convert2md 後驗證 `.md`＋補來源標頭＋把公司資訊寫進 `company_hints.json`（檢查項見下）；`--code` 預設上次 download 的公司 | `edgar.py verify --code EVTC` |
 | `lesson` | 寫一條經驗到 `references/lessons.md`（同 key 改寫、自動同步 `.agents`） | `edgar.py lesson --section company --key "TLK 6-K" --text "…"` |
 | `hint` | 設定公司特例（`company_hints.json`，`download` 自動套用） | `edgar.py hint --code TM --set folder=7203Toyota` |
+
+`verify` 檢查項：存在、≥10KB、CID < 50、殘留 HTML/XBRL 標籤 < 50、前 2 萬字有公司名／CIK、檔頭 FORM 與期末日相符。
 
 `list`／`download` 參數：
 - `--annual N`／`--periodic M`：年報、季報份數（預設 2／1）；`--days N`：年報／10-Q 往回幾天（預設 800），6-K 固定看最近 400 天。
@@ -51,7 +60,12 @@ description: 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人�
 - `--include-amendments`：一併下載 10-K/A、10-Q/A、20-F/A（檔名加 `_Amend{accession}`）。
 - 只有 `download`：`--no-create`（找不到資料夾時報錯，不自動建）、`--force`（已存在也重抓）。
 
-`hint --set` 可用的 key：`folder`（資料夾名）、`sixk_min_size`（6-K 候選最小 bytes，預設 400000）、`sixk_doc_type`（偏好的 6-K 附件類型，如 `EX-99.2`）；value 留空 = 刪除；`--note` 寫一句備註。`lesson --section` 可用 `sec`、`company`、`naming`、`convert`（對應 lessons.md 的 A～D 節）。
+`hint` 參數：
+
+- `--set` 可用的 key：`folder`（資料夾名）、`sixk_min_size`（6-K 候選最小 bytes，預設 400000）、`sixk_doc_type`（偏好的 6-K 附件類型，如 `EX-99.2`）；value 留空 = 刪除。
+- `--note`：寫一句備註。
+
+`lesson --section` 可用 `sec`、`company`、`naming`、`convert`（對應 lessons.md 的 A～D 節）。
 
 結束碼：`0` 成功、`1` 一般錯誤、`2` 被 SEC 擋（`BLOCKED`）、`3` 腳本 bug（`SCRIPT_BUG`）。
 
@@ -81,9 +95,14 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 | 申報人 | 年報 | 季報 |
 | :--- | :--- | :--- |
 | 美國公司（有 10-K/10-Q） | 最新 2 份 10-K（含 10-KT） | 最新 1 份 10-Q（依期末日，不是提交日） |
-| 外國發行人（20-F/40-F） | 最新 2 份 20-F／40-F | 最近 400 天、整份提交 ≥ 400KB 的 6-K，最多看 12 份：讀每個 HTML 附件前 1.5MB，財報關鍵字 ≥ 3 個且找得到期末日者為候選，挑期末日最新的那份（同一期重送時取分數高、較新者） |
+| 外國發行人（20-F/40-F） | 最新 2 份 20-F／40-F | 1 份 6-K 財報（挑法見下） |
 
-- 10-K 的財報放在 EX-13（給股東的年報）時，自動一併下載成 `{檔名}_EX13`。6-K 附件是 PDF 時本版不會自動挑（只看 HTML），報告會出現觀察 → 請人工下載並用 `hint` 記下。
+- **6-K 挑法**：
+  1. 最近 400 天、整份提交 ≥ 400KB 的 6-K，最多看 12 份；每份讀各 HTML 附件的前 1.5MB。
+  2. 財報關鍵字 ≥ 3 個且找得到期末日者為候選。
+  3. 挑期末日最新的那份；同一期重送時取分數高、較新者。
+- 10-K 的財報放在 EX-13（給股東的年報）時，自動一併下載成 `{檔名}_EX13`。
+- 6-K 附件是 PDF 時本版不會自動挑（只看 HTML），報告會出現觀察 → 請人工下載並用 `hint` 記下。
 
 ### 5.2 檔名（沿用 collectStk §7.1）
 
@@ -96,14 +115,17 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 | 修正申報 | 原檔名 + `_Amend{accession 去 -}` | `UHS_AnnualReport_2025_Amend000095017026000009` |
 | 同名檔其實是別種文件（新聞稿、別期） | 加 `_EDGAR` 並存，不覆蓋 | `ZZ_Quarter_2026Q3_EDGAR` |
 
-- `{FY}`／`Q{N}` 優先用 XBRL DEI（companyfacts 的 `fy`／`fp`，= DocumentFiscalYearFocus／PeriodFocus）；沒有 XBRL 才用期末日 + `fiscalYearEnd` 推算。因為 Target 這類 1 月底結帳的公司，期末 2026-01-31 公司自稱 FY2025，日期推算會錯（2026-11 實測）。
+- `{FY}`／`Q{N}` 優先用 XBRL DEI（companyfacts 的 `fy`／`fp`，= DocumentFiscalYearFocus／PeriodFocus）；沒有 XBRL 才用期末日 + `fiscalYearEnd` 推算。
+  - 原因：Target 這類 1 月底結帳的公司，期末 2026-01-31 公司自稱 FY2025，日期推算會錯（2026-11 實測）。
 - 52/53 週會計年度：期末落在月初 1～7 日視為上個月底（2026-01-03 → FY2025）。
 
 ### 5.3 已涵蓋就略過（不重複下載）
 
 同資料夾有下列任一檔，就視為已有，`list` 會標 `[本機已有 …]`：
-- 新命名、`_EDGAR` 版本、舊命名 `{T}_annual_{FY}`、`{T}_quarter_…`、`{T}_QuarterlyReport_…`、`{T}_10K_{期末日}`、`{T}_10Q_{期末日}`、`{T}_20F_{期末日}`、SEC 原檔名（`uhs-20260930`、`evtc-20251231`）；Q2 與 H1 互認。
-- 任意檔名的 `.md`（10-K／10-Q／20-F／40-F）：檔頭前 5000 字有 `FORM 10-K` 等字樣，且之後 4000 字內的「fiscal year／quarterly period ended {日期}」與期末日差 ≤ 7 天。`AnalysisResult`、`PublicOpinion`、輿情、`_Presentation_` 等分析檔不參與判定。
+- 新命名、`_EDGAR` 版本；Q2 與 H1 互認。
+- 舊命名：`{T}_annual_{FY}`、`{T}_quarter_…`、`{T}_QuarterlyReport_…`、`{T}_10K_{期末日}`、`{T}_10Q_{期末日}`、`{T}_20F_{期末日}`、SEC 原檔名（`uhs-20260930`、`evtc-20251231`）。
+- 任意檔名的 `.md`（10-K／10-Q／20-F／40-F）：檔頭前 5000 字有 `FORM 10-K` 等字樣，且之後 4000 字內的「fiscal year／quarterly period ended {日期}」與期末日差 ≤ 7 天。
+  - `AnalysisResult`、`PublicOpinion`、輿情、`_Presentation_` 等分析檔不參與判定。
 - 如果檔名對上但檔頭是別的表單或別期，就不算已有；新檔另存 `_EDGAR`。
 - `.htm` 已下載但還沒轉檔 → 狀態 `pending-convert`，照樣印 `CONVERT2MD_SCOPE`。
 
@@ -139,28 +161,38 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 
 | 觀察種類 | 寫到哪 | 指令 |
 | :--- | :--- | :--- |
-| 只跟某家公司有關（資料夾不同名、財報放在 EX-13／特定 6-K 附件、6-K 很小、多類股沒有 dei 股數） | `company_hints.json`（機器用）＋ lessons「B. 公司特例」（人看） | `G hint --code T --set k=v --note "…"`；`G lesson --section company --key "{T} …" --text "…"` |
+| 只跟某家公司有關（例：資料夾不同名、財報放在特定附件、多類股沒有 dei 股數） | `company_hints.json`（機器用）＋ lessons「B. 公司特例」（人看） | `G hint --code T --set k=v --note "…"`；`G lesson --section company --key "{T} …" --text "…"` |
 | SEC 通用行為（新封鎖方式、端點欄位變了、分頁、Range） | lessons「A. SEC／EDGAR 行為」 | `G lesson --section sec --key … --text …` |
 | FY／季別命名、DEI 與日期推算不一致的新型態 | lessons「C. 命名與會計年度」；規則錯 → 改腳本 + selftest 案例 | `G lesson --section naming …` |
 | html2md 轉壞（殘留標籤、表格亂、標題錯） | 修 `Convert2md/scripts/html2md.py` + selftest 案例；lessons「D.」 | `G lesson --section convert …` |
 | 腳本或本文件寫錯 | 直接修（§9.2） | — |
 
-寫法：一條一事實、附證據（accession、檔名、HTTP 狀態）；同一件事用同一個 `--key` 改寫舊條目（合併不追加）；已被腳本處理掉的觀察（例如 DEI 修正 FY 已自動採用）只在第一次遇到新型態時記一次。沒有新發現就不寫，並在回報寫「本次無新經驗」。
+寫法：
+
+- 一條一事實、附證據（accession、檔名、HTTP 狀態）；同一件事用同一個 `--key` 改寫舊條目（合併不追加）。
+- 已被腳本處理掉的觀察（例如 DEI 修正 FY 已自動採用）只在第一次遇到新型態時記一次。
+- 沒有新發現就不寫，並在回報寫「本次無新經驗」。
 
 ### 9.2 自我修正
 
-觸發條件（任一成立就要修）：`Log/edgar_error.md` 本次新增 `SCRIPT_BUG` 或 `SELFTEST_FAIL`；`selftest` 有 FAIL；實際行為與本文件不符（欄位變了、命名算錯、既有檔沒被認出而重複下載、文件寫的參數不存在、Convert2md 介面變了）；使用者指出錯誤。修正流程：
+觸發條件（任一成立就要修）：
+
+- `Log/edgar_error.md` 本次新增 `SCRIPT_BUG` 或 `SELFTEST_FAIL`；或 `selftest` 有 FAIL。
+- 實際行為與本文件不符：欄位變了、命名算錯、既有檔沒被認出而重複下載、文件寫的參數不存在、Convert2md 介面變了。
+- 使用者指出錯誤。
+
+修正流程：
 
 1. 找出根因，直接改 `scripts/edgar.py` 和／或 `SKILL.md`；問題出在 `Convert2md`（含 `scripts/html2md.py`）時，改 `.claude/skills/Convert2md/`，步驟 4 一併同步到 `.agents/skills/Convert2md/`。
 2. 在 `selftest` 補一個案例，鎖住新發現的行為。
 3. 跑 `G selftest`（線上）→ 預期全部 PASS。
-4. 同步鏡像：執行 collectStk 的 `selfcheck.py` 修正模式（指令見 collectStk §10.2 第 1 步；會把 `.claude/skills/edgar/` 整個複製到 `.agents/skills/edgar/`，`.env` 除外），再跑一次 `G selftest --offline` 確認鏡像一致。`.claude/skills/edgar/` 是唯一編輯來源；`lesson`／`hint`／`verify` 寫的檔案會自動兩邊同步。
+4. 同步鏡像：跑 `python .claude/skills/collectStk/scripts/selfcheck.py --fix`（把 `.claude/skills/edgar/` 整個複製到 `.agents/skills/edgar/`，`.env` 除外），再跑一次 `G selftest --offline` 確認鏡像一致。
+   - `.claude/skills/edgar/` 是唯一編輯來源；`lesson`／`hint`／`verify` 寫的檔案會自動兩邊同步。
 5. 在 §10 變更紀錄加一行：日期、問題、修法。
 6. 重跑剛才失敗的步驟確認修好；commit 訊息以 `fix(edgar):`（純經驗更新用 `docs(edgar):`）開頭並 push（被 collectStk 呼叫時由 collectStk 統一 push）。
 7. 如果修不好（例：SEC 端故障、需要使用者設定 UA），就停止修改，回報使用者，並在 `Log/edgar_error.md` 留紀錄。
 
 ## 10. 變更紀錄
 
-- 2026-12-17：`write_summary()` 的 `Log/edgar_Summary_{yyyyMMdd}.md` 檔名與標頭日期改用台北時間（原用 `date.today()`，雲端容器為 UTC 會少一天；寫法與 edinet、hkexnews 相同）。驗證：`selftest --offline` 全過。
-- 2026-11-26 v1.0.0：新建。從 collectStk 移出所有 SEC EDGAR 處理（原 collectStk §7.3 美股、`references/sites_us_global.md` §7.3-US、§9 第 5 點 HTML 自轉）。功能：ticker/CIK 查詢、submissions 分頁補抓、companyfacts DEI 命名、外國發行人 6-K 財報判斷（依期末日）、EX-13、既有檔（檔名 + 檔頭）判定、`_EDGAR` 並存、`Log/edgar_error.md`／`edgar_Summary`、`verify` 補來源標頭、`lesson`／`hint` 經驗學習、`.agents` 鏡像；Convert2md 新增 `--html` 與 `scripts/html2md.py`。
-  - 開發實測即修：`list` 少 `--no-create` 參數 → SCRIPT_BUG（已修）；TM 6-K 期末日誤取比較期 2025-06-30、半年報 EX-99.2 認不出「through／first half ended」→ 改「足夠常出現的日期中取最新且 ≤ 提交日」並補 2 個 selftest；html2md 跨欄表頭錯位一欄 → 移到有資料的欄並補 selftest。
+- 2026-12-17：`Log/edgar_Summary_{yyyyMMdd}.md` 檔名與標頭日期改用台北時間（雲端容器為 UTC 會少一天）；`selftest --offline` 全過。
+- 2026-11-26 v1.0.0：新建。從 collectStk 移出所有 SEC EDGAR 處理；Convert2md 同時新增 `--html` 與 `scripts/html2md.py`。開發時修正的 6-K 期末日與表頭錯位見 lessons C、D 節。

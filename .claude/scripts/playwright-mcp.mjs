@@ -46,6 +46,12 @@ function expandGlob(pattern) {
     .filter((candidate) => existsSync(candidate));
 }
 
+// Playwright's own Chromium. Builds made since the switch to Chrome for Testing
+// use the "64"/"-arm64" folder names; older builds use the plain ones.
+function bundled(root, folders, exe) {
+  return root ? folders.map((folder) => path.join(root, 'chromium-*', folder, exe)) : [];
+}
+
 function browserCandidates() {
   const env = process.env;
   const home = env.HOME || env.USERPROFILE || '';
@@ -55,8 +61,8 @@ function browserCandidates() {
     const roots = [env.ProgramFiles, env['ProgramFiles(x86)'], env.LOCALAPPDATA].filter(Boolean);
     return [
       ...roots.map((r) => path.join(r, 'Google', 'Chrome', 'Application', 'chrome.exe')),
-      ...(pwPath ? [path.join(pwPath, 'chromium-*', 'chrome-win', 'chrome.exe')] : []),
-      path.join(env.LOCALAPPDATA || '', 'ms-playwright', 'chromium-*', 'chrome-win', 'chrome.exe'),
+      ...bundled(pwPath, ['chrome-win64', 'chrome-win'], 'chrome.exe'),
+      ...bundled(path.join(env.LOCALAPPDATA || '', 'ms-playwright'), ['chrome-win64', 'chrome-win'], 'chrome.exe'),
       ...roots.map((r) => path.join(r, 'Microsoft', 'Edge', 'Application', 'msedge.exe')),
     ];
   }
@@ -65,17 +71,19 @@ function browserCandidates() {
     return [
       '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
       '/Applications/Chromium.app/Contents/MacOS/Chromium',
-      ...(pwPath ? [path.join(pwPath, 'chromium-*', 'chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium')] : []),
-      path.join(home, 'Library', 'Caches', 'ms-playwright', 'chromium-*', 'chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'),
+      ...[pwPath, path.join(home, 'Library', 'Caches', 'ms-playwright')].flatMap((root) => [
+        ...bundled(root, ['chrome-mac-arm64', 'chrome-mac-x64'], 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'),
+        ...bundled(root, ['chrome-mac'], 'Chromium.app/Contents/MacOS/Chromium'),
+      ]),
     ];
   }
 
   return [
     // Cloud image ships this symlink; prefer it over any build-numbered dir.
-    ...(pwPath ? [path.join(pwPath, 'chromium'), path.join(pwPath, 'chromium-*', 'chrome-linux', 'chrome')] : []),
+    ...(pwPath ? [path.join(pwPath, 'chromium')] : []),
     '/opt/pw-browsers/chromium',
-    '/opt/pw-browsers/chromium-*/chrome-linux/chrome',
-    path.join(home, '.cache', 'ms-playwright', 'chromium-*', 'chrome-linux', 'chrome'),
+    ...[pwPath, '/opt/pw-browsers', path.join(home, '.cache', 'ms-playwright')].flatMap((root) =>
+      bundled(root, ['chrome-linux64', 'chrome-linux'], 'chrome')),
     '/opt/google/chrome/chrome',
     '/usr/bin/google-chrome-stable',
     '/usr/bin/google-chrome',

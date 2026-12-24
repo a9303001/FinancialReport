@@ -29,8 +29,8 @@ EXTS = {".pdf": "pdf"} | ({".htm": "html", ".html": "html"} if HTML else {})
 
 pending, skipped, total = [], 0, 0
 for dirpath, dirnames, filenames in os.walk(SCOPE):
-    dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
-    for fn in filenames:
+    dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)  # 排序，讓每次清單順序相同
+    for fn in sorted(filenames):
         kind = EXTS.get(os.path.splitext(fn)[1].lower())
         if not kind:
             continue

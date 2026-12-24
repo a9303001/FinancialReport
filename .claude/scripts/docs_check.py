@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+"""docs_check.py — 文件與 Skill 重寫的檢查工具（Routines_RewriteDocs.md 使用；只用標準函式庫）。
+
+  python3 .claude/scripts/docs_check.py check               # 平行跑全部自我檢查＋文件規則，約 10 秒
+  python3 .claude/scripts/docs_check.py sync [--prune]      # .claude/ → .agents/ 全樹鏡像
+  python3 .claude/scripts/docs_check.py lost --base <ref>   # 和改前版本比對，列出不見的章節、指令、網址、數字
+  python3 .claude/scripts/docs_check.py long [--max 200]    # 列出過長的行（一行塞多件事）
+  python3 .claude/scripts/docs_check.py selftest
+
+結束碼：0 通過；1 有 FAIL；2 參數或環境錯誤。lost 與 long 只列清單供人判斷，一律結束碼 0。
+"""
+from __future__ import annotations
+
+import argparse
+import filecmp
+import os
+import re
+import shutil
+import subprocess
+import sys
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+SRC, DST = REPO / ".claude", REPO / ".agents"
+SKIP = {"__pycache__", ".env", ".DS_Store", "worktrees"}
+# 權限與 MCP 設定由使用者決定：只比對、不複製（見 Routines_RewriteDocs.md §1.2）
+USER_OWNED = {"settings.json", "settings.local.json", "mcp_config.json"}
+MAX_LINES, MAX_DESC = 1000, 1024
+
+K = ".claude/skills"
+SELF_CHECKS = [  # (名稱, 指令)
+    ("collectStk selfcheck", [f"{K}/collectStk/scripts/selfcheck.py"]),
+    ("stateAnalysis selftest", [f"{K}/stateAnalysis/scripts/state_analysis_tools.py", "selftest"]),
+    ("sector_md check", [f"{K}/sector-router/scripts/sector_md.py", "check"]),
+    ("ArrangePublicOpinionMd selftest",
+     [f"{K}/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py", "--selftest"]),
+    ("InvestFolder selftest", [f"{K}/InvestFolder/scripts/invest_folder.py", "selftest"]),
+    ("InvestFolder check", [f"{K}/InvestFolder/scripts/invest_folder.py", "check"]),
+    ("github selftest", [f"{K}/github/scripts/github_ops.py", "selftest"]),
+    ("StockAnalysis check_result selftest", [f"{K}/StockAnalysis/scripts/check_result.py", "selftest"]),
+    ("collectState selftest", [f"{K}/collectState/scripts/state_tools.py", "selftest"]),
+    ("collectStk inventory selftest", [f"{K}/collectStk/scripts/inventory.py", "selftest"]),
+    ("collectStk check_md selftest", [f"{K}/collectStk/scripts/check_md.py", "selftest"]),
+    ("Convert2md selftest", [f"{K}/Convert2md/scripts/verify_and_report.py", "selftest"]),
+]
+
+
+# ------------------------------------------------------------------ 共用
+def read(p: Path) -> str:
+    return p.read_text(encoding="utf-8")
+
+
+def docs() -> list[Path]:
+    """範圍內的文件：根目錄 .md、llms.txt、.claude/skills 的 .md。"""
+    return sorted(REPO.glob("*.md")) + [REPO / "llms.txt"] + sorted((SRC / "skills").rglob("*.md"))
+
+
+def unfenced(text: str) -> str:
+    return re.sub(r"^(`{3,})[^\n]*\n.*?^\1\s*$", "", text, flags=re.M | re.S)
+
+
+def tree(root: Path) -> dict[str, Path]:
+    return {p.relative_to(root).as_posix(): p for p in root.rglob("*")
+            if p.is_file() and not SKIP & set(p.relative_to(root).parts) and p.suffix != ".pyc"}
+
+
+def mirror_diff() -> tuple[list[str], list[str]]:
+    """回傳（.claude 有、.agents 缺或不同；.agents 多出來）。"""
+    a, b = tree(SRC), tree(DST)
+    return (sorted(n for n in a if n not in b or not filecmp.cmp(a[n], b[n], shallow=False)),
+            sorted(set(b) - set(a)))
+
+
+# ------------------------------------------------------------------ check
+def frontmatter_errors(name: str, text: str) -> list[str]:
+    m = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    if not m:
+        return ["沒有 frontmatter"]
+    out = []
+    n = re.search(r"^name:\s*(.+)$", m.group(1), re.M)
+    d = re.search(r"^description:\s*(.+)$", m.group(1), re.M)
+    if not n or n.group(1).strip() != name:
+        out.append("name 與資料夾名稱不同")
+    if not d:
+        out.append("缺 description")
+    elif len(d.group(1)) > MAX_DESC:
+        out.append(f"description {len(d.group(1))} 字元 > {MAX_DESC}")
+    return out
+
+
+def duplicate_headings(text: str) -> list[str]:
+    """同一檔出現兩個相同的「有編號標題」：多半是 *.md merge=union 把兩個版本都留下。"""
+    heads = re.findall(r"^(#{1,4}\s+§?(?:\d+[.\s]|\d+(?:\.\d+)+\s|[〇一二三四五六七八九十]+、).*)$", unfenced(text), re.M)
+    return [h for h, n in Counter(heads).items() if n > 1]
+
+
+def rotation(name: str, text: str) -> list[tuple[int, str]]:
+    if name == "Routines_collectStk.md":
+        return [(int(d), f) for d, f in re.findall(r"^\| (\d+) \|[^|]*\|[^|]*\| `([^`]+)` \|", text, re.M)]
+    if name == "index.md":
+        part = text.split("### 4.1", 1)[-1].split("\n### ", 1)[0]
+        return [(int(d), f) for d, f in re.findall(r"^\| (\d+) \| `([^`]+)` \|", part, re.M)]
+    day, out = 0, []
+    for line in text.split("\n"):  # Routines_StockAnalysis.md
+        if m := re.match(r"### 執行日期 (\d+)", line):
+            day = int(m.group(1))
+        elif day and (m := re.match(r"- `COMPANY_FOLDER`：`?([^`\s（(]+)", line)):
+            out.append((day, m.group(1)))
+    return out
+
+
+def run_check(item: tuple[str, list[str]]) -> tuple[str, int, str]:
+    name, args = item
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8")
+    try:
+        r = subprocess.run([sys.executable, *args], cwd=REPO, env=env, capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", timeout=180)
+    except subprocess.TimeoutExpired:
+        return name, 1, "逾時 180 秒"
+    lines = [x for x in (r.stdout + r.stderr).splitlines() if x.strip()]
+    bad = [x.strip() for x in lines if re.match(r"\s*(FAIL|ERROR|WARN\s+W\d|❌)", x)]
+    return name, r.returncode, "；".join(bad[:6]) if r.returncode or bad else (lines[-1].strip()[:120] if lines else "")
+
+
+def cmd_check(_: argparse.Namespace) -> int:
+    fails: list[str] = []
+    if DST.is_dir():
+        diff, extra = mirror_diff()
+        fails += [f"鏡像不同：{n}" for n in diff] + [f".agents 多出：{n}" for n in extra]
+    for p in docs():
+        text, rel = read(p), p.relative_to(REPO).as_posix()
+        if (n := text.count("\n") + 1) > MAX_LINES:
+            fails.append(f"{rel}：{n} 行 > {MAX_LINES}")
+        fails += [f"{rel}：重複標題「{h}」" for h in duplicate_headings(text)]
+        if re.search(r"^(<{7} |>{7} |={7}$)", text, re.M):
+            fails.append(f"{rel}：殘留 merge 衝突標記")
+        if p.name == "SKILL.md":
+            fails += [f"{rel}：{e}" for e in frontmatter_errors(p.parent.name, text)]
+    if read(REPO / "CLAUDE.md").strip() != "@AGENTS.md":
+        fails.append("CLAUDE.md 不是單行 @AGENTS.md")
+    tables = {n: rotation(n, read(REPO / n))
+              for n in ("Routines_collectStk.md", "Routines_StockAnalysis.md", "index.md")}
+    base = tables["Routines_collectStk.md"]
+    if not base:
+        fails.append("Routines_collectStk.md 解析不到輪替表")
+    fails += [f"{n} 輪替表與 Routines_collectStk.md 不同：{sorted(set(t) ^ set(base))[:6] or '順序不同'}"
+              for n, t in tables.items() if t != base]
+    with ThreadPoolExecutor(len(SELF_CHECKS)) as ex:
+        for name, rc, msg in ex.map(run_check, SELF_CHECKS):
+            print(f"{'PASS' if rc == 0 else 'FAIL'}  {name}（rc={rc}）{msg}")
+            if rc:
+                fails.append(f"{name} 失敗")
+    for x in fails:
+        print("FAIL ", x)
+    print(f"[docs_check] {len(docs())} 份文件、輪替表 {len(base)} 間；{len(fails)} 個 FAIL")
+    return 1 if fails else 0
+
+
+# ------------------------------------------------------------------ sync
+def cmd_sync(a: argparse.Namespace) -> int:
+    diff, extra = mirror_diff()
+    src = tree(SRC)
+    for n in diff:
+        if n in USER_OWNED:
+            print("SKIP  ", n, "（權限／MCP 設定不同，請使用者決定）")
+            continue
+        (DST / n).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src[n], DST / n)
+        print("COPIED", n)
+    for n in extra:
+        if a.prune:
+            (DST / n).unlink()
+            print("PRUNED", n)
+        else:
+            print("EXTRA ", n, "（.claude 沒有；確認內容後加 --prune 刪除）")
+    left = mirror_diff()
+    print(f"[sync] 複製 {sum(n not in USER_OWNED for n in diff)}、剩餘差異 {len(left[0]) + len(left[1])}")
+    return 1 if left[0] or left[1] else 0
+
+
+# ------------------------------------------------------------------ lost
+def facts(text: str) -> dict[str, Counter]:
+    """文件裡「不能默默消失」的東西。"""
+    plain = re.sub(r"https?://\S+", " ", text)
+    return {
+        "章節": Counter(re.findall(r"^#{1,6}\s+(§?[A-Z]?\d*(?:\.\d+)*[A-Z]?)[.、\s]", unfenced(text), re.M)),
+        "程式碼": Counter(c.strip() for c in re.findall(r"`([^`\n]+)`", text)),
+        "網址": Counter(re.findall(r"https?://[^\s`）)」|]+", text)),
+        "數字": Counter(re.findall(r"(?<![\w.])\d[\d,]*(?:\.\d+)?%?(?![\w])", plain)),
+        "驗證標記": Counter(re.findall(r"\[(?:20\d\d-\d\d|未驗證)[^\]]*\]", text)),
+        "引用": Counter(re.findall(r"§\s?[A-Z]?\d+(?:\.\d+)*", text)),
+    }
+
+
+def lost(old: str, new: str) -> dict[str, list[str]]:
+    a, b = facts(old), facts(new)
+    out = {}
+    for kind in a:
+        if kind in ("驗證標記", "章節"):  # 次數變少也算
+            gone = [f"{k or '（無編號）'}×{n - b[kind][k]}" for k, n in a[kind].items() if b[kind][k] < n and k]
+        else:  # 換個位置或格式仍在文中就不算遺失
+            gone = [k for k in a[kind] if k not in b[kind] and k not in new]
+        if gone:
+            out[kind] = gone
+    return out
+
+
+def cmd_lost(a: argparse.Namespace) -> int:
+    files = [Path(f).resolve() for f in a.files] or docs()
+    total = 0
+    for p in files:
+        rel = p.relative_to(REPO).as_posix()
+        r = subprocess.run(["git", "-C", str(REPO), "show", f"{a.base}:{rel}"], capture_output=True)
+        if r.returncode:
+            print(f"== {rel}：{a.base} 沒有這個檔（新檔）")
+            continue
+        old, new = r.stdout.decode("utf-8"), read(p) if p.exists() else ""
+        if old == new:
+            continue
+        gone = lost(old, new)
+        total += sum(map(len, gone.values()))
+        o, n = old.count("\n"), new.count("\n")
+        print(f"== {rel}：{o} → {n} 行" + ("" if gone else "，沒有遺失"))
+        for kind, items in gone.items():
+            print(f"   {kind}（{len(items)}）：" + "｜".join(items[:a.limit]))
+    print(f"[lost] 共 {total} 項；逐項確認是「合併／刪過時」還是「漏掉」，漏掉就補回")
+    return 0
+
+
+# ------------------------------------------------------------------ long
+def cmd_long(a: argparse.Namespace) -> int:
+    n = 0
+    for p in docs():
+        in_front = False
+        for i, line in enumerate(read(p).split("\n"), 1):
+            if line == "---" and i < 12:
+                in_front = not in_front
+            if len(line) > a.max and not in_front:
+                n += 1
+                print(f"{p.relative_to(REPO).as_posix()}:{i}  {len(line)} 字元  {line[:50]}")
+    print(f"[long] {n} 行 > {a.max} 字元（frontmatter 不算）")
+    return 0
+
+
+# ------------------------------------------------------------------ selftest
+def cmd_selftest(_: argparse.Namespace) -> int:
+    old = "## 1. 甲\n跑 `a.py --x`，門檻 5%（[2026-11]）見 https://e.com/a\n### 1.1 乙\n"
+    cases = [
+        (lost(old, old), {}),
+        (set(lost(old, "## 1. 甲\n")), {"章節", "程式碼", "網址", "數字", "驗證標記"}),
+        (lost("`a b`", "指令：a b"), {}),
+        (duplicate_headings("## 1. 甲\n## 1. 甲\n"), ["## 1. 甲"]),
+        (duplicate_headings("## 1. 甲\n```\n## 1. 甲\n```\n"), []),
+        (frontmatter_errors("x", "---\nname: x\ndescription: d\n---\n"), []),
+        (frontmatter_errors("x", "---\nname: y\n---\n"), ["name 與資料夾名稱不同", "缺 description"]),
+        (rotation("Routines_StockAnalysis.md", "### 執行日期 7\n- `COMPANY_FOLDER`：UHS\n"), [(7, "UHS")]),
+        (rotation("Routines_collectStk.md", "| 7 | `UHS` | `U` | `UHS` | 美股 |\n"), [(7, "UHS")]),
+        (rotation("index.md", "### 4.1 現役\n| 7 | `UHS` | UHS | 美股 |\n### 4.2\n| 8 | `X` | X |\n"), [(7, "UHS")]),
+    ]
+    bad = [i for i, (got, want) in enumerate(cases, 1) if got != want]
+    for i in bad:
+        print(f"FAIL #{i}：{cases[i - 1][0]!r} ≠ {cases[i - 1][1]!r}")
+    print(f"selftest：{'FAIL' if bad else 'OK'}（{len(cases) - len(bad)}/{len(cases)}）")
+    return 1 if bad else 0
+
+
+def main() -> int:
+    for s in (sys.stdout, sys.stderr):
+        if hasattr(s, "reconfigure"):
+            s.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser(description="文件與 Skill 重寫的檢查工具")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("check").set_defaults(fn=cmd_check)
+    sub.add_parser("selftest").set_defaults(fn=cmd_selftest)
+    p = sub.add_parser("sync")
+    p.add_argument("--prune", action="store_true", help="刪除 .agents 多出來的檔")
+    p.set_defaults(fn=cmd_sync)
+    p = sub.add_parser("lost")
+    p.add_argument("--base", required=True, help="改前的 git ref，例 origin/master")
+    p.add_argument("--limit", type=int, default=60, help="每類最多列幾項")
+    p.add_argument("files", nargs="*")
+    p.set_defaults(fn=cmd_lost)
+    p = sub.add_parser("long")
+    p.add_argument("--max", type=int, default=200)
+    p.set_defaults(fn=cmd_long)
+    a = ap.parse_args()
+    if not (REPO / "AGENTS.md").is_file():
+        print(f"[中止] 找不到 {REPO}/AGENTS.md", file=sys.stderr)
+        return 2
+    try:
+        return a.fn(a)
+    except BrokenPipeError:  # 輸出接 | head 時提早結束
+        sys.stdout = open(os.devnull, "w")
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

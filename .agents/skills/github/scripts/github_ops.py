@@ -101,8 +101,39 @@ def check_mirror_equal() -> list[str]:
     return errs
 
 
+def upsert_lesson(lines: list[str], hdr: str, key: str, entry: str) -> tuple[list[str], bool]:
+    """在 hdr 區塊新增一條經驗；同 key 就整條換掉（含縮排的子條列與續行）。回傳 (新內容, 是否覆寫)。"""
+    lines = list(lines)
+    start = lines.index(hdr)
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    key_pat = re.compile(rf"^- \[\d{{4}}-\d{{2}}\] \*\*{re.escape(key)}\*\*：")
+    for i in range(start + 1, end):
+        if key_pat.match(lines[i]):
+            j = i + 1
+            while j < end and lines[j].startswith((" ", "\t")):
+                j += 1
+            lines[i:j] = [entry]
+            return lines, True
+    while end > start + 1 and not lines[end - 1].strip():
+        end -= 1
+    lines.insert(end, entry)
+    return lines, False
+
+
+def check_upsert() -> list[str]:
+    old = ["## A", "", "- [2026-01] **k**：舊", "  - 舊子條列", "- [2026-01] **z**：留", "", "## B", "- x"]
+    new, hit = upsert_lesson(old, "## A", "k", "- [2026-02] **k**：新")
+    bad = []
+    if not hit or new != ["## A", "", "- [2026-02] **k**：新", "- [2026-01] **z**：留", "", "## B", "- x"]:
+        bad.append(f"lesson 覆寫多行條目沒有整條換掉：{new}")
+    new, hit = upsert_lesson(old, "## A", "n", "- n")
+    if hit or new[5] != "- n" or new[6] != "":
+        bad.append(f"lesson 新增條目位置不對：{new}")
+    return bad
+
+
 def cmd_selftest(_: argparse.Namespace) -> int:
-    fails: list[str] = []
+    fails: list[str] = check_upsert()
     skill_md = MASTER_DIR / "SKILL.md"
     lessons_md = MASTER_DIR / "references" / "lessons.md"
 
@@ -170,31 +201,10 @@ def cmd_lesson(args: argparse.Namespace) -> int:
 
     entry = f"- [{taipei_ym()}] **{key}**：{text}"
     lines = lessons_md.read_text(encoding="utf-8").splitlines()
-    try:
-        start = lines.index(hdr)
-    except ValueError:
+    if hdr not in lines:
         print(f"ERROR: lessons.md 找不到標題 {hdr}", file=sys.stderr)
         return 1
-
-    end = len(lines)
-    for i in range(start + 1, len(lines)):
-        if lines[i].startswith("## "):
-            end = i
-            break
-
-    key_pat = re.compile(rf"^- \[\d{{4}}-\d{{2}}\] \*\*{re.escape(key)}\*\*：")
-    replaced = False
-    for i in range(start + 1, end):
-        if key_pat.match(lines[i]):
-            lines[i] = entry
-            replaced = True
-            break
-
-    if not replaced:
-        insert_at = end
-        while insert_at > start + 1 and lines[insert_at - 1].strip() == "":
-            insert_at -= 1
-        lines.insert(insert_at, entry)
+    lines, replaced = upsert_lesson(lines, hdr, key, entry)
 
     new_total = line_count(skill_md) + len(lines)
     if new_total > MAX_TOTAL_LINES:
@@ -231,7 +241,7 @@ def cmd_preflight(_: argparse.Namespace) -> int:
 
     print(f"branch: {branch}")
     if branch != "master":
-        warns.append(f"目前分支為 {branch}（預設分支是 master）")
+        print("（工作分支：雲端的正常狀態，推送後開 PR；要直推請先切回 master）")
 
     if fetch_spec and "+refs/heads/*:" not in fetch_spec:
         print(f"refspec: {fetch_spec} (單分支追蹤：盤點遠端分支請改用 gh api 或 git ls-remote)")

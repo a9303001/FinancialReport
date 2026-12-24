@@ -1,6 +1,6 @@
 ---
 name: InvestFolder
-description: 讓 AI 看懂 FinancialReport 的 Invest/ 資料夾：持股活頁簿 `Invest/checkSheet.xlsx` 的工作表分類與欄位——Arr＝目前持股總表、每檔持股一張買賣紀錄表（＝持股清單的交易紀錄：買進、配息、配股、賣出、減資）、長＝持有 ≥ 1 年才賣的已實現紀錄、短＝未滿 1 年就賣的紀錄、名稱含「貸」（如安泰貸）＝用貸款買賣的紀錄、表名結尾加 e（如台產e）＝當年股利已領完；另說明 CalcRate.xlsb、隱藏表與已知資料瑕疵。使用者問持股、成本、損益、股利、已實現紀錄、貸款投資，或任何 Skill 要讀 Invest/ 時使用。附 scripts/invest_folder.py（selftest／check／summary；summary 另輸出每檔交易摘要、實收股利、成本殖利率與 --since 新交易）；check 發現文件與活頁簿不符（DRIFT）時，必須依 §11 自動修正本 Skill。
+description: 讓 AI 看懂 FinancialReport 的 Invest/ 資料夾：持股活頁簿 `Invest/checkSheet.xlsx` 的工作表分類與欄位——Arr＝目前持股總表、每檔持股一張買賣紀錄表（＝持股清單的交易紀錄：買進、配息、配股、賣出、減資）、長＝持有 ≥ 1 年才賣的已實現紀錄、短＝未滿 1 年就賣的紀錄、名稱含「貸」（如安泰貸）＝用貸款買賣的紀錄、表名結尾加 e（如台產e）＝當年股利已領完；另說明隱藏表與已知資料瑕疵。使用者問持股、成本、損益、股利、已實現紀錄、貸款投資，或任何 Skill 要讀 Invest/ 時使用。附 scripts/invest_folder.py（selftest／check／summary；summary 另輸出每檔交易摘要、實收股利、成本殖利率與 --since 新交易）；check 發現文件與活頁簿不符（DRIFT）時，必須依 §11 自動修正本 Skill。
 ---
 
 # InvestFolder — Invest 資料夾結構說明
@@ -13,7 +13,7 @@ description: 讓 AI 看懂 FinancialReport 的 Invest/ 資料夾：持股活頁�
 
 ## 不可違反規則
 
-1. **只讀不寫**：絕不修改、另存、重新計算或轉存 `Invest/` 內的 `.xlsx`、`.xlsb`；發現資料錯誤只回報，由使用者自己改，因為這是使用者手動維護的帳本。
+1. **只讀不寫**：絕不修改、另存、重新計算或轉存 `Invest/` 內的 `.xlsx`；發現資料錯誤只回報，由使用者自己改，因為這是使用者手動維護的帳本。
 2. **私人資料**：持股、成本、貸款金額只用在對話回覆與本 repo 內；不可放進對外服務的查詢字串（搜尋、API、爬蟲）。要查股價或新聞時只送股票代號或公司名稱。
 3. **目前持股以 Arr 為準**：Arr 列出的才是目前持有；個股表存在但 Arr 沒參照的視為異常（§3.3）。
 4. **讀快取值**：用 `openpyxl.load_workbook(path, data_only=True)` 讀 Excel 上次存檔時算好的值；要看公式另開 `data_only=False`。Python 不會重算公式，所以 Price 等手動輸入值是使用者最後存檔當下的數字，回覆時必須註明「活頁簿數值，非即時」。
@@ -38,7 +38,7 @@ python3 $S summary --since 2026-11-01   # 另列出這天之後的個股表交�
 | `--asof YYYY-MM-DD` | 今天 | 「近 12 個月實收股利」的基準日（區間 `asof − 365 天` < 日期 ≤ `asof`） |
 | `--since YYYY-MM-DD` | 無 | 列出這天（含）之後的個股表交易；`MyBuy_Analysis` 用上一版結果檔的日期偵測持股異動 |
 
-- 需要 `openpyxl`（`pip install openpyxl`）。讀 `CalcRate.xlsb` 另需 `pyxlsb`（`pip install pyxlsb`）；Windows 用 `python` 取代 `python3`。
+- 需要 `openpyxl`（`pip install openpyxl`）。Windows 用 `python` 取代 `python3`。
 - 結束碼：`0` 無 DRIFT；`1` 有 DRIFT（依 §11 修正）；`2` 找不到活頁簿或缺 `openpyxl`；`3` 腳本錯誤（輸出 `SCRIPT_BUG`＋traceback，依 §11 修腳本）或 `selftest` 有 FAIL（印 `FAIL #N`）。
 
 ## 1. 資料夾結構
@@ -46,13 +46,12 @@ python3 $S summary --since 2026-11-01   # 另列出這天之後的個股表交�
 ```text
 Invest/
 ├── checkSheet.xlsx    # 持股活頁簿（主檔）：目前持股、每檔買賣紀錄、已實現（長／短）、貸款投資
-├── bak/               # 使用者自己留的備份（例 checkSheet202612.xlsx），不讀、不改
-└── CalcRate.xlsb      # 個股長期報酬試算（§8.2），與持股帳本無連動
+└── bak/               # 使用者自己留的備份（例 checkSheet202612.xlsx），不讀、不改
 ```
 
-- 2026-12-22 實測：repo 內有 `checkSheet.xlsx` 與 `bak/checkSheet202612.xlsx`（2026-12-18 加入，內容與主檔相同；一律只讀主檔，因為備份不會更新）；`CalcRate.xlsb` 在 2026-12-14 的同步 commit 中被刪除，可能只留在使用者本機。找不到時就回覆「repo 內沒有 CalcRate.xlsb」，不要自行重建。
-- 檔名是 **`checkSheet.xlsx`**（2026-12-13 由 `check sheet.xlsx` 改名；Linux 區分大小寫，`c` 小寫、`S` 大寫）。腳本會依序找 `checkSheet.xlsx`、`CheckSheet.xlsx`、`check sheet.xlsx`、`check_sheet.xlsx`、`checksheet.xlsx`，以及去掉空白／底線／連字號後不分大小寫等於 `checksheet.xlsx` 的檔；找到的檔名不是 `checkSheet.xlsx` 時 `check` 報 DRIFT。
-- `Invest/` 由使用者手機或電腦同步（commit 訊息如 `Last Sync: … (Mobile)`）；AI 不 commit 這兩個檔的變更。
+- **只讀主檔** `checkSheet.xlsx`，不讀 `bak/`（例 `bak/checkSheet202612.xlsx`），因為備份不會更新。
+- **檔名區分大小寫**：`c` 小寫、`S` 大寫，因為雲端是 Linux。使用者改名時，腳本仍會依序找 `CheckSheet.xlsx`、`check sheet.xlsx`、`check_sheet.xlsx`、`checksheet.xlsx`，以及去掉空白／底線／連字號後不分大小寫等於 `checksheet.xlsx` 的檔，並由 `check` 報 DRIFT。
+- `Invest/` 由使用者手機或電腦同步（commit 訊息如 `Last Sync: … (Mobile)`）；AI 不 commit 這個資料夾的變更。
 
 ## 2. 工作表分類規則（依序判定，先符合先算）
 
@@ -62,7 +61,7 @@ Invest/
 | 2 | 名稱 = `長` | 已實現：長期 | 持有 ≥ 1 年才賣（§5） |
 | 3 | 名稱 = `短` | 已實現：短期 | 未滿 1 年就賣（§5） |
 | 4 | 名稱含 `貸` | 貸款投資紀錄 | 例 `安泰貸`（§6） |
-| 5 | 隱藏工作表 | 舊資料／參考 | 例 `GVI`、`GVI_Arrange`（§8.1） |
+| 5 | 隱藏工作表 | 舊資料／參考 | 例 `GVI`、`GVI_Arrange`（§8） |
 | 6 | A1 = `日期` 且 D1 = `股數` | 個股買賣紀錄表 | 每檔目前持股一張（§4） |
 | 7 | 都不符合 | 未知 | `check` 報 DRIFT，依 §11 補寫本檔 |
 
@@ -110,7 +109,6 @@ Invest/
 
 ### 3.3 與 repo 其他檔的關係
 
-- `Analysis/MyBuy.md` 是 Arr B～E 欄的舊手動複本（Tab 分隔：No.、name、股數、買進價）。2026-12-13 起 `Analysis/MyBuy_Analysis.md` 改讀 Arr＋個股表，不再讀它；2026-12-15 實測這個檔已不在 repo。如果它又出現，`check` 會比對兩者並報 INFO（以 Arr 為準），本 Skill 不修改它。
 - 持股對應的公司資料夾：用代號比對 repo 根目錄資料夾前綴，例 `2832` → `2832台產/`、`02318` → `02318中國平安/`、`UHS` → `UHS/`。2026-12-13 沒有資料夾的有 `TM`（用 `7203Toyota/`）、`2887H` 台新庚特二、`54573` 宣德三。
 
 ## 4. 個股買賣紀錄表
@@ -239,19 +237,11 @@ Invest/
 5. 現價、匯率都是活頁簿手動值；需要即時數字時另查，並寫明兩者來源與日期。
 6. 回覆中列出 `check` 的 WARN（§9），讓使用者知道哪些數字不可信。
 
-## 8. 其他內容
-
-### 8.1 隱藏工作表
+## 8. 隱藏工作表
 
 - `GVI`：2015～2018 年的舊投資組合紀錄（股票、成本、比重），O～T 欄是月度投入資金、獲利、報酬率與 0056 報酬率比較。
 - `GVI_Arrange`：年度／月度報酬與 0056 比較，`FVSCHEDULE` 算累積報酬。
 - 兩張都是歷史參考，不代表目前持股；除非使用者問，否則不必讀。
-
-### 8.2 CalcRate.xlsb
-
-- 個股長期報酬試算（二進位 Excel，用 `pyxlsb` 讀，只能讀快取值）。2026-12 有 4 張表：`6121新普`、`2245 詠勝昌`、`3303岱稜`、`茂訊`。
-- 每張表從第 1 年到第 N 年依假設推算：表頭 `ini NtVlu`（期初每股淨值）、`End NtVlu`（期末每股淨值）、`ROE`、`ROE-CY`（保留盈餘再投資率 = ROE × (1 − 配息率)）、`C/E`（配息率）、`EPS`、`cash`（每股股利）、`P/E`、`Price`（第 1 年為買價負數，之後為股利或期末價）、`3Irr`（現金流序列，用來算 IRR）。
-- 這是使用者的估值假設，不是公司公布數字；引用時要標「使用者試算假設」，並與最新財報核對。
 
 ## 9. 已知資料瑕疵（`check` 的 WARN，2026-12-22 實測）
 
@@ -269,7 +259,7 @@ Invest/
 
 ## 10. 與其他 Skill／檔案的分工
 
-- `Analysis/MyBuy_Analysis.md`：持股追蹤 routine。每輪用本 Skill 的 `check` 與 `summary --json --since <上一版日期>` 讀 Arr（持股清單）與個股表（交易紀錄），不再讀 `Analysis/MyBuy.md`。
+- `Analysis/MyBuy_Analysis.md`：持股追蹤 routine。每輪用本 Skill 的 `check` 與 `summary --json --since <上一版日期>` 讀 Arr（持股清單）與個股表（交易紀錄）。
 - `StockAnalysis`、`collectStk`：分析或收集個股時，可用本 Skill 確認是否持有、成本與持有期間；公司資料夾對應見 §3.3。
 - 本 Skill 不做投資分析；需要分析個股時依 `AGENTS.md` 二、個股分析規則。
 
@@ -289,17 +279,13 @@ Invest/
 3. **驗證**：重跑 `selftest`（OK）與 `check`（DRIFT 0）。
 4. **同步**：`.claude/skills/InvestFolder/` 是唯一編輯來源，改完用 repo 共用的同步指令鏡像到 `.agents/skills/`（Gemini 讀這份），兩份內容必須相同：
    ```bash
-   python3 .claude/skills/collectStk/scripts/selfcheck.py --fix   # 預期 0 error
-   diff -r -x __pycache__ .claude/skills/InvestFolder .agents/skills/InvestFolder && echo SAME
+   python3 .claude/scripts/docs_check.py sync    # 預期「剩餘差異 0」；Windows 用 python
+   python3 .claude/scripts/docs_check.py check   # 預期 0 個 FAIL
    ```
-   - Windows 把 `python3` 換成 `python`。`selfcheck.py` 不能用時，才手動整個資料夾複製（`rm -rf .agents/skills/InvestFolder && cp -r .claude/skills/InvestFolder .agents/skills/`，再刪 `scripts/__pycache__`）。
 5. **紀錄**：在 §12 加一行變更紀錄（日期＋改了什麼＋原因），commit 訊息用 `InvestFolder: …`。
 6. **回報**：在回覆中說明修了什麼。
 
 ## 12. 變更紀錄
 
-- 2026-12-22（RewriteDocs）：活頁簿 2026-12-18 更新後，補 `.e` 後綴寫法、`bak/` 備份、匯率與 §9 `湧盛` 加權日期實測值；`base_name()` 去掉 `.e` 留下的句點並補 selftest（原本 `hk.春泉Reits.e` 會得到 `hk.春泉Reits.`）。
-- 2026-12-15（RewriteDocs）：§1 註明 `CalcRate.xlsb` 已不在 repo；§3.3 註明 `Analysis/MyBuy.md` 已不在 repo；§11 同步改用 repo 共用的 `selfcheck.py --fix`（與其他 Skill 一致）。
-- 2026-12-13：活頁簿已改名為 `checkSheet.xlsx`（`check` 報 DRIFT）→ 更新檔名與搜尋順序。使用者說明個股表＝持股清單的交易紀錄 → 新增 §4.4、`classify_row()`（新增 `share_adjust`、`capital_return`、`other_income`，減資退款與借券收入不再算股利）、`trade_stats()`、`summary` 交易摘要與 `--asof`／`--since`、交易列股數對帳 WARN、近 12 個月無配息 INFO；`MyBuy.md` 比對降為 INFO（routine 已改讀 Arr）。
-- 2026-12-13：§11 同步指令原用 `rsync`，雲端 container 沒有這個指令 → 改用 `cp -r`（另附 PowerShell 版）。
-- 2026-12-13：建立。依實際活頁簿修正使用者口述：檔名是 `check sheet.xlsx`（不是 `CheckSheet.xlsx`）；新增舊版 9 欄個股表（`詠勝昌`）、`面額變更` 代碼、`長`／`短` 持有期例外、貸款表含 6 家銀行、隱藏表 `GVI`／`GVI_Arrange` 與 `CalcRate.xlsb` 說明。
+- 2026-12-24（RewriteDocs）：刪掉已不在 repo 的 `CalcRate.xlsb`、`Analysis/MyBuy.md` 說明與對照程式碼；同步指令改用 `docs_check.py sync`。
+- 2026-12-22（RewriteDocs）：補 `.e` 後綴寫法與 `bak/` 備份；`base_name()` 去掉 `.e` 留下的句點。

@@ -197,7 +197,8 @@ def check_text(text: str, extra: int = 0) -> tuple[list[str], list[str], str]:
         stripped = [b.strip() for b in body]
         if ASK_H3 in stripped:
             j = stripped.index(ASK_H3)
-            answers = sum(1 for b in body[j + 1:] if b.startswith("- **"))
+            end = next((k for k in range(j + 1, len(body)) if body[k].startswith("### ")), len(body))
+            answers = sum(1 for b in body[j + 1:end] if b.startswith("- **"))  # 後面其他小節不算答案
             if extra and answers < extra:
                 fails.append(f"F05 「你問的問題」只有 {answers} 題答案，EXTRA_ANALYSIS 有 {extra} 題（§4.3）")
         elif extra:
@@ -429,6 +430,8 @@ def selftest() -> int:
     expect("出現合理價欄位", GOOD.replace("- **最大利多**", "- **合理價區間（推估）**：1,200 JPY\n- **最大利多**"), "F04")
     expect("缺 3 件新事小標", GOOD.replace(NEWS_H3, "### 新事"), "F05")
     expect("EXTRA 題數不足", GOOD, "F05", extra=3)
+    expect("後面小節的條目不算答案",
+           GOOD.replace("## 3. 利多與風險速覽", "### 補充\n\n- **甲**：1\n- **乙**：2\n\n## 3. 利多與風險速覽"), "F05", extra=3)
     expect("決策區長行", GOOD.replace("做汽車零件，賣給日本車廠", "零件" * 70), "F06")
     expect("決策區空話", GOOD.replace("可續抱", "持續觀察"), "F07")
     expect("表格", GOOD.replace("內容\n\n## 6.", "| a | b |\n|---|---|\n| 1 | 2 |\n\n## 6.", 1), "F08")
