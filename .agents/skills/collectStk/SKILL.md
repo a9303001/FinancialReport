@@ -36,7 +36,8 @@ description: 收集個股「最新財務報告（2 年報 + 1 季報）」與「
 | MCP 爬取 | `firecrawl_*`、Bright Data `web_fetch`／`search_engine`、`mcp__Apify__*`、`mcp__playwright__*`、Exa `web_search_exa` | 已連接的同名 MCP 工具 |
 | 呼叫其他 Skill | `Skill`（`edinet`、`hkexnews`、`edgar`、`mops`、`Convert2md`） | 直接讀該 skill 的 `SKILL.md` 照做 |
 
-- **內建工具** = `WebSearch`、`WebFetch`、`curl` 這類原生工具。`curl` 一律帶瀏覽器 User-Agent（下文寫 `<UA>`）：`-A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36"`。
+- **內建工具** = `WebSearch`、`WebFetch`、`curl` 這類原生工具。
+- `<UA>`＝`Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36`；`curl` 一律帶 `-A "<UA>"`。
 - Claude 的 MCP 工具如果是延遲載入（deferred），先用 `ToolSearch`（例：`select:mcp__brightdata__web_fetch`）載入再呼叫；搜不到才算「環境沒連上」。
 - 路徑代號：`<REPO>` = repo 根目錄；`<SK>` = `<REPO>/.claude/skills/collectStk`（Gemini 用 `.agents/skills/collectStk`，內容相同）；`<SCRATCH>` = 暫存目錄；`<資料夾>` = 公司資料夾的絕對路徑。
 
@@ -146,7 +147,7 @@ MCP 分兩類，故障原因與修法不同：
 2. **內建工具**：`curl`／`WebFetch`。
 3. **MCP 鏈**：`firecrawl_scrape` → Bright Data `web_fetch` → Apify → Playwright，依序遞補，任一成功即止；預檢停用的直接略過。
    - Apify 抓一般網頁用 `apify--web-fetch` 或 `apify/rag-web-browser`（`query` 填網址、`maxResults: 1`，一次約 0.01 CU）。
-   - `firecrawl_scrape` 只要指定段落的原文時，用 `formats: ["query"]` 搭 `queryOptions: {"prompt": "<要取的內容>", "mode": "directQuote"}`（約 5 credits，`prompt` 必填；工具 schema 沒列出但可用）[2026-12]；失敗或回空就改 `formats: ["markdown"]`。
+   - `firecrawl_scrape` 只要指定段落的原文時，用 `formats: ["query"]` 搭 `queryOptions: {"prompt": "<要取的內容>", "mode": "directQuote"}`（約 5 credits，`prompt` 必填）[2026-12]；失敗或回空就改 `formats: ["markdown"]`。
 4. **索引**：整條鏈失敗，或 §4 註明「只能取索引」時，用 `firecrawl_search`／Bright Data `search_engine`／Exa `web_search_exa`／`WebSearch`（搭 `site:` 或 `allowed_domains`），依 §3.6 標註。
 
 執行規則：
@@ -181,7 +182,7 @@ Playwright 的 snapshot、console log 會寫進 repo 根目錄 `.playwright-mcp/
 
 ## 4. 站點知識庫（依市場拆在 `references/`）
 
-> 每個站點一條，子項依序是「做法 → 限制 → 備援」，`[yyyy-mm]` 是最後驗證月份。只讀本次公司所屬市場的檔，加上英文圈通用檔。
+> 每個站點一條，子項依序是「做法 → 限制 → 備援」，`[yyyy-mm]` 是最後一次用到或驗證的月份。只讀本次公司所屬市場的檔，加上英文圈通用檔。
 
 ### 4.0 章節索引
 
@@ -191,7 +192,6 @@ Playwright 的 snapshot、console log 會寫進 repo 根目錄 `.playwright-mcp/
 | §4.2 | 台股（財報狗、鉅亨、MoneyDJ、PTT、Dcard…；TWSE 電子書／MOPS 在 mops skill） | `references/sites_tw.md` |
 | §4.3 | 港股／中國（HKEX 權益披露、富途、AAStocks、新浪、雪球、股吧、LIHKG…） | `references/sites_hk_cn.md` |
 | §4.4 | 日股（Yahoo JP、株探、みんかぶ、5ch、note、JAPAN-REIT.COM…） | `references/sites_jp.md` |
-| §4.5 | 印尼（美股 ADR 母股） | `references/sites_us_global.md` |
 
 ## 5. 已驗證的 API／站點 SOP（同樣在 `references/`）
 
@@ -200,7 +200,6 @@ Playwright 的 snapshot、console log 會寫進 repo 根目錄 `.playwright-mcp/
 | §5.1 | 鉅亨網關鍵字 API（台股新聞 + MOPS 重訊全文） | `references/sites_tw.md` |
 | §5.2 | 股市爆料同學會（CMoney）官方 API | `references/sites_tw.md` |
 | §5.3 | Reddit（Apify Actor） | `references/sites_us_global.md` |
-| §5.4 | HKEXnews 官方 JSON API（已移到 `hkexnews` skill，該節只留指引） | `references/sites_hk_cn.md` |
 | §5.5 | 東方財富股吧 | `references/sites_hk_cn.md` |
 | §5.6 | 雪球 | `references/sites_hk_cn.md` |
 
@@ -228,8 +227,8 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 
 | 類型 | 命名 | 範例 |
 | :--- | :--- | :--- |
-| 年報 | `{TICKER}_AnnualReport_{FY}.{ext}` | `5306_AnnualReport_2025.pdf` |
-| 季報 | `{TICKER}_Quarter_{FY}Q{N}.{ext}` | `5306_Quarter_2026Q2.pdf` |
+| 年報 | `{TICKER}_AnnualReport_{FY}.{ext}` | `8433_AnnualReport_2025.pdf` |
+| 季報 | `{TICKER}_Quarter_{FY}Q{N}.{ext}` | `8433_Quarter_2026Q2.pdf` |
 | 半年報 | `{TICKER}_Quarter_{FY}H1.{ext}` | `2245_Quarter_2026H1.pdf` |
 | J-REIT（6 個月一期） | `{TICKER}_AnnualReport_{YYYY}{Mon}`／`{TICKER}_Quarter_{YYYY}{Mon}`（決算短信） | `2971_AnnualReport_2026Jul` |
 | 與既有同名但文件種類不同 | 日股 `_EDINET`、美股 `_EDGAR`、港股 `_HKEX`（同名檔是中文版時英文版加 `_EN`）、台股 `_MOPS`（各下載腳本自動處理） | `2971_AnnualReport_2026Jul_EDINET.pdf` |
@@ -278,7 +277,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 4. **補最新一期速報**：EDINET 自 2024/4 起沒有第 1、第 3 四半期報告書，所以查株探開示清單（`references/sites_jp.md` §4.4 株探條）有沒有比 EDINET 最新一份更新的決算短信（Q1/Q3、有報出來前的通期決算、J-REIT 有報出來前的決算短信）。
    - 有就下載：一般日股命名 `{TICKER}_Quarter_{FY}Q{N}`（通期決算短信 = `Q4`），J-REIT `{TICKER}_Quarter_{YYYY}{Mon}`。
    - 已存在就跳過。
-5. **轉檔與驗證**：照 §9 呼叫 `Convert2md`（`<SCOPE>` = 第 3 步印出的資料夾）→ EDINET 的檔跑 `E verify --code {TICKER}`；株探決算短信跑 `check_md.py`（§9 第 3 步）。報告 §1 引用 `Log/edinet_Summary_{yyyyMMdd}.md`（docID、提出日、是否 `_EDINET` 並存、略過原因）。
+5. **轉檔與驗證**：照 §9 呼叫 `Convert2md`（`<SCOPE>` = 第 3 步印出的資料夾）→ EDINET 的檔跑 `E verify --code {TICKER}`；株探決算短信跑 `check_md.py`（§9 第 3 步）。報告 §1 引用 `Log/edinet_Summary_{yyyyMMdd}.md`。
 
 ### 7.5 港股：hkexnews skill → Convert2md（固定流程）
 
@@ -318,8 +317,8 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 
 ### 8.2 來源（依市場；抓不到照 §3 處理並照 §8.5 記錄，不當成「沒資料」略過）
 
-- **台股**：鉅亨網（§5.1）、MoneyDJ、經濟日報、PTT 股市板、Dcard、Mobile01、股市爆料同學會（§5.2）、財報狗、HiStock、TPEx（興櫃股）。
-- **美股**：Yahoo Finance（§4.1）、Reuters、Bloomberg、Seeking Alpha、Reddit（§5.3）、X、分析師評級（§4.1）。ADR 另查母國公告（SEC 6-K）與母國媒體／社群（印尼見 §4.5）。
+- **台股**：鉅亨網（§5.1）、MoneyDJ、經濟日報、PTT 股市板、Dcard、Mobile01、股市爆料同學會（§5.2）、財報狗、HiStock。
+- **美股**：Yahoo Finance（§4.1）、Reuters、Bloomberg、Seeking Alpha、Reddit（§5.3）、X、分析師評級（§4.1）。ADR 另查母國公告（SEC 6-K）與母國媒體／社群。
 - **港股／中國**：富途、AAStocks、新浪港股新聞、HKEX 權益披露、雪球（§5.6）、東方財富股吧（§5.5）、moomoo、LIHKG、香港經濟日報。
 - **日股**：日經、Yahoo JP 掲示板／株つぶやき／ニュース、株探、みんかぶ、5ch、note、Shared Research、東洋経済；J-REIT 加 JAPAN-REIT.COM。
 - 雙重上市公司主市場來源不足時，再查另一邊市場。
@@ -420,7 +419,7 @@ Phase 0 開 `<SCRATCH>/collectStk_issues.md`，每遇到下列狀況就立刻記
 
 ### 10.3 可以改／不可以改
 
-- **可以改**：`collectStk/` 全部檔案（`SKILL.md`、`references/`、`scripts/`）；`edinet/`、`hkexnews/`、`edgar/`、`mops/`、`Convert2md/` 的 SKILL.md 與腳本（mops `learned.json` 只用 `mops.py learn` 寫）；`.gitignore`（只增不減）；`collectState`、`stateAnalysis` 中「引用 collectStk §X」的那幾個字。
+- **可以改**：`collectStk/` 全部檔案；`edinet`、`hkexnews`、`edgar`、`mops`、`Convert2md` 的 SKILL.md 與腳本（`learned.json` 只用 `mops.py learn` 寫）；`.gitignore`（只增不減）；`collectState`、`stateAnalysis` 裡引用本檔章節的字。
 - **只能寫進報告請使用者處理**：`.claude/settings*.json`、`.mcp.json`、`.claude/mcp_config.json`（權限與 MCP 設定）；claude.ai 連接器權限、帳號、額度、環境網路密鑰；其他 skill 的內容（上述引用字樣除外）；`Routines_*.md` 輪替表、公司資料夾內既有分析檔。
 
 ### 10.4 寫法規則
@@ -429,9 +428,9 @@ Phase 0 開 `<SCRATCH>/collectStk_issues.md`，每遇到下列狀況就立刻記
    - 網站行為 → `references/` 對應市場的 §4.x（一站一條）；多步驟 API 用法 → §5.x；官網 IR 下載路徑 → 該檔的 §7.3-XX。
    - MCP 帳號級錯誤、預檢與連接器修法 → §3.0。
    - 財報流程 → 日股 §7.4、港股 §7.5、美股 §7.6、台股 §7.7；API、命名、站點經驗與公司特例 → 對應的 `edinet`、`hkexnews`、`edgar`、`mops` skill。
-2. **合併不追加**：同一站點已有一條時，直接改寫那一條的「做法／限制／備援」並更新 `[yyyy-mm]`，不新增「補充」條；新站點先寫「做法」，每個子項只講一件事，超過 200 字就拆。
-3. **刪除無用資料**：失效做法、被取代的舊寫法、改版前網址、已恢復的故障、已被腳本處理掉的觀察、與 §3 重複的敘述、一次性除錯流水帳（某天抓到幾筆、檔案多大）、指向不存在檔案的連結 → 刪除，只留結論。Playwright 啟動器原理看 `.claude/scripts/playwright-mcp.mjs` 開頭註解。
-4. **章節編號固定**：§3（含 §3.0、§3.6）、§4.x、§5.x、§7.1～§7.7、§8.3、§8.5、§9、§10、§10.4 被 `collectState`、`stateAnalysis`、四個下載 skill 與腳本引用，不改號；新增站點放進既有章節。
+2. **合併不追加**：同一站點已有一條時，直接改寫那一條的「做法／限制／備援」並更新 `[yyyy-mm]`，不新增「補充」條；新站點先寫「做法」，每個子項只講一件事，超過 200 字就拆。用到某站且做法照舊時，只把月份改成當月。
+3. **刪除過時與沒在用的資料**：只服務已移到 `History/` 的公司的條目、流程已不收的資料的抓法、沒有現役公司用過的網站（`python3 .claude/scripts/docs_check.py unused` 會列候選）、失效做法、被取代的舊寫法、已被腳本處理掉的觀察、一次性除錯流水帳 → 刪除，只留結論。
+4. **章節編號固定**：§3（含 §3.0、§3.6）、§4.x、§5.x、§7.1～§7.7、§8.3、§8.5、§9、§10、§10.4 被 `collectState`、`stateAnalysis`、四個下載 skill 與腳本引用，不改號；新增站點放進既有章節，刪掉的號碼不重用。
 5. **鏡像**：`.claude/skills/` 是唯一編輯來源，`selfcheck.py --fix` 會整份同步到 `.agents/skills/`。Gemini 如果直接改了 `.agents/skills/…`，先把同檔複製回 `.claude/skills/…` 再跑 `--fix`，否則會被蓋掉。
 6. 在 §11 報告「Skill 自我檢查與修正」寫明本次新增、修改、刪除了什麼、怎麼驗證。
 

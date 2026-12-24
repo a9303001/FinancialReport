@@ -9,7 +9,7 @@
 
 ## A. Push 與網路／代理失敗
 
-- [2026-12] **HTTP 403 curl 22 暫時性斷線**：直推 `master` 回 `RPC failed; HTTP 403 curl 22` 與 `send-pack: unexpected disconnect`，但權限正常 → 雲端憑證代理限制 → 改推短分支 `git push -u origin feat/<主題>`，由 `auto-merge.yml` 合併（實測直推兩次 403、改推分支一次成功）。
+- [2026-12] **HTTP 403 curl 22 暫時性斷線**：直推 `master` 回 `RPC failed; HTTP 403 curl 22` 與 `send-pack: unexpected disconnect`，但權限正常 → 雲端憑證代理限制 → 改推短分支 `git push -u origin feat/<主題>`，由 `auto-merge.yml` 合併。
 - [2026-12] **併發推送 fetch first**：長任務期間遠端 `master` 有排程 PR 或手機 `Last Sync (Mobile)` 併入，push 報 `rejected (fetch first)` → 開工前與每次 push 前都先 `git fetch origin master && git merge origin/master --no-edit`。
 
 ## B. Pull／Merge 與檔案保護
@@ -19,8 +19,8 @@
 
 ## C. 認證與權限
 
-- [2026-12] **雲端代理環境禁止 gh auth login**：Antigravity 用 `/opt/antigravity/bin/gh` 代理憑證，`gh auth status` 會自動維護 credential helper → 不跑 `gh auth login`、`gh auth setup-git`，不印 token；遇 `401` 請使用者到 Plugins 頁重連。
-- [2026-12] **Claude Code 雲端 gh 只能用 REST**：`gh pr list` 回 `HTTP 403: GitHub GraphQL is not available` → `gh pr`／`gh issue` 走 GraphQL，被代理擋下 → 改用 `gh api repos/a9303001/FinancialReport/...`（列 PR、列分支、開 PR、合併都可）。
+- [2026-12] **雲端代理環境禁止 gh auth login**：`gh` 的憑證由代理提供 → 不跑 `gh auth login`、`gh auth setup-git`，不印 token；遇 `401` 請使用者到 Plugins 頁重連。
+- [2026-12] **Claude Code 雲端 gh 只能用 REST**：`gh pr list` 回 `HTTP 403: GitHub GraphQL is not available` → `gh pr`／`gh issue` 走 GraphQL，被代理擋下 → 改用 `gh api repos/a9303001/FinancialReport/...`。
 
 ## D. 分支與 PR 合併
 

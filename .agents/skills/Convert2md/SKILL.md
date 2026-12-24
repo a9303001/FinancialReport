@@ -21,7 +21,7 @@ description: 掃描 FinancialReport 內公司資料夾，用 MCP 工具 convert_
 
 ## 不可違反規則
 
-1. PDF 必須用 MCP 工具 `convert_pdf_to_markdown`（來自 `pymupdf4llm-mcp`）轉；HTML（`.htm`／`.html`）必須用 `scripts/html2md.py` 轉（SEC iXBRL 實測 2026-11）。三支腳本都只用 Python 標準函式庫。
+1. PDF 必須用 MCP 工具 `convert_pdf_to_markdown`（來自 `pymupdf4llm-mcp`）轉；HTML（`.htm`／`.html`）必須用 `scripts/html2md.py` 轉。三支腳本都只用 Python 標準函式庫。
 2. 所有路徑一律用絕對路徑。
 3. `image_path` 固定填 `<SCRATCH>/pdf_images`，因為填公司資料夾會在資料夾裡留下大量圖片。
 4. 刪檔只透過 `scripts/verify_and_report.py` 執行，每次一個明確路徑，指令裡不用萬用字元 `*`。
@@ -74,7 +74,7 @@ python <SKILL>/scripts/html2md.py --tasks <SCRATCH>/convert_tasks.json
 | `save_path` | 清單的 `md` 欄位（輸出 `.md` 的完整檔案路徑），不是清單的 `save_path` 欄位（資料夾） |
 | `image_path` | `<SCRATCH>/pdf_images`（固定值） |
 
-- `save_path` 必填，因為不填時工具會把整份 Markdown 回傳到對話裡，塞爆 context。工具說明寫 directory，但實測（2026-09、2026-11）填資料夾會回 `[Errno 21] Is a directory`，所以要填檔案路徑。
+- `save_path` 必填，因為不填時工具會把整份 Markdown 回傳到對話裡，塞爆 context。工具說明寫 directory，但填資料夾會回 `[Errno 21] Is a directory`，所以要填檔案路徑 [2026-11]。
 - 每次呼叫後確認輸出的 `.md` 檔名 = PDF 檔名換成 `.md`；不一致就改名成清單 `md` 欄位的名字。工具回傳錯誤時依不可違反規則 6 處理。
 
 ## 步驟 4 — 品質檢查、刪檔、報告
