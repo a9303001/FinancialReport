@@ -27,7 +27,7 @@
   - **股價為什麼便宜**：空租上升、利息變貴、物件老舊？
   - **利率壓力多大**：巡航殖利率與日本 10 年公債的利差、LTV、固定利率比率。
   - **管理費吃掉多少**：總費用率、運用報酬占 NOI、報酬與誰掛鉤。
-- **硬上限**：主結果檔 ≤ 1000 行｜每個詳細檔 ≤ 1000 行｜每個 value ≤ 60 字｜修正紀錄只留最新 5 筆。
+- **硬上限**：主結果檔 ≤ 800 行｜每個詳細檔 ≤ 800 行｜每個 value ≤ 60 字｜修正紀錄只留最新 5 筆。
 - **repo**：本機 `<REPO_ROOT>`（Windows 例：`d:\FinancialReport`；Linux／雲端例：`/home/antigravity/a9303001/FinancialReport`）；GitHub `a9303001/FinancialReport`，分支 **`master`**（不可用 `main`）。
 - **總規則**：`AGENTS.md`。本機公司資料夾格式 `<代號><中文名>/`（例：`2971ES-CON日本REIT/`），存在就先讀本機再上網。
 
@@ -620,7 +620,7 @@ YYYY-MM-DD HH:MM:SS (UTC+8)
 
 ---
 
-## 9. 詳細檔模板（每檔 ≤ 1000 行｜人看在上 一～九章、AI 看在下 第十章）
+## 9. 詳細檔模板（每檔 ≤ 800 行｜人看在上 一～九章、AI 看在下 第十章）
 
 檔名：`<排名兩位數>-<代號>-<中文名稱>.md`，例：`01-8951-日本大樓基金.md`。不可含空白或 `/ \ : * ? " < > |`。排名變了 → 刪舊檔，用新檔名重寫。
 
@@ -807,7 +807,7 @@ YYYY-MM-DD HH:MM:SS (UTC+8)
 - [ ] 沒有 `YY/M 期` 寫法：`grep -nE '[0-9]{2}/[0-9]{1,2} ?期' JpReitScreenerResult/*.md` 無輸出。
 - [ ] §6.4 日文用語沒有單獨出現：`grep -nE '売却益|取崩|圧縮|一過性|繰越|稼働率|有報' JpReitScreenerResult/*.md`，每筆都在括號內、前面有中文。
 - [ ] 無技術分析用語（`AGENTS.md` §8）：`grep -nE 'K線|均線|RSI|MACD|布林通道|52週|52 週|單日漲|單週漲|爆量|量縮' JpReitScreenerResult/*.md` 無輸出。
-- [ ] 行數：主結果檔 ≤ 1000、每個詳細檔 ≤ 1000（`wc -l` 或 PowerShell `(Get-Content <檔>).Count`）。
+- [ ] 行數：主結果檔 ≤ 800、每個詳細檔 ≤ 800（`wc -l` 或 PowerShell `(Get-Content <檔>).Count`）。
 - [ ] 零表格：`grep -nE '^\s*\|' JpReitScreenerResult/*.md` 無任何輸出；也無 `<table>` 或假表格。
 - [ ] 修正紀錄只留最新 5 筆；只改了 `JpReitScreenerResult/`。
 
