@@ -397,7 +397,9 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | [`robots.txt`](robots.txt) | 爬蟲政策：AI 爬蟲全面開放 |
 | `CLAUDE.md` | Claude Code 進入點（內容只有一行 `@AGENTS.md`） |
 | `.claude/skills/StockAnalysis/SKILL.md` | 個股深度分析：判定產業 → deep research → 七大支柱 → 近 5 年 FCF → 每股化 → 整份重寫 `AnalysisResult.md`（零表格、≤ 800 行） |
+| `.claude/skills/StockAnalysis/references/` | StockAnalysis 各章細節：`fcf.md`、`reit_dividend.md`、`output_format.md`、`numbers_layout.md`、`readability.md`、`rewrite.md`、`checklist.md` |
 | `.claude/skills/collectStk/SKILL.md` | 收集個股最新 2 份年報＋1 份季報與近三個月輿情；依市場呼叫 `edinet`／`hkexnews`／`edgar`／`mops`，再用 `Convert2md` 轉檔 |
+| `.claude/skills/collectStk/references/` | collectStk 各市場站點與財報下載流程 `sites_*.md`、`mcp_precheck.md`、`filing_rules.md`、`opinion_template.md`、`self_check.md`、`report_template.md` |
 | `.claude/skills/mops/SKILL.md` | 台股年報／季報下載（TWSE 電子書／MOPS；經驗庫 `learned.json`、`references/sources.md`） |
 | `.claude/skills/edinet/SKILL.md` | 日股（含 J-REIT）EDINET 有価証券報告書／半期報告書下載 |
 | `.claude/skills/hkexnews/SKILL.md` | 港股 HKEXnews 年報／中期報告／業績公告下載（英文版優先；另有 `search`／`fetch` 給 `collectState` 用） |
@@ -406,7 +408,7 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | `.claude/skills/ArrangePublicOpinionMd/SKILL.md` | 保存期限清理（年報與輿情 3 年、季報／半年報 1 年）＋輿情月檔依年份合併成 `{YYYY}_PublicOpinion.md` |
 | `.claude/skills/collectState/SKILL.md` | 國家層級 REIT 情報收集，只收集不分析（`jp /collectState`、`hk /collectState`） |
 | `.claude/skills/stateAnalysis/SKILL.md` | 國家層級房地產景氣 → REIT 整體進場判斷（`jp /stateAnalysis`、`hk /stateAnalysis`，不分析個別 REIT，產出 `<cc>_state/AnalysisResult.md`） |
-| `.claude/skills/stateAnalysis/references/` | stateAnalysis 輸出樣板 `output_template.md` 與國家模組 `jp.md`、`hk.md` |
+| `.claude/skills/stateAnalysis/references/` | stateAnalysis 輸出樣板 `output_template.md`、各章寫法 `chapter_guide.md`、國家模組 `jp.md`、`hk.md`、新增國家與維護 `maintenance.md` |
 | `.claude/skills/stateAnalysis/scripts/state_analysis_tools.py` | stateAnalysis 輔助腳本：`skeleton`、`series`、`budget`、`check`、`selftest` |
 | `.claude/skills/sector-router/SKILL.md` | 產業分流：分析任何個股時判定產業（可多個）、載入 `sector-*` Skill、套用共通框架、寫回 `sector.md`（腳本 `scripts/sector_md.py`：`check`、`list`、`missing`） |
 | `.claude/skills/sector-*/SKILL.md` | 18 個產業 Skill（醫療、消費服務、商業服務、銀行、保險、軟體、硬體、半導體、媒體、電信、消費品、原物料、工業、汽車、能源、公用事業、REIT、不動產）：護城河、KPI、財報科目、附註必讀、紅旗、評價 |

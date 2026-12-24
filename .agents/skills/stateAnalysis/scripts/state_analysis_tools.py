@@ -884,7 +884,8 @@ def cmd_selftest(_a) -> int:
             fails.append("樣板本身就超出行數預算：" + "、".join(over))
 
     # 3. 國家模組與禁用詞
-    refs = {p.stem for p in (SKILL_DIR / "references").glob("*.md") if p.name != TPL.name}
+    # 國家模組檔名＝2～3 個小寫字母（SKILL.md §1）；其他參考檔（chapter_guide、maintenance⋯）不是國家
+    refs = {p.stem for p in (SKILL_DIR / "references").glob("*.md") if re.fullmatch(r"[a-z]{2,3}", p.stem)}
     for cc in COUNTRY_JARGON:
         if cc not in refs:
             fails.append(f"COUNTRY_JARGON 有 {cc}，但缺 references/{cc}.md")
