@@ -24,6 +24,10 @@ MCP 分兩類，故障原因與修法不同：
 | Playwright | `browser_navigate` 到 `https://example.com` | 頁面標題 `Example Domain` |
 | yfinance | `get_historical_stock_prices`（該公司代碼、`period: 5d`） | 有資料（順便取最新價） |
 
+- yfinance 探測成功只代表股價、股利、財報三表可用。
+- 雲端的 `get_stock_info` 只回 `{"trailingPegRatio": null}`、`get_recommendations` 報 `'GradeDate'` 時 [2026-12]，是 Yahoo 擋這類查詢（401 Invalid Crumb），不是該公司沒資料。
+  - 不重試；PE 等用股價與財報自己算，評等改用搜尋。
+
 ## §3.0.2 怎麼判讀（帳號級錯誤 → 該 MCP 本輪全程停用）
 
 | 回應 | 意義 | 本輪處置 |
