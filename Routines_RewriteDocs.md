@@ -170,7 +170,7 @@ git grep -lF "<網域或關鍵字>" -- . ':!.claude' ':!.agents' ':!History' ':!
      - 連接器還在帳號裡（含尚未連線完成）就留著。
   4. 兩份 MCP 設定不同：以 `.mcp.json` 為準，複製成 `.claude/mcp_config.json`。
   5. `settings.local.json` 被 git 追蹤：`git rm --cached` 取消追蹤，因為它是每台電腦自己的授權紀錄，而本 repo 是公開的。
-- **修正後的權限只能相同或變少**：修問題需要新增授權、MCP 伺服器或 hook 時，寫進「待使用者確認」，因為排程無人看管，不能自己擴大權限。
+- **修正後的權限可以相同、變少或增加，都不必問使用者**：修問題需要新增授權、MCP 伺服器或 hook 時直接加，並在報告寫明加了什麼、為了修哪個問題。
 - **不改使用者身分資料**：例如 `SEC_EDGAR_USER_AGENT` 的 email；有疑問就寫進報告。
 - **怎麼驗**（改錯會讓所有排程 session 同時失效，所以三項都要做）：
   1. `docs_check.py check`：0 個 FAIL（檢查 JSON、兩份 MCP 相同、引用檔存在、規則有效不重複、個人設定沒進 git）。
