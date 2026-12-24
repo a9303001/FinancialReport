@@ -90,7 +90,7 @@ FinancialReport/
 ├── Routines_StockAnalysis.md      # 每日深度分析排程
 ├── Routines_Move2History.md       # 根目錄 ↔ History 雙向歸檔同步
 ├── Routines_jp_state.md / Routines_hk_state.md  # 國家層級 REIT：collectState → stateAnalysis
-├── Routines_RewriteDocs.md        # 重寫並最佳化根目錄 md 與所有 Skill
+├── Routines_RewriteDocs.md        # 每次最佳化 .claude／.agents 與根目錄的所有檔案
 ├── hourAnalysis.md                # 臨時指定的個股分析任務
 │
 └── .claude/skills/ , .agents/skills/   # Skill 定義（兩份內容相同，供不同 agent 載入）
@@ -186,7 +186,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `Routines_StockAnalysis.md` | 每日 | 依同一組執行日期 × 公司資料夾（另列 `MARKET`／`EXTRA_ANALYSIS`）執行深度分析，輸出 `AnalysisResult.md` |
 | `Routines_Move2History.md` | 不定期 | 讓根目錄公司資料夾集合等於輪替表；不在表上的移入 `History/`（雙向搬移、不刪資料） |
 | `Routines_jp_state.md`／`Routines_hk_state.md` | 排程 | 依序跑 `collectState` → `stateAnalysis`（hk 含中國房地產），更新 `<cc>_state/AnalysisResult.md` |
-| `Routines_RewriteDocs.md` | 不定期 | 重寫並最佳化根目錄 `.md` 與所有 Skill 文件，規則與意思不變 |
+| `Routines_RewriteDocs.md` | 不定期 | 每次都最佳化 `.claude/` 所有檔案（Skill 文件與腳本）與根目錄所有檔案，同步到 `.agents/`；規則與意思不變；用 `.claude/scripts/docs_check.py` 驗證 |
 | `hourAnalysis.md` | 臨時 | 使用者臨時指定的個股分析清單，逐一執行 `StockAnalysis` |
 | `Analysis/Reit_Hk.md`／`Analysis/Reit_Jp.md` | 不定期 | 港股 REIT 殖利率 Top10／日股 REIT 殖利率 Top20（每檔一個詳細檔）篩選與分析 |
 
