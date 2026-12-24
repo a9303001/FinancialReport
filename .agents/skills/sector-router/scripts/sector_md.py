@@ -5,6 +5,7 @@
   python3 .claude/skills/sector-router/scripts/sector_md.py check [資料夾 ...]
   python3 .claude/skills/sector-router/scripts/sector_md.py list [--skill sector-reits]
   python3 .claude/skills/sector-router/scripts/sector_md.py missing
+  python3 .claude/skills/sector-router/scripts/sector_md.py selftest
 
 資料夾可寫 `UHS`、`History/1878大東建托` 或絕對路徑；check 不帶參數＝掃全部。
 只用標準函式庫（不需 PyYAML），front matter 依 sector-router §3.2 的固定格式解析。
@@ -15,6 +16,8 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import tempfile
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]          # <repo>/.claude/skills/sector-router/scripts/
@@ -28,6 +31,21 @@ SPECIAL_CODES = {"financial-holding", "reit", "property-developer", "holding-com
                  "captive-finance", "conglomerate", "no-exact-fit"}
 BODY_FIELDS = ["主產業", "副產業", "特殊結構", "未載入業務", "判定依據", "資料來源", "與上次差異"]
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def valid_date(s: str) -> bool:
+    """格式為 yyyy-MM-dd 且真的有這一天（擋 2026-13-45）。"""
+    if not DATE_RE.match(s):
+        return False
+    try:
+        date.fromisoformat(s)
+    except ValueError:
+        return False
+    return True
+
+
+def taipei_today() -> date:
+    return datetime.now(timezone(timedelta(hours=8))).date()
 
 
 def is_company_dir(p: Path) -> bool:
@@ -91,8 +109,10 @@ def parse(text: str) -> tuple[dict, list[dict], str]:
 
 def check_one(folder: Path, skills: set[str]) -> list[str]:
     f = folder / FILENAME
+    if not folder.is_dir():
+        return [f"資料夾不存在：{folder}（名稱照 index.md §4.1；封存公司寫 History/<資料夾>）"]
     if not f.is_file():
-        return [f"找不到 {FILENAME}"]
+        return [f"找不到 {FILENAME}（依 sector-router §3.2 建立）"]
     errs: list[str] = []
     try:
         meta, sectors, body = parse(f.read_text(encoding="utf-8"))
@@ -100,8 +120,10 @@ def check_one(folder: Path, skills: set[str]) -> list[str]:
         return [str(e)]
     if meta.get("company_folder") != folder.name:
         errs.append(f"company_folder={meta.get('company_folder')!r} 與資料夾名 {folder.name!r} 不一致")
-    if not DATE_RE.match(meta.get("updated", "")):
-        errs.append("updated 必須是 yyyy-MM-dd")
+    if not valid_date(meta.get("updated", "")):
+        errs.append("updated 必須是存在的日期，格式 yyyy-MM-dd")
+    elif date.fromisoformat(meta["updated"]) > taipei_today():
+        errs.append(f"updated={meta['updated']} 晚於台北今天 {taipei_today()}（判定當日日期，不可填未來）")
     if not meta.get("basis_period"):
         errs.append("basis_period 不可空白")
     special = meta.get("special", "")
@@ -134,9 +156,9 @@ def check_one(folder: Path, skills: set[str]) -> list[str]:
     for name in names:
         if name and f"`{name}`" not in body:
             errs.append(f"正文沒有提到 `{name}`（front matter 與正文不一致）")
-    if "|" in body.replace("｜", ""):
-        if re.search(r"^\s*\|.*\|\s*$", body, re.M):
-            errs.append("正文不可使用表格")
+    # 兩種表格寫法都擋：整行以 | 包住，或省略外框、只有 `--- | ---` 分隔列
+    if re.search(r"^\s*\|.*\|\s*$|^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)+\|?[ \t]*$", body, re.M):
+        errs.append("正文不可使用表格")
     return errs
 
 
@@ -163,6 +185,9 @@ def cmd_check(args) -> int:
 
 
 def cmd_list(args) -> int:
+    if args.skill and args.skill not in valid_skills():
+        print(f"沒有 {args.skill!r} 這個 Skill。可用：{'、'.join(sorted(valid_skills()))}", file=sys.stderr)
+        return 2
     rows = 0
     for d in all_company_dirs():
         f = d / FILENAME
@@ -190,6 +215,46 @@ def cmd_missing(_args) -> int:
     return 0
 
 
+def cmd_selftest(_args) -> int:
+    good = """---
+company_folder: 9999範例
+updated: 2026-01-01
+basis_period: FY2025 年報
+special: []
+sectors:
+  - skill: sector-autos
+    role: primary
+    share: 營業利益 82.0%
+    scope: 全部
+---
+
+""" + "".join(f"- **{f}**：`sector-autos`\n" for f in BODY_FIELDS)
+    cases = [  # (名稱, 內容, 預期錯誤含的字；None＝應通過)
+        ("正確格式", good, None),
+        ("不存在的日期", good.replace("2026-01-01", "2026-13-45"), "updated"),
+        ("日期格式錯", good.replace("2026-01-01", "2026/12/01"), "updated"),
+        ("未來日期", good.replace("2026-01-01", "9999-01-01"), "晚於台北今天"),
+        ("Skill 不存在", good.replace("sector-autos", "sector-nope"), "不存在於"),
+        ("未知 special", good.replace("special: []", "special: [foo]"), "special 未知代碼"),
+        ("沒有 primary", good.replace("role: primary", "role: secondary"), "primary 必須 1–2 筆"),
+        ("正文有表格", good + "| a | b |\n", "不可使用表格"),
+        ("正文有省略外框的表格", good + "a | b\n--- | ---\n1 | 2\n", "不可使用表格"),
+        ("缺 front matter", "# 標題\n", "front matter"),
+    ]
+    failed = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp) / "9999範例"
+        folder.mkdir()
+        for name, text, want in cases:
+            (folder / FILENAME).write_text(text, encoding="utf-8")
+            errs = check_one(folder, valid_skills())
+            ok = not errs if want is None else any(want in e for e in errs)
+            failed += not ok
+            print(f"{'PASS' if ok else 'FAIL'} {name}" + ("" if ok else f"：{errs}"))
+    print(f"\nselftest {len(cases) - failed}/{len(cases)}")
+    return 1 if failed else 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -201,6 +266,8 @@ def main() -> int:
     l.set_defaults(func=cmd_list)
     m = sub.add_parser("missing", help="列出缺 sector.md 的資料夾")
     m.set_defaults(func=cmd_missing)
+    t = sub.add_parser("selftest", help="用內建案例測試 check 的規則（不讀寫 repo）")
+    t.set_defaults(func=cmd_selftest)
     args = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")

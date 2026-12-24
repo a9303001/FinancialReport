@@ -354,10 +354,14 @@ def company_short_name(company: dict) -> str:
 
 
 # ---------------------------------------------------------------- daily lists
+def _list_is_final(p: Path, d: date) -> bool:
+    """快取可直接用：存檔當時 d 已超過 7 天。只看「今天距 d 幾天」不夠：當天上午存的半份清單，8 天後會被當成完整版而漏件。"""
+    return p.is_file() and d < date.fromtimestamp(p.stat().st_mtime) - timedelta(days=7)
+
+
 def daily_list(d: date, key: str) -> list[dict]:
     p = CACHE / "lists" / f"{d.isoformat()}.json"
-    stale_limit = date.today() - timedelta(days=7)  # 一週內的清單可能還在變動 → 每次重抓
-    if p.is_file() and d < stale_limit:
+    if _list_is_final(p, d):
         try:
             return json.loads(p.read_text(encoding="utf-8"))
         except ValueError:
@@ -513,7 +517,7 @@ def target_name(doc: dict, ticker: str, company: dict) -> str:
 
 def _aliases(base: str) -> list[str]:
     """同一期別在 repo 裡可能出現的舊檔名（collectStk §7.1）。"""
-    out = [base]
+    out = [base, f"{base}_EDINET"]
     m = re.match(r"^(.+?)_(AnnualReport|Quarter)_(\w+?)(_Amend\w+)?$", base)
     if not m or m.group(4):
         return out
@@ -661,6 +665,13 @@ def download_doc(doc: dict, fmt: str, out: Path, base: str, key: str, force: boo
     return r
 
 
+def needs_convert(r: dict, out: Path) -> bool:
+    """這份要不要交給 Convert2md：剛下載的 PDF，或上次下載後還沒轉成 .md 的既有 PDF。"""
+    cover = r.get("cover") or ""
+    return (r["format"] == "pdf" and r["status"] in ("downloaded", "skipped") and cover.lower().endswith(".pdf")
+            and not (out / cover).with_suffix(".md").is_file())
+
+
 def select(docs: list[dict], annual_n: int, periodic_n: int, include_amend: bool) -> list[dict]:
     ann = [d for d in docs if d["docTypeCode"] in ANNUAL][:annual_n]
     per = [d for d in docs if d["docTypeCode"] in PERIODIC][:periodic_n]
@@ -681,7 +692,7 @@ ERROR_HEADER = """# EDINET 錯誤報告
 
 > 由 `.claude/skills/edinet/scripts/edinet.py` 自動寫入，最新在最上面（最多保留 50 筆）。
 > **API key 永遠不會寫進這裡**（只記錄來源與格式檢查）。
-> 種類：`AUTH_INVALID_KEY` / `AUTH_FORBIDDEN`（key 錯誤，優先處理）、`RATE_LIMIT`、`NETWORK`、`API_ERROR`、`NOT_FOUND`、`AMBIGUOUS`、`SCRIPT_BUG`（腳本本身有錯 → AI 依 SKILL.md §9 自我修正）、`SELFTEST_FAIL`。
+> 種類：`AUTH_INVALID_KEY` / `AUTH_FORBIDDEN`（key 錯誤，優先處理）、`RATE_LIMIT`、`NETWORK`、`API_ERROR`、`NOT_FOUND`、`AMBIGUOUS`、`BAD_ARGS`、`SCRIPT_BUG`（腳本本身有錯 → AI 依 SKILL.md §9 自我修正）、`SELFTEST_FAIL`。
 
 <!-- entries -->
 """
@@ -787,7 +798,19 @@ def verify_md(md: Path, company: dict, ticker: str) -> tuple[bool, str]:
     return True, f"OK（{size / 1024:.0f} KB，CID {cid}）"
 
 
+def verify_item(it: dict, out: Path, company: dict, ticker: str) -> tuple[bool, str]:
+    """驗證一份文件的 .md。略過的既有檔也要查：上次留下的 PDF 還沒轉成 .md 就是沒完成，不可算通過。"""
+    md = out / Path(it.get("cover") or f"{it['base']}.pdf").with_suffix(".md").name
+    ok, note = verify_md(md, company, ticker)
+    return ok, f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "skipped" else "")
+
+
 # ---------------------------------------------------------------- selftest
+def _own_cli_text(text: str) -> str:
+    """拿掉「別支腳本的指令」code span（如 selfcheck.py --fix），剩下的 --參數 才拿來和本 CLI 比對。"""
+    return re.sub(r"`[^`\n]*?\b(?!edinet\.py)\w+\.py [^`\n]*`", "", text)
+
+
 def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     fails: list[str] = []
 
@@ -856,12 +879,31 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         check("資産運用報告不可頂替有報", existing_cover(tdp, "2971_AnnualReport_2026Jul", d_reit, "pdf") is None)
         check("同名資産運用報告 → 改存 _EDINET", name_taken_by_other(tdp, "2971_AnnualReport_2026Jul", d_reit) is not None)
         check("英文決算資料不可頂替有報", existing_cover(toy, "7203_AnnualReport_2026", d_toy, "pdf") is None)
+        (tdp / "2989_AnnualReport_2026Jul_EDINET.md").write_text("【提出書類】 有価証券報告書", encoding="utf-8")
+        check("原名檔已移走、只剩 _EDINET 仍算已有", existing_cover(tdp, "2989_AnnualReport_2026Jul", d_reit, "pdf") is not None)
+        (tdp / "x.pdf").write_bytes(b"%PDF")
+        r_skip = {"format": "pdf", "status": "skipped", "cover": "x.pdf"}
+        check("既有 PDF 還沒轉檔 → 仍要 Convert2md", needs_convert(r_skip, tdp))
+        check("既有 PDF 還沒轉檔 → verify 不可算通過", not verify_item(dict(r_skip, base="x"), tdp, dec, "3445")[0])
+        (tdp / "x.md").write_text("x", encoding="utf-8")
+        check("已有 .md → 不必轉檔", not needs_convert(r_skip, tdp)
+              and not needs_convert(dict(r_skip, cover="3445_annual_2024.md"), tdp))
+        lp, day = tdp / "list.json", date(2026, 12, 1)
+        lp.write_text("[]", encoding="utf-8")
+        for written, want in ((day, False), (day + timedelta(days=9), True)):  # 當天存的半份清單不可當完整版
+            ts = datetime(written.year, written.month, written.day, 12).timestamp()
+            os.utime(lp, (ts, ts))
+            check(f"每日清單快取：{written} 存的 → {'可用' if want else '重抓'}", _list_is_final(lp, day) == want)
+        last = {"code": "3445", "ecode": "E31042"}
+        check("verify --code 認得證券代碼與 EDINET コード", _is_last_run("34450", last) and _is_last_run("E31042", last)
+              and not _is_last_run("7203", last))
         check("真的半期報告書 Q2 仍算已有", name_taken_by_other(tdp, "9435_Quarter_2027Q2", d_h1) is None)
 
     print("[selftest] SKILL.md 與 CLI 參數一致")
     skill_md = SKILL_DIR / "SKILL.md"
     text = skill_md.read_text(encoding="utf-8") if skill_md.is_file() else ""
     check("SKILL.md 存在", bool(text), str(skill_md))
+    check("只比對本腳本的參數", _own_cli_text("`python x/selfcheck.py --fix` `edinet.py list --code`") == " `edinet.py list --code`")
     subs = {}
     for act in parser._actions:  # noqa: SLF001
         if isinstance(act, argparse._SubParsersAction):  # noqa: SLF001
@@ -869,7 +911,7 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     opts = {o for sp in subs.values() for act in sp._actions for o in act.option_strings}  # noqa: SLF001
     for sc in sorted(set(re.findall(r"edinet\.py\s+([a-z]+)", text))):
         check(f"SKILL.md 提到的子指令 `{sc}` 存在", sc in subs, f"CLI 沒有 {sc}")
-    for op in sorted(set(re.findall(r"(?<![\w-])(--[a-z][a-z-]+)", text))):
+    for op in sorted(set(re.findall(r"(?<![\w-])(--[a-z][a-z-]+)", _own_cli_text(text)))):
         check(f"SKILL.md 提到的參數 `{op}` 存在", op in opts, f"CLI 沒有 {op}")
     for sc in subs:
         check(f"子指令 `{sc}` 有寫進 SKILL.md", f"edinet.py {sc}" in text, "SKILL.md 漏寫")
@@ -878,7 +920,7 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     for rel in ("SKILL.md", "scripts/edinet.py", ".env.example"):
         a1, a2 = REPO_ROOT / ".claude/skills/edinet" / rel, REPO_ROOT / ".agents/skills/edinet" / rel
         same = a1.is_file() and a2.is_file() and a1.read_bytes() == a2.read_bytes()
-        check(f"鏡像一致 {rel}", same, f"{a1} 與 {a2} 不同或缺檔 → 複製 .claude 版到 .agents")
+        check(f"鏡像一致 {rel}", same, f"{a1} 與 {a2} 不同或缺檔 → 跑 .claude/scripts/docs_check.py sync")
     gi = REPO_ROOT / ".gitignore"
     check(".gitignore 排除 .env", gi.is_file() and re.search(r"(?m)^\.env\s*$", gi.read_text(encoding="utf-8")) is not None)
 
@@ -947,6 +989,9 @@ def _cmd_checkkey() -> int:
 
 
 def _cmd_list_download(a) -> int:
+    fmts = [f.strip() for f in getattr(a, "format", "pdf").split(",") if f.strip()]
+    if bad := [f for f in fmts if f not in FORMAT_TYPE]:
+        raise EdinetError("BAD_ARGS", f"未知格式 {', '.join(bad)}（可用：{', '.join(FORMAT_TYPE)}）")
     key = require_key()
     company = resolve_company(a.code)
     fund = is_fund(company)
@@ -979,15 +1024,13 @@ def _cmd_list_download(a) -> int:
     for d in sel:
         base = target_name(d, ticker, company)
         print("  " + _row(d, ticker, company))
-        for fmt in [f.strip() for f in a.format.split(",") if f.strip()]:
-            if fmt not in FORMAT_TYPE:
-                raise EdinetError("API_ERROR", f"未知格式 {fmt}（可用：{', '.join(FORMAT_TYPE)}）")
+        for fmt in fmts:
             r = download_doc(d, fmt, out, base, key, a.force)
             r.update(doc=d, base=base)
             results.append(r)
             print(f"    [{r['status']}] {r['file']}  {r['note']}")
-            if r["status"] == "downloaded" and fmt == "pdf":
-                downloaded.append(str(out / r["file"]))
+            if needs_convert(r, out):
+                downloaded.append(str(out / r["cover"]))
 
     gaps = []
     if n_a < annual_n:
@@ -1039,25 +1082,25 @@ def _cmd_list_download(a) -> int:
     return 0
 
 
+def _is_last_run(code: str, m: dict) -> bool:
+    """--code 是不是上次 download 的公司；證券代碼（4／5 碼）與 EDINET コード都認得。"""
+    c = code.strip().lower()
+    return c == m["ecode"].lower() or c[:4] == m["code"][:4].lower()
+
+
 def _cmd_verify(a) -> int:
     if not MANIFEST.is_file():
         raise EdinetError("NOT_FOUND", f"找不到上次 download 的紀錄 {MANIFEST}，請先跑 download")
     m = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    if a.code and a.code[:4] != m["code"][:4]:
+    if a.code and not _is_last_run(a.code, m):
         raise EdinetError("NOT_FOUND", f"上次 download 的是 {m['code']}，不是 {a.code}；請先 download --code {a.code}")
     company = resolve_company(m["ecode"])
     out = Path(m["folder"])
     items = m.get("items") or []
     bad, L = 0, [f"## {datetime.now():%H:%M:%S} — verify {m['code']}（{out.name}）", ""]
     for it in items:
-        # 本次下載的 → 檢查同名 .md；略過的 → 檢查涵蓋它的既有檔（舊命名／日文檔名）
-        md = out / Path(it.get("cover") or f"{it['base']}.pdf").with_suffix(".md").name
-        if it["status"] == "skipped" and not md.is_file():
-            line = f"- ➖ `{it['base']}`：由既有檔 `{it.get('cover')}` 涵蓋（非 .md，本次不驗證）"
-        else:
-            ok, note = verify_md(md, company, m["code"])
-            bad += not ok
-            line = f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "skipped" else "")
+        ok, line = verify_item(it, out, company, m["code"])
+        bad += not ok
         L.append(line)
         print(line)
     sp = write_summary(L)

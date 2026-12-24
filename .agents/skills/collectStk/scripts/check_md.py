@@ -4,6 +4,7 @@
 用法：
   python .claude/skills/collectStk/scripts/check_md.py --names "ＯＡＴアグリオ,OAT Agrio,4979" \
       [--source "https://..."] <file.md> [<file.md> ...]
+  python .claude/skills/collectStk/scripts/check_md.py selftest
 
 每個檔：
   1. 大小 < 10KB → FAIL（多半是封鎖頁或殘檔）
@@ -64,10 +65,43 @@ def check(p: Path, names: list[str], source: str | None) -> tuple[bool, list[str
         if not any(_norm(n) in head for n in names if n.strip()):
             ok = False
             notes.append("FAIL 前 15,000 字找不到公司名稱／代碼：" + "、".join(names))
+    else:
+        notes.append("注意：沒給 --names，沒檢查是不是抓錯公司")
     return ok, notes
 
 
+def selftest() -> int:
+    import tempfile
+    body = "ＯＡＴアグリオ 2026年 決算\n" + "本文" * 4000 + "\n"
+    bad = []
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        cases = [("good", body, ["OATアグリオ"], True), ("wrong_company", body, ["Toyota"], False),
+                 ("too_small", "短", [], False), ("cid", body + "(cid:12)" * 60, ["OAT"], False)]
+        for name, text, names, want in cases:
+            f = d / f"{name}.md"
+            f.write_text(text, encoding="utf-8")
+            ok, notes = check(f, names, None)
+            if ok != want:
+                bad.append(f"{name}：得到 {ok}，應為 {want}（{notes}）")
+        f = d / "src.md"
+        f.write_text("![x](/tmp/pdf_images/a.png)\n" + body, encoding="utf-8")
+        check(f, ["OAT"], "https://e.com/a")
+        check(f, ["OAT"], "https://e.com/a")          # 跑兩次也只能有一個來源標頭
+        text = f.read_text(encoding="utf-8")
+        if text.count("<!-- Source: https://e.com/a -->") != 1 or "pdf_images" in text:
+            bad.append("來源標頭或圖片連結處理不對")
+    for b in bad:
+        print(f"FAIL {b}")
+    print(f"selftest：{'FAIL' if bad else 'OK（5 個案例）'}")
+    return 1 if bad else 0
+
+
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):  # Windows 輸出被導向時預設 cp950，印「⚠」或日文檔名會中斷
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if sys.argv[1:] == ["selftest"]:
+        sys.exit(selftest())
     ap = argparse.ArgumentParser(description="collectStk 財報 Markdown 驗證")
     ap.add_argument("files", nargs="+")
     ap.add_argument("--names", default="", help="公司名稱／英文名／代碼，逗號分隔，任一出現即通過")

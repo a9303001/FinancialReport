@@ -2,13 +2,19 @@
 
 # Routines — collectStk 每日輪替執行排程（Daily Rotation Schedule）
 
-> **目的**：依「今天是幾號」（台北時間）從下方每日輪替表取出當日的公司，逐間呼叫 `collectStk` Skill，收集最新財報（2 份年報＋1 份季報）與近三個月輿情；產出存進各公司資料夾，執行報告寫在 `Log/collectStk_Summary_{yyyyMMdd}.md`（見 `.claude/skills/collectStk/SKILL.md` §11）。
+> **目的**：依「今天是幾號」（台北時間）從下方每日輪替表取出當日的公司，逐間呼叫 `collectStk` Skill，收集最新財報（2 份年報＋1 份季報）與近三個月輿情。
+> **產出**：各公司資料夾的 `.md`，加上執行報告 `Log/collectStk_Summary_{yyyyMMdd}.md`（見 `.claude/skills/collectStk/SKILL.md` §11）。
 > **執行模式**：全自動，中途不停下來問使用者；某間公司失敗就記錄原因，接著做下一間。
-> **本表是唯一真實依據（Single Source of Truth）**：追蹤哪些公司、公司資料夾名稱、執行日期，都以本表為準。舊檔名是 `Routines_CollectsentimentAndReports.md`（2026-11-21 改名）。
+> **本表是唯一真實依據（Single Source of Truth）**：追蹤哪些公司、公司資料夾名稱、執行日期，都以本表為準。
 
 ## 不可違反規則
 
-1. `Routines_StockAnalysis.md` 每日輪替表的「執行日期 × 公司資料夾」必須和本表完全相同、順序相同；改本表時兩個檔一起改（因為兩個排程靠同一組日期對應公司），再跑 `Routines_Move2History.md` 讓根目錄公司資料夾和本表一致，並更新 `index.md` §4、§9（見 `Prompt/prompt.md`）。
+1. **一般執行時不改本表**：只讀表、收集當日公司。
+2. **要增減公司時，同一次改完這些檔**（見 `Prompt/prompt.md`），因為兩個排程靠同一組日期對應公司：
+   1. 改本表。
+   2. 改 `Routines_StockAnalysis.md` §7，「執行日期 × 公司資料夾」與順序必須和本表完全相同。
+   3. 跑 `Routines_Move2History.md`，讓根目錄公司資料夾和本表一致，並更新 `index.md` §4、§9。
+   4. 跑 `python3 .claude/scripts/docs_check.py check`，預期 0 個 FAIL（它會比對三張表）。
 
 ## 執行步驟
 
@@ -16,8 +22,8 @@
    - Linux／macOS：`TZ=Asia/Taipei date "+%d"`
    - Windows PowerShell：`[TimeZoneInfo]::ConvertTimeBySystemTimeZoneId((Get-Date),'Taipei Standard Time').Day`
 2. **找出當日的列**：對照每日輪替表的「執行日期」欄，取出**所有**符合的列（同一天可能有多列，例如 1 日、14 日，全部都要做）。
-3. **逐列執行**：每一列呼叫一次 `collectStk` Skill，傳入該列的 `COMPANY_TICKER` 與 `COMPANY_NAME`；公司資料夾以「本地資料夾名稱」欄為準。
-4. **31 日**：表上是「無/不執行 (Skip)」→ 不做任何事，直接結束。
+3. **逐列執行**：每一列執行一次 `collectStk` Skill（沒有 `Skill` 工具就直接讀 `.claude/skills/collectStk/SKILL.md` 照做），傳入該列的 `COMPANY_TICKER` 與 `COMPANY_NAME`；公司資料夾以「本地資料夾名稱」欄為準。
+4. **Skip 日**：如果當日的列是「無/不執行 (Skip)」，就不做任何事，直接結束。
 
 ## 每日輪替表 (Rotation Table)
 

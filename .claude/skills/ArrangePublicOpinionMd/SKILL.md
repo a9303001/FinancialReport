@@ -13,7 +13,7 @@ description: 整理 FinancialReport 各公司資料夾：①保存期限清理�
 
 ## 不可違反規則
 
-1. **刪除只有兩種理由**：§4 保存期限過期，或 §6 驗證通過的輿情原檔。其他檔一律不刪、不改名（§5.1 舊版彙整檔改名除外）。
+1. **刪除只有兩種理由**：§4 保存期限過期，或 §6 驗證通過的輿情原檔。其他檔一律不刪、不改名。
 2. **期別判不出來就保留**：檔名解析不出期末日的年報／季報保留，列入報告 Section 2.3，因為漏刪下次可以補，誤刪財報無法挽回。
 3. **保底保留**：每家公司至少留最新 2 期年報與最新 1 期季報，即使已過期，因為 `AGENTS.md` 二、§4.1 分析時需要它們。
 4. **先驗證再刪輿情原檔**：原檔內容確認已出現在彙整檔（§6.1）才刪。
@@ -34,21 +34,23 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 | `--annual-years` | `3` | 年報與輿情保存年數（必須 ≥ 1） |
 | `--interim-years` | `1` | 季報與半年報保存年數（必須 ≥ 1） |
 | `--today` | 今天 | 基準日 `YYYY-MM-DD`（測試用） |
-| `--selftest` | — | 只跑分類與期末日解析測試；失敗時結束碼 1 |
+| `--selftest` | — | 只跑自我測試（分類、期末日解析，並在暫存 repo 跑一次合併與刪除）；失敗時結束碼 1 |
 
 - Windows 把 `python3` 換成 `python`。一律執行 `.py` 檔、全程 `utf-8`，因為 Windows 中文路徑用 `python -c "…"` 會亂碼。
 - 預期輸出：`公司 N｜掃描 N｜輿情 N｜彙整檔 N｜過期刪除 N｜保底保留 N｜期別不明 N｜刪除合計 N｜人工確認 N`，正式執行再印報告路徑；保存年數 < 1 或路徑錯誤時印 `[中止]`、結束碼 1。
-- `--dry-run` 不做 §5.1 的舊檔改名，所以預覽不含「將被改名沿用」的舊版彙整檔；其他結果與正式執行相同。
 
 ## 1. 流程
 
-1. 前置檢查（§2）→ 2. 每個公司資料夾先做 §5.1 舊檔改名，再掃第一層 `.md` → 3. 分類輿情／非輿情（§3），非輿情中的年報季報進下一步 → 4. 保存期限清理（§4）→ 5. 未過期輿情依年份合併（§5）→ 6. 驗證後刪原檔（§6）→ 7. 產生報告（§7）→ 回覆並 commit（§9）。
+1. 前置檢查（§2）→ 2. 掃每個公司資料夾第一層 `.md` → 3. 分類輿情／非輿情（§3），非輿情中的年報季報進下一步 → 4. 保存期限清理（§4）→ 5. 未過期輿情依年份合併（§5）→ 6. 驗證後刪原檔（§6）→ 7. 產生報告（§7）→ 回覆並 commit（§9）。
 
 ## 2. 前置檢查與掃描範圍
 
 - 如果 `ROOT/AGENTS.md` 不存在，就印 `[中止]`、結束碼 1，因為路徑多半錯了。
 - 如果 `git` 不可用或工作區有未提交的 `.md`，就繼續，但在報告開頭註明「無 git 保護，刪除不可復原」或未提交檔數，提醒先 commit。
-- **公司資料夾** = `ROOT` 第一層目錄，排除 `.git`、`.github`、`.claude`、`.agents`、`Log`、`Prompt`、`StkScreenerResult`、`HkReitScreenerResult`、`JpReitScreenerResult`、`discard`、`History`、`Analysis`、`Invest`、`*ScreenerResult`、`*_state`、`.` 開頭目錄。
+- **公司資料夾** = `ROOT` 第一層目錄，排除下列三類：
+  - `.` 開頭目錄：`.git`、`.github`、`.claude`、`.agents` 等。
+  - 固定名稱：`Log`、`Prompt`、`Analysis`、`Invest`、`History`、`discard`、`StkScreenerResult`、`HkReitScreenerResult`、`JpReitScreenerResult`。
+  - 名稱樣式：`*ScreenerResult`、`*_state`。
   - 只掃第一層，不遞迴。這份清單與 `Routines_Move2History.md` 的 `EXCLUDE_DIRS`、`.claude/skills/sector-router/scripts/sector_md.py` 一致；改一處要三處一起改。
 
 ## 3. 分類：輿情 vs 非輿情
@@ -58,7 +60,7 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 ### 3.1 黑名單（命中 → 非輿情，不併入；年報季報另進 §4）
 
 - **年報季報**：`annual`、`年報`、`有価証券報告書`、`interim`、`中期報告`、`半期報告書`、`quarter`、`季報`、`四半期`、`Q1`～`Q4`、`_H1`／`_H2`。
-- **申報表單與決算**：`10-K`、`10-Q`、`20-F`、`6-K`、`8-K`、`決算短信`、`決算説明`。
+- **申報表單與決算**：`10-K`、`10-Q`、`20-F`、`40-F`、`6-K`、`8-K`（含 `_20F_` 等不帶連字號的寫法）、`決算短信`、`決算説明`。
 - **公告**：`公告`、`announcement`、`notice`、`Official_IR`、`股東會`、`業績公告`、`財報`（regex `財報(?!狗)`，因為 `財報狗` 是輿情來源）。
 - **簡報**：`presentation`、`IRPresentation`。
 - **制式檔名**：EDINET `S…`、SEC `ticker-yyyymmdd`、港交所 `ltn…`、HKEX 原始編號（13 碼以上純數字，如 `2026042200516.md`）、8 碼日期開頭接中文標題的公告（`20260324以春泉….md`）、8 碼純日期（`20260627.md`）。
@@ -78,7 +80,7 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 
 ### 3.4 輿情年份
 
-- 依序取第一個落在 `2000`～`今年+1` 的年份：`yyyyMM_` 前綴 → `yyyy-mm-dd` 前綴 → 檔名內 8 碼日期 → `yyyy_` 前綴 → 內文前 40 行第一個日期（推定）→ 檔案 mtime（推定）。不跨年合併。
+- 依序取第一個落在 `2000`～`今年+1` 的年份：`yyyyMM_` 前綴 → `yyyy-mm-dd` 前綴 → 檔名內 8 碼日期 → `yyyy_` 前綴（等於該公司代號時不算，例：`2002中鋼/2002_reddit.md`）→ 內文前 40 行第一個日期（推定）→ 檔案 mtime（推定）。不跨年合併。
 
 ## 4. 保存期限（流程第 4 步）
 
@@ -95,6 +97,8 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 - SEC 原檔名（`evtc-20251231.md`）的種類看檔頭 `FORM 10-K／10-Q`；檔頭判不出種類時列入 Section 2.3，不刪。
 
 ### 4.2 期末日解析（依序，取第一個成功）
+
+解析前先去掉檔名開頭的公司代號，因為 4 碼代號可能長得像年份（例：`2002_annual_2024.md` 是 2024 年報）。
 
 | 序 | 檔名特徵 | 期末日 | 例 |
 | :-: | :--- | :--- | :--- |
@@ -113,10 +117,9 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 
 ## 5. 輿情合併（流程第 5 步）
 
-### 5.1 輸出檔與舊檔遷移
+### 5.1 輸出檔
 
 - 路徑 `{公司資料夾}/{YYYY}_PublicOpinion.md`，每公司每年一份；該年只有 1 個輿情檔也照樣合併。
-- 舊版 `{YYYY}_輿情彙整.md`：如果新檔不存在，就 `git mv` 改名沿用；如果兩者都在，就把舊檔當一般來源併入，通過 §6.1 才刪。
 - 彙整檔超過 20 MB 應切成 `{YYYY}_PublicOpinion_part{n}.md`；腳本只在報告附註提醒，切檔由人工或 AI 另外處理。
 
 ### 5.2 排序
@@ -154,7 +157,7 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 
 ### 5.4 重跑（冪等）與寫入安全
 
-- 已記錄在 `source-file` 且內容已存在的原檔不重複併入；新檔 append 到 body 尾端，只重建頭部目錄與統計，不覆蓋既有內容。沒有 `<!-- body:start -->` 的舊檔，整份保留為 body 前段。
+- 已記錄在 `source-file` 且**全文**已存在的原檔不重複併入；同名檔後來補寫過，就整份再併入一次（標題加 ` (更新)`）。新檔 append 到 body 尾端，只重建頭部目錄與統計，不覆蓋既有內容。沒有 `<!-- body:start -->` 的舊檔，整份保留為 body 前段。
 - 先寫 `.tmp` → 確認非空可讀 → 原子取代正式檔。如果寫入失敗，該公司該年度不刪任何檔。
 
 ## 6. 驗證與刪除（流程第 6 步）
@@ -163,13 +166,14 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 
 - **C1**：彙整檔存在且 size > 0；否則該年度不刪任何檔。
 - **C2**：彙整檔有該原檔的 `<!-- source-file: {原檔名} | … -->`；否則不刪該檔。
-- **C3**：原檔去空白與 `#` 後的前 200 字元，出現在同樣正規化的彙整檔中；否則不刪該檔。
+- **C3**：原檔去空白與 `#` 後的**全文**，出現在同樣正規化的彙整檔中；否則不刪該檔。只比開頭會漏掉同名檔後來補寫的內容。
 - **C4**：彙整檔 size ≥ 本次併入原檔 size 總和 × 0.95；否則該年度不刪任何檔。
 - **C5**：原檔沒命中 §3.1 黑名單（雙重保險）；否則不刪該檔。
 
 ### 6.2 刪除規則（§4 與 §6 共用）
 
 - 一次刪一個完整路徑；用 `git rm "<path>"`（可復原），不用萬用字元或遞迴刪除（`*`、`rm -rf`、`Remove-Item -Recurse`），因為一個錯字就會刪到財報。
+- 已追蹤但有未提交修改的檔，`git rm` 會拒絕 → 該檔保留並列入 Section 6；commit 後重跑就會刪。
 - 未被 git 追蹤的檔才直接刪；只刪 `.md`，不刪資料夾。復原：`git checkout HEAD -- "<公司資料夾>/<被刪檔名>"`。
 
 ## 7. 報告（流程第 7 步）
@@ -185,13 +189,14 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 | 4 排除清單 | 非輿情檔與命中規則 |
 | 5 人工確認清單 | 內容判定不出、年份推定且過期的輿情檔 |
 | 6 錯誤與跳過 | 讀寫失敗、空檔、驗證未過 |
-| 附註／復原指引 | 舊檔改名、年份推定、超過 20 MB；`git checkout` 復原指令 |
+| 附註／復原指引 | 年份推定、超過 20 MB；`git checkout` 復原指令 |
 
 ## 8. 異常處理
 
 - **單檔讀取失敗**：記錄 → 跳過（不刪）→ 下一檔。
 - **彙整檔寫入失敗**：記錄 → 該公司該年度不刪 → 下一家。
-- **空檔（0 bytes）**：不併入、不刪，列入 Section 6。
+- **空檔（0 bytes 或只有空白）**：不併入、不刪，列入 Section 6。
+- **不是合法 UTF-8 的檔**（例：Big5）：不併入、不刪，列入 Section 6，因為略過壞字元再刪原檔會遺失內容；轉成 UTF-8 後重跑。
 - **財報期別解析不出**：保留，列入 Section 2.3；如果能寫成規則，就改腳本 `report_end()` 並在 `SELFTEST_CASES` 補案例。
 - **Section 5 有檔名樣式反覆出現**：判斷它屬於輿情或財報，改腳本 §3.1／§3.2 清單並在 `selftest()` 補案例，因為下次就能自動處理。
 - **中途中斷**：已寫入的彙整檔保留；未驗證的原檔不刪。重跑即可接續（§5.4）。
@@ -199,5 +204,5 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 ## 9. 完成後
 
 1. 回覆用繁體中文呈現 Section 1 統計與 Section 2 刪除清單，明確寫出刪了哪些年報／季報／輿情檔、哪些保底保留、哪些需人工確認。
-2. 在 git repo 內就 commit（例：`chore: ArrangePublicOpinionMd 保存期限清理與輿情年度彙整`）。雲端 session 或指定 feature 分支 → push 該分支並開 PR；本機直接執行 → push `master`；使用者另有指示時依使用者。
-3. 修改本 Skill 後先跑 `--selftest`（預期 `selftest：OK`），再把 `.claude/skills/ArrangePublicOpinionMd/` 同步到 `.agents/skills/ArrangePublicOpinionMd/`（`python3 .claude/skills/collectStk/scripts/selfcheck.py --fix`），兩邊必須完全相同。
+2. 在 git repo 內就 commit（例：`chore: ArrangePublicOpinionMd 保存期限清理與輿情年度彙整`）。推送依 `github` Skill §1.3；使用者另有指示時依使用者。
+3. 修改本 Skill 後先跑 `--selftest`（預期 `selftest：OK`），再跑 `python3 .claude/scripts/docs_check.py sync` 鏡像到 `.agents/`，兩邊必須完全相同。

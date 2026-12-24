@@ -4,10 +4,10 @@
   "blocked_ip": {
    "list.direct": {
     "ok": 0,
-    "fail": 11,
-    "streak_fail": 11,
-    "last_fail": "2026-12-17",
-    "note": "雲端容器（Google Cloud 美國 IP）：doc.twse、mops、mopsov、isin.twse 一律回 947 bytes 安全性封鎖頁；改 header／cookie 無效",
+    "fail": 13,
+    "streak_fail": 13,
+    "last_fail": "2026-12-24",
+    "note": "雲端 IP 隨機封鎖：被擋回 947 bytes 安全性封鎖頁，沒被擋就是正常清單；結束碼 4 時重跑一次 plan 再走 MCP；改 header／cookie 無效（見 references/sources.md §S1）",
     "last_msg": "947 bytes 安全性封鎖頁（依來源 IP）"
    },
    "list.firecrawl_stealth": {
@@ -15,7 +15,7 @@
     "fail": 0,
     "streak_fail": 0,
     "last_ok": "2026-12-17",
-    "note": "proxy stealth + maxAge 0 + formats html；回 UTF-8 HTML；結果不會自動存檔時需自行把 html 寫成檔再 plan --html（6121 2026-12-14）；金控財報頁需 check2858=Y（2881 2026-12-11）；偶發首次 proxyUsed basic 拿到 947 bytes 封鎖頁，重試 1 次即可"
+    "note": "proxy stealth + maxAge 0 + formats html；回 UTF-8 HTML；偶發首次 proxyUsed basic 拿到 947 bytes 封鎖頁，重試 1 次即可"
    },
    "list.apify_webfetch_mcp": {
     "ok": 1,
@@ -39,19 +39,19 @@
     "note": "formats links"
    },
    "pdf.direct": {
-    "ok": 1,
+    "ok": 4,
     "fail": 2,
-    "streak_fail": 1,
-    "last_ok": "2026-11-01",
+    "streak_fail": 0,
+    "last_ok": "2026-12-24",
     "last_fail": "2026-11-26",
-    "note": "拿到 step=9 連結後 curl 時好時壞（1521 成功；8433 傳 360KB 斷線後即回封鎖頁；6279 947 bytes）"
+    "note": "雲端用 download --try-direct：2026-12-24 三份全部直接下載成功、位元組數與清單相同（6279 年報 14.8 MB、3.7 MB，Q3 1.6 MB）；被擋就走 MCP"
    },
    "pdf.apify_raw_mcp": {
     "ok": 8,
     "fail": 2,
     "streak_fail": 0,
     "last_ok": "2026-12-13",
-    "note": "Apify web-fetch raw；取回用 curl output.dataset 簽名網址+&fields=raw,fetch.contentLengthBytes&limit=1 最穩（4417 Q3 1.33MB 51 秒；6121 Q3 1.56MB 16 秒 SUCCEEDED、JSON 2.08MB、ingest 位元組相符）",
+    "note": "Apify web-fetch raw；取回用 curl output.dataset 簽名網址+&fields=raw,fetch.contentLengthBytes&limit=1 最穩（1.3–1.6MB 約 1 分鐘內）",
     "last_fail": "2026-12-07"
    },
    "pdf.apify_markdown_mcp": {
@@ -65,17 +65,10 @@
   },
   "open_ip": {
    "list.direct": {
-    "ok": 1,
+    "ok": 2,
     "fail": 0,
     "streak_fail": 0,
-    "last_ok": "2026-12-13"
-   },
-   "pdf.direct": {
-    "ok": 0,
-    "fail": 1,
-    "streak_fail": 1,
-    "last_fail": "2026-12-13",
-    "last_msg": "BLOCKED：step=9 被封鎖"
+    "last_ok": "2026-12-24"
    }
   }
  },
@@ -84,17 +77,18 @@
    "name": "胡連",
    "market": "上櫃",
    "ir": "https://www.hulane.com.tw/financials",
-   "en_lag_days": 37,
+   "en_lag_days": 39,
    "notes": [
-    "2026-11-25 官網季報上架晚於 TWSE（Q3 11/11 已上傳 TWSE、官網 11/25 仍未上架）→ 先走 TWSE"
-   ]
+    "2026-11-25 官網季報上架比 TWSE 晚兩週以上 → 先走 TWSE"
+   ],
+   "en_lag_days_fin": 41
   },
   "2832": {
    "name": "台產",
    "market": "上市",
-   "ir": "https://tfmi.com.tw/investors-Financial",
+   "ir": "https://www.tfmi.com.tw/investors-Financial",
    "notes": [
-    "2026-11-01 官網 PDF curl 可下載，上架晚於 TWSE"
+    "2026-12-24 官網要帶 www（不帶會斷線）；PDF curl 可下載，上架晚於 TWSE"
    ],
    "en_lag_days": 45
   },
@@ -113,9 +107,7 @@
    "market": "上櫃",
    "ir": "https://young-shine.com.tw/financialreport.html",
    "notes": [
-    "2026-12-11 2026-12-12 首份上櫃季報 2026Q3（202603_2249_AI1.pdf 1,189,385 bytes，TWSE 上傳 2026-11-13）以 firecrawl 清單 + apify_raw_mcp + curl 簽名網址取得，位元組相符、0 CID",
-    "2026-11-26 OpenAPI 顯示 2026-10-22 由興櫃轉上櫃 → 2026Q3 起有季報（不再只有半年報）",
-    "2026-11-01 官網只上架半年報與年報，季報靠 TWSE"
+    "2026-11-26 2026Q3 起有季報（2026-10-22 由興櫃轉上櫃）；官網只上架半年報與年報，季報靠 TWSE"
    ]
   },
   "6781": {
@@ -124,7 +116,7 @@
    "ir": "https://advancedenergysolution.com.tw/download.php?lang=tw&tb=3&cid=-1",
    "notes": [
     "2026-12-13 2026Q3 AI1 中文合併財報 2026-11-16 上傳 TWSE（董事會 11-05 通過、會計師核閱 11-12）；季報無英文版同步上傳，年報 F04/FE4 同日上傳",
-    "2026-11-01 KY 公司：年報為英文版 FE6；官網上架晚 TWSE 數月且為 JS go_download，不能直接 curl"
+    "2026-11-01 官網上架晚 TWSE 數月且為 JS go_download，不能直接 curl；2024 年度的英文年報代碼是 FE6，2025 年度是 FE4"
    ],
    "en_lag_days": 0
   },
@@ -157,7 +149,7 @@
    "en_lag_days": 32,
    "ir": "https://fubon.irpro.co/tw/netprofitrelease.php",
    "notes": [
-    "2026-12-10 金控：mtype=A 清單需帶 check2858=Y（已內建）；季報約季末後 2 個月上傳（2026Q3 於 2026-11-30），英文版約晚 1 個月；年報 F04 約 5 月中"
+    "2026-12-10 金控：季報約季末後 2 個月上傳（2026Q3 於 2026-11-30），英文版約晚 1 個月；年報 F04 約 5 月中"
    ]
   },
   "1521": {
@@ -167,5 +159,5 @@
    "en_lag_days_fin": 65
   }
  },
- "updated": "2026-12-17"
+ "updated": "2026-12-24"
 }

@@ -2,7 +2,8 @@
 
 > **目的**：讓根目錄的公司資料夾集合**完全等於** `Routines_collectStk.md`「每日輪替表」的資料夾集合；不在輪替表上的公司一律放在 `History/`。
 > **做法**：每次執行都把實際狀態校正回這個目標狀態——雙向搬移（下架到 `History/`、從 `History/` 復役），只搬移與合併，不刪資料。
-> **產出**：一個 commit（`git mv` 與合併檔）＋回報（Step 5）。
+> **什麼時候用**：改過輪替表之後，或發現根目錄有不在輪替表上的公司資料夾時。
+> **產出**：搬移後的資料夾、同步過的 `index.md` 公司清單，以及回報（Step 5）。
 
 ---
 
@@ -13,7 +14,7 @@
 3. **輪替表是唯一依據**：搬移方向只由集合運算決定，不因「看起來很舊」「檔案很少」等主觀理由更動。
 4. **只處理第一層**：不遞迴搬移 `History/` 內的巢狀資料夾，也不拆散公司資料夾內的子目錄結構。
 5. **先 A 後 B**：先下架再復役，避免中途製造不必要的同名衝突。
-6. **驗證未過不 commit**：Step 4 任一項失敗 → 保留現場並回報，交給人工判斷；必要時用 `git reset --hard HEAD` 還原，因為 `git mv` 已寫進暫存區，`git checkout .` 還原不了；Step 0 已確認工作區乾淨，所以不會丟掉其他修改。
+6. **驗證未過不 commit**：Step 4 任一項失敗 → 保留現場並回報，交給人工判斷；使用者決定放棄搬移時，用 `git reset --hard HEAD` 還原，因為 `git mv` 已寫進暫存區，`git checkout .` 還原不了；Step 0 已確認工作區乾淨，所以不會丟掉其他修改。
 7. **合併不改寫語意**：機械式串接，不摘要、不刪節、不翻譯、不重排原文。
 
 ---
@@ -28,7 +29,7 @@
   - 任何以 `_state` 結尾的資料夾（`collectState` Skill 的國家層級資料，如 `jp_state`、`hk_state`）
   - 任何以 `.` 開頭的隱藏資料夾（`.git`、`.claude`、`.agents`、`.github` …）
   - 這份清單和 `ArrangePublicOpinionMd`、`sector-router/scripts/sector_md.py` 的排除清單一致；改一處要三處一起改。
-- `TODAY`：執行當日日期，格式 `YYYY-MM-DD`（用於合併註記）
+- `TODAY`：台北時間的當日日期（`TZ=Asia/Taipei date +%F`），格式 `YYYY-MM-DD`（用於合併註記）
 
 ---
 
@@ -92,6 +93,7 @@
 
      <另一份的完整原文>
      ```
+   - 非文字檔（PDF、xlsx 等）不能串接：兩份都留在原位，列進回報並依不可違反規則 6 停止，交給使用者決定。
    - 只做「主體＋分隔線＋附加」的機械式串接；內容去重交給之後的 `ArrangePublicOpinionMd` 等 Skill。
 4. **依檔案類型決定主體**（只影響誰是主體，不影響資訊不滅）：
 
@@ -108,20 +110,28 @@
 
 搬移與合併後逐項確認；任一項失敗 → 回報並停止（不 commit，見不可違反規則 6）：
 
-1. 重新計算的 `R` **完全等於** `T`（`R − T` 與 `T − R` 都是空的）。
+1. 重新計算後，`R − T` 是空的；`T − R` 只剩兩邊都找不到的公司（`T − R − H`，由 Step 5 第 1 點回報，不算失敗）。
 2. 每個搬移的資料夾，搬移前後檔案數一致；合併的資料夾，檔案數等於兩邊聯集。
+   - 搬移後：`git ls-files "<新路徑>" | wc -l`；搬移前：`git ls-tree -r --name-only HEAD "<舊路徑>" | wc -l`（還沒 commit，所以 `HEAD` 就是搬移前）。
 3. 每個合併檔的位元組數 ≥ 兩份原檔中較大者（確認附加區塊真的寫進去）。
-4. `git status` 只出現 `R`（renamed）與 `M`（modified，合併檔）；沒有孤立的 `D`（deleted 但沒有對應 added）。例外：Step 3 第 2 點移除的位元級重複檔會顯示為 `D`，只要逐檔記在回報裡就算通過。
-5. `git diff --stat` 的刪除行數只來自檔案搬移，沒有內容淨損失。
+4. 先 `git add` 合併過的檔，再看 `git status`：只出現 `R`（renamed）與 `M`（modified，合併檔）；沒有孤立的 `D`（deleted 但沒有對應 added）。例外：Step 3 第 2 點移除的位元級重複檔會顯示為 `D`，只要逐檔記在回報裡就算通過。
+5. `git diff --cached -M --stat` 的刪除行數是 0；Step 3 第 2 點移除的重複檔，以及合併時換了主體的檔除外，要逐檔確認內容還在。必須加 `--cached`，因為 `git mv` 已把搬移寫進暫存區，不加會什麼都看不到。
 
 ### Step 5 — 反向檢查與回報 (Cross-check & Report)
 
 1. **輪替表有、兩邊都找不到**（`T − R − H`）→ 只回報，不自動建立空資料夾。可能原因：剛加入輪替表還沒收集、資料夾名稱和輪替表拼寫不一致。
 2. **孤兒歸檔**（`H − T`，留在 `History/` 且不在輪替表）→ 正常狀態，只列出數量，不動作。
-3. Commit，訊息範例：`chore: sync company folders with rotation table (archive N, restore M)`
-4. 回報內容：
+3. **同步索引**（Step 4 通過後才改）：更新 `index.md` §4.1、§4.2、§9 的清單與網址，以及 `index.md`、`README.md`、`llms.txt` 裡的公司數，因為 AI 靠這些網址取檔，資料夾搬走後舊網址會 404。
+   再跑 `python3 .claude/scripts/docs_check.py check`，預期 0 個 FAIL。
+4. **清掉下架公司的站點資料**（方向 A 有搬移時才做）：跑 `python3 .claude/scripts/docs_check.py unused`，把只服務下架公司的條目刪掉，因為之後用不到。
+   - `references/*.md`：直接刪該條。
+   - `company_hints.json`：`edgar.py hint --code <代號> --forget`；`learned.json`：`mops.py learn --code <代號> --forget`。
+   - 不碰公司資料夾本身；改完跑 `docs_check.py sync`。
+5. Commit，訊息範例：`chore: sync company folders with rotation table (archive N, restore M)`；推送依 `github` Skill §1.3。
+6. 回報內容：
    1. 方向 A 搬移清單（含檔案數）
    2. 方向 B1 搬回清單（含檔案數）
    3. 方向 B2 合併清單（每個檔案的處理方式：搬入／位元相同去重／合併）
    4. 反向檢查結果（`T − R − H`）
    5. Step 4 驗證是否全數通過
+   6. 刪掉的站點資料條目

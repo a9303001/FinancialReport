@@ -4,6 +4,7 @@
 用法：
   python .claude/skills/collectStk/scripts/selfcheck.py          # 只檢查
   python .claude/skills/collectStk/scripts/selfcheck.py --fix    # 檢查 + 自動修可機械修正的項目
+  python .claude/skills/collectStk/scripts/selfcheck.py selftest  # 用暫存資料夾測鏡像同步
 
 檢查項目（ERROR 會讓結束碼 = 1）：
   E1 SKILL.md / references 提到的 references/*.md、scripts/*.py、其他 skill 腳本路徑都存在
@@ -28,6 +29,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 
@@ -129,6 +132,20 @@ def _diff(a: Path, b: Path) -> list[str]:
     return out
 
 
+def _mirror(src: Path, dst: Path) -> None:
+    """讓 dst 和 src 相同；dst 裡的 .env（鏡像端自己的 API key，git 沒有備份）保留。"""
+    if dst.is_dir():
+        for p in dst.iterdir():
+            if p.name in IGNORE or (p.is_dir() and (src / p.name).is_dir()):
+                continue
+            shutil.rmtree(p) if p.is_dir() else p.unlink()
+    dst.mkdir(parents=True, exist_ok=True)
+    for p in src.iterdir():
+        if p.name in IGNORE or p.suffix == ".pyc":
+            continue
+        _mirror(p, dst / p.name) if p.is_dir() else shutil.copy2(p, dst / p.name)
+
+
 def check_mirror(fix: bool) -> None:
     if not MIRROR.is_dir():
         return
@@ -137,10 +154,7 @@ def check_mirror(fix: bool) -> None:
         if not diff:
             continue
         if fix:
-            dst = MIRROR / d.name
-            if dst.exists():
-                shutil.rmtree(dst)
-            shutil.copytree(d, dst, ignore=shutil.ignore_patterns(*IGNORE, "*.pyc"))
+            _mirror(d, MIRROR / d.name)
             fixed.append(f"E4 已把 .claude/skills/{d.name} 同步到 .agents/skills/{d.name}（{len(diff)} 個檔不同）")
         else:
             errors.append(f"E4 .agents/skills/{d.name} 與 .claude 不同：{', '.join(diff[:5])}（用 --fix 同步）")
@@ -167,27 +181,28 @@ def check_secrets() -> None:
 
 
 # ---------------------------------------------------------------- E6~E9 edinet、hkexnews、edgar、mops selftest
-def check_edinet() -> None:
-    _run_selftest("edinet", "E6")
-    _run_selftest("hkexnews", "E7")
-    _run_selftest("edgar", "E8")
-    _run_selftest("mops", "E9")
+def check_downloaders() -> None:
+    """四個下載 skill 的離線 selftest 平行跑；錯誤仍依 E6→E9 順序列出。"""
+    with ThreadPoolExecutor(4) as ex:
+        for err in ex.map(_run_selftest, ("edinet", "hkexnews", "edgar", "mops"), ("E6", "E7", "E8", "E9")):
+            if err:
+                errors.append(err)
 
 
-def _run_selftest(name: str, code: str) -> None:
+def _run_selftest(name: str, code: str) -> str | None:
     py = SKILLS / name / "scripts" / f"{name}.py"
     if not py.is_file():
-        return
+        return None
     try:
         r = subprocess.run([sys.executable, str(py), "selftest", "--offline"], capture_output=True,
                            text=True, encoding="utf-8", errors="replace", timeout=120)
     except (OSError, subprocess.TimeoutExpired) as e:
-        errors.append(f"{code} {name} selftest 無法執行：{e}")
-        return
+        return f"{code} {name} selftest 無法執行：{e}"
     if r.returncode != 0:
         fails = [l.strip() for l in r.stdout.splitlines() if l.strip().startswith("FAIL")]
-        errors.append(f"{code} {name} selftest 失敗：" + ("；".join(fails[:5]) or r.stderr.strip()[-300:])
-                      + f"（照 {name} SKILL.md §9 修；鏡像不一致可先 --fix）")
+        return (f"{code} {name} selftest 失敗：" + ("；".join(fails[:5]) or r.stderr.strip()[-300:])
+                + f"（照 {name} SKILL.md §9 修；鏡像不一致可先 --fix）")
+    return None
 
 
 # ---------------------------------------------------------------- W1-W3
@@ -218,7 +233,37 @@ def check_warnings(fix: bool) -> None:
             warns.append("W3 repo 根目錄有 .playwright-mcp/，push 前要刪（--fix 會刪）")
 
 
+def selftest() -> int:
+    """在暫存資料夾測 E4 的偵測與 --fix：內容同步、多出的檔刪除、鏡像自己的 .env 保留。"""
+    global MASTER, MIRROR
+    old, bad = (MASTER, MIRROR), []
+    with tempfile.TemporaryDirectory() as tmp:
+        MASTER, MIRROR = Path(tmp) / "a", Path(tmp) / "b"
+        for p, text in ((MASTER / "x/SKILL.md", "new"), (MASTER / "x/scripts/s.py", "1"), (MIRROR / "x/SKILL.md", "old"),
+                        (MIRROR / "x/old/gone.md", "x"), (MIRROR / "x/.env", "KEY=1"), (MIRROR / "y/SKILL.md", "x")):
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding="utf-8")
+        check_mirror(False)
+        if len(errors) != 2:
+            bad.append(f"應偵測到 2 個不同的 skill：{errors}")
+        errors.clear()
+        check_mirror(True)
+        check_mirror(False)
+        left = sorted(str(p.relative_to(MIRROR).as_posix()) for p in MIRROR.rglob("*") if p.is_file())
+        if errors or left != ["x/.env", "x/SKILL.md", "x/scripts/s.py"]:
+            bad.append(f"--fix 後鏡像內容不對：{left}（{errors}）")
+    MASTER, MIRROR = old
+    for b in bad:
+        print("FAIL", b)
+    print(f"selftest：{'FAIL' if bad else 'OK（2 個案例）'}")
+    return 1 if bad else 0
+
+
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):  # Windows 輸出被導向時預設 cp950，印「⚠」或日文檔名會中斷
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if sys.argv[1:] == ["selftest"]:
+        sys.exit(selftest())
     ap = argparse.ArgumentParser(description="collectStk skill 自我檢查")
     ap.add_argument("--fix", action="store_true", help="自動修正可機械修正的項目（鏡像同步、刪 .playwright-mcp）")
     a = ap.parse_args()
@@ -227,7 +272,7 @@ def main() -> None:
     check_compile()
     check_mirror(a.fix)
     check_secrets()
-    check_edinet()  # 放在鏡像同步之後：selftest 也會檢查 .agents 鏡像
+    check_downloaders()  # 放在鏡像同步之後：selftest 也會檢查 .agents 鏡像
     check_warnings(a.fix)
     for x in fixed:
         print("FIXED ", x)

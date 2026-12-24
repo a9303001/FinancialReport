@@ -1,26 +1,32 @@
-### Windows
-# Windows thumbnail cache files
-Thumbs.db
+# 憑證（絕不 commit；涵蓋所有資料夾的 .env 與 .env.local 這類變體，.env.example 不受影響）
+.env
+.env.*
+!.env.example
 
-# Folder config file
-[Dd]esktop.ini
+# Claude Code 個人授權紀錄（每台電腦各自產生，可能含指令內容）
+settings.local.json
 
-# Recycle Bin used on file shares
-$RECYCLE.BIN/
+# Python
+__pycache__/
+*.pyc
 
+# 暫存與工具執行產物
+# 下載 Skill 中斷時留在公司資料夾的半成品
+*.part
+*.tmp
+scratch/
+scratch_convert/
+.playwright-mcp/
 .zettel-notes
 
-# Windows shortcuts
-*.lnk
+# Office 開檔時的鎖定檔
 ~$*.xlsx
-*.pyc
-scratch_convert/
-# Playwright MCP run artifacts (snapshots, console logs)
-.playwright-mcp/
 
-# EDINET API key（絕不 commit）
-.claude/skills/edinet/.env
-.env
+# Windows
+Thumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
 
-# Python bytecode（skill 腳本）
-__pycache__/
+# macOS
+.DS_Store

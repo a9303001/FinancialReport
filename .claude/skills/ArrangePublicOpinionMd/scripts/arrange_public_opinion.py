@@ -23,6 +23,7 @@ import hashlib
 import re
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -36,7 +37,6 @@ SKIP_DIRS = {'.git', '.github', '.claude', '.agents', 'Log', 'Prompt',
              'discard', 'History', 'Analysis', 'Invest'}
 
 MERGED_RE = re.compile(r'^(\d{4})_PublicOpinion(_part\d+)?\.md$')
-LEGACY_RE = re.compile(r'^(\d{4})_輿情彙整(_part\d+)?\.md$')
 
 BODY_MARK = '<!-- body:start -->'
 SOURCE_RE = re.compile(r'<!-- source-file: (.+?) \|')
@@ -49,7 +49,7 @@ KEEP_INTERIM_MIN = 1                   # 保底：最新 1 期季報／半年報
 BLACK_KEYWORDS = [
     'annual', '年報', 'annualreport', '有価証券報告書', 'interim', '中報', '中期報告',
     '半期報告書', 'quarter', '季報', '四半期', '決算短信', '決算説明', '適時開示',
-    '10-k', '10k', '10-q', '10q', '20-f', '6-k', '8-k', 'def 14a',
+    '10-k', '10k', '10-q', '10q', '20-f', '40-f', '6-k', '8-k', 'def 14a',
     '公告', 'announcement', '股東會', '通知書', 'notice', 'official_ir',
     '財務報告', 'financial_report', 'earnings_release', 'presentation', 'irpresentation',
     '第一季度', '第二季度', '第三季度', '第四季度', '未經審核', '營運統計',
@@ -64,6 +64,7 @@ BLACK_REGEX = [
     r'^\d{13,}\.md$',                       # HKEX FILE_LINK 原始編號（8 碼刊發日 + 5 碼序號）
     r'^\d{8}(?![_\-\d])',                   # 8 碼日期 + 中文標題的港股/台股公告
     r'^\d{2}-[0-9A-Za-z]{2,6}-.*\.md$',     # 選股排名產出
+    r'(?i)_(20F|40F|6K|8K)_',                # SEC 表單（UHS_20F_2025-12-31.md；10K／10Q 在關鍵字）
     r'(F04|FE4|FI4|FE6)(_|\.)',             # 台股年報代碼
     r'_AI[0-9A-Z](_|\.)',                   # 台股財報 AI 系列
     r'(?<![A-Za-z])[Qq][1-4](?![A-Za-z])',  # 季度（避免誤中 Xueqiu1 之類）
@@ -179,6 +180,14 @@ def read_text(path: Path) -> str:
     return path.read_text(encoding='utf-8', errors='ignore')
 
 
+def read_strict(path: Path) -> str:
+    """合併用：不是合法 UTF-8 就報錯，因為略過壞字元再刪原檔會遺失內容。"""
+    try:
+        return path.read_text(encoding='utf-8')
+    except UnicodeDecodeError as exc:
+        raise OSError(f'不是合法 UTF-8（第 {exc.start} byte）') from exc
+
+
 def sniff_content(path: Path) -> tuple[bool | None, str]:
     """灰色地帶內容判定：前 60 行 + 中段 20 行。回傳 (是否輿情, 理由)；None = 待人工確認。"""
     lines = read_text(path).split('\n')
@@ -195,6 +204,12 @@ def sniff_content(path: Path) -> tuple[bool | None, str]:
     return None, '前 60 行與中段皆無明確特徵'
 
 
+def ticker_of(company: str) -> str:
+    """公司資料夾名稱開頭的 4 碼代號；沒有就回傳空字串。"""
+    m = re.match(r'\d{4}(?!\d)', company)
+    return m.group(0) if m else ''
+
+
 def year_of(path: Path, today: dt.date) -> tuple[int, str]:
     """§3.4 輿情年份判定，回傳 (年份, 來源標記)。標記 'content'／'mtime' 代表推定。"""
     name = path.name
@@ -203,6 +218,8 @@ def year_of(path: Path, today: dt.date) -> tuple[int, str]:
                      (r'(20\d{2})\d{4}', 'yyyymmdd'),
                      (r'^(\d{4})_', 'yyyy_')]:
         m = re.search(pat, name)
+        if tag == 'yyyy_' and m and ticker_of(path.parent.name) == m.group(1):
+            continue                        # 2002_reddit.md 的 2002 是代號，不是年份
         if m and 2000 <= int(m.group(1)) <= today.year + 1:
             return int(m.group(1)), tag
     head = '\n'.join(read_text(path).split('\n')[:40])
@@ -334,7 +351,7 @@ def demote_headings(text: str, levels: int = 2) -> str:
 
 
 def build_section(src: Path, year: int, today: dt.date, is_update: bool) -> str:
-    raw = read_text(src)
+    raw = read_strict(src)
     sha = hashlib.sha1(raw.encode('utf-8')).hexdigest()[:12]
     title = (f'{year}-{month_key(src.name)} · {source_title(src.name)}'
              f'{" (更新)" if is_update else ""}')
@@ -377,7 +394,7 @@ def split_body(merged: Path) -> str:
     """取出既有 body；無 body 標記的舊檔整份保留為 body 前段（§5.4）。"""
     if not merged.exists():
         return ''
-    text = read_text(merged)
+    text = read_strict(merged)
     return text.split(BODY_MARK, 1)[1] if BODY_MARK in text else '\n' + text.strip() + '\n'
 
 
@@ -396,12 +413,12 @@ def _norm(text: str) -> str:
     return re.sub(r'[#\s]+', '', text)
 
 
-def verify(merged_text: str, src: Path) -> str | None:
+def verify(merged_text: str, merged_norm: str, src: Path) -> str | None:
     """§6.1 C2／C3／C5；通過回傳 None，否則回傳未通過的檢查代號。"""
     if f'source-file: {src.name} |' not in merged_text:
         return 'C2 缺少 source-file 註記'
-    probe = _norm(read_text(src))[:200]
-    if not probe or probe not in _norm(merged_text):
+    probe = _norm(read_strict(src))         # 比對全文：只比開頭會漏掉同名檔後來補寫的內容
+    if not probe or probe not in merged_norm:
         return 'C3 原文內容比對失敗'
     if is_black(src.name):
         return 'C5 命中黑名單'
@@ -425,7 +442,8 @@ def delete_file(root: Path, path: Path, use_git: bool) -> tuple[bool, str]:
     """逐檔刪除單一路徑；優先 git rm，保留可復原性（§6.2）。"""
     rel = path.relative_to(root).as_posix()
     if use_git:
-        ok, out = run_git(root, ['rm', '--quiet', '--', rel])
+        # --literal-pathspecs：檔名含 [ ] * ? 時不當萬用字元，否則會連帶刪到別的檔
+        ok, out = run_git(root, ['--literal-pathspecs', 'rm', '--quiet', '--', rel])
         if ok:
             return True, 'git rm'
         if 'did not match' not in out:                 # 未追蹤的檔案改用檔案系統刪除
@@ -495,29 +513,6 @@ def classify(path: Path, company: str, rep: Report) -> bool:
     return False
 
 
-def migrate_legacy(company_dir: Path, ctx: Ctx, rep: Report) -> dict[Path, int]:
-    """§5.1 舊版檔名遷移：{YYYY}_輿情彙整.md → {YYYY}_PublicOpinion.md。
-
-    回傳「新檔已存在、需當成一般來源併入」的舊檔 → 年份。
-    """
-    pending: dict[Path, int] = {}
-    for old in sorted(company_dir.glob('*.md')):
-        m = LEGACY_RE.match(old.name)
-        if not m:
-            continue
-        new = company_dir / f'{m.group(1)}_PublicOpinion{m.group(2) or ""}.md'
-        if new.exists():
-            pending[old] = int(m.group(1))
-            rep.notes.append(f'{company_dir.name}：`{new.name}` 已存在，舊檔 `{old.name}` 改以一般來源併入')
-            continue
-        if not ctx.dry_run and not (ctx.use_git and run_git(ctx.root, [
-                'mv', '--', old.relative_to(ctx.root).as_posix(),
-                new.relative_to(ctx.root).as_posix()])[0]):
-            old.rename(new)
-        rep.notes.append(f'{company_dir.name}：舊檔 `{old.name}` 改名為 `{new.name}`')
-    return pending
-
-
 def remove(path: Path, ctx: Ctx, rep: Report, company: str) -> str:
     """刪單一檔並回傳結果字串（dry-run 只預覽）。"""
     if ctx.dry_run:
@@ -533,8 +528,10 @@ def remove(path: Path, ctx: Ctx, rep: Report, company: str) -> str:
 def apply_retention(company: str, reports: list[tuple[Path, str]], ctx: Ctx, rep: Report) -> None:
     """§4 年報／季報保存期限：過期就刪，但保底保留最新 N 期。"""
     parsed: dict[str, list[tuple[Path, dt.date, str]]] = {'annual': [], 'interim': []}
+    code = ticker_of(company)
     for path, kind in reports:
-        got = report_end(path.name, kind)
+        # 先去掉開頭代號：代號可能長得像年份（2002_annual_2024.md 不是 2002 年）
+        got = report_end(path.name.removeprefix(f'{code}_') if code else path.name, kind)
         if got is None:
             rep.unknown.append((company, path.name, KIND_ZH[kind]))
             continue
@@ -561,13 +558,11 @@ KIND_ZH = {'annual': '年報', 'interim': '季報／半年報', 'opinion': '輿�
 def process_company(company_dir: Path, ctx: Ctx, rep: Report) -> None:
     company = company_dir.name
     rep.companies += 1
-    pending_legacy = migrate_legacy(company_dir, ctx, rep)
 
     by_year: dict[int, list[Path]] = {}
     reports: list[tuple[Path, str]] = []
     for path in sorted(company_dir.glob('*.md')):
-        if not path.is_file() or (ctx.dry_run and LEGACY_RE.match(path.name)
-                                  and path not in pending_legacy):
+        if not path.is_file():
             continue
         rep.scanned += 1
         try:
@@ -579,12 +574,9 @@ def process_company(company_dir: Path, ctx: Ctx, rep: Report) -> None:
                     rep.expired.append((company, path.name, KIND_ZH['opinion'], end.isoformat(),
                                         '檔名年度', remove(path, ctx, rep, company)))
                 continue
-            # (b) 輿情原檔（含需併入的舊版彙整檔）
-            if path in pending_legacy:
-                keep, year, tag = True, pending_legacy[path], 'legacy'
-            else:
-                keep = classify(path, company, rep)
-                year, tag = year_of(path, ctx.today) if keep else (0, '')
+            # (b) 輿情原檔
+            keep = classify(path, company, rep)
+            year, tag = year_of(path, ctx.today) if keep else (0, '')
             if not keep:
                 # (c) 非輿情：年報／季報進保存期限檢查
                 kind = report_kind(path)
@@ -624,14 +616,22 @@ def merge_year(company_dir: Path, year: int, sources: list[Path], ctx: Ctx, rep:
     merged = company_dir / f'{year}_PublicOpinion.md'
     sources = sorted(sources, key=lambda p: (month_key(p.name), p.name))
 
-    body = split_body(merged)
+    try:
+        body = split_body(merged)
+    except OSError as exc:
+        rep.errors.append((company, merged.name, f'讀取失敗：{exc}；該年度不合併、不刪任何檔'))
+        return
     norm_body = _norm(body)
     known = set(SOURCE_RE.findall(body))
-    added, added_bytes = [], 0
+    added, added_bytes, usable = [], 0, []
     for src in sources:
         try:
-            probe = _norm(read_text(src))[:200]
-            if src.name in known and probe and probe in norm_body:   # 已併入相同內容
+            probe = _norm(read_strict(src))
+            if not probe:
+                rep.errors.append((company, src.name, '沒有文字內容：不併入、不刪除'))
+                continue
+            if src.name in known and probe in norm_body:             # 已併入相同內容
+                usable.append(src)
                 continue
             section = build_section(src, year, ctx.today, is_update=src.name in known)
         except OSError as exc:
@@ -640,11 +640,14 @@ def merge_year(company_dir: Path, year: int, sources: list[Path], ctx: Ctx, rep:
         body += section
         norm_body += _norm(section)
         added.append(src)
+        usable.append(src)
         added_bytes += src.stat().st_size
 
+    if not usable:
+        return
     if ctx.dry_run:
         rep.merged_files.add(str(merged))
-        rep.detail.append((company, year, merged.name, len(added), len(sources), '預覽：將併入／刪除'))
+        rep.detail.append((company, year, merged.name, len(added), len(usable), '預覽：將併入／刪除'))
         return
 
     titles = re.findall(r'^## (.+)\n\n<!-- source-file:', body, flags=re.M)
@@ -657,6 +660,7 @@ def merge_year(company_dir: Path, year: int, sources: list[Path], ctx: Ctx, rep:
     rep.merged_files.add(str(merged))
 
     merged_text = read_text(merged)
+    merged_norm = _norm(merged_text)
     size = merged.stat().st_size
     if size == 0 or (added_bytes and size < added_bytes * 0.95):        # C1／C4
         rep.errors.append((company, merged.name, 'C1/C4 未通過：併入可能不完整，該年度不刪任何檔'))
@@ -666,8 +670,8 @@ def merge_year(company_dir: Path, year: int, sources: list[Path], ctx: Ctx, rep:
         rep.notes.append(f'{company}/{merged.name} 已超過 20 MB，請依 SKILL.md §5.1 切成 _part{{n}}')
 
     deleted = 0
-    for src in sources:
-        fail = verify(merged_text, src)
+    for src in usable:
+        fail = verify(merged_text, merged_norm, src)
         if fail:
             rep.errors.append((company, src.name, f'{fail}：不刪除'))
             continue
@@ -738,7 +742,7 @@ def render_report(rep: Report, ctx: Ctx, git_note: str) -> str:
 
 
 # ==========================================================================
-# 自我測試（期末日解析）
+# 自我測試（檔名規則；selftest_run 跑完整流程）
 # ==========================================================================
 
 SELFTEST_CASES = [  # (檔名, 種類, 期末日)
@@ -776,6 +780,45 @@ SELFTEST_NOT_REPORT = ['2971_Presentation_2026Jul.md', '4417_IRPresentation_2026
                        '20260813_2027年3月期第1四半期決算説明資料.md', '202606_Official_IR.md']
 
 
+def selftest_run() -> list[str]:
+    """在暫存 git repo 跑一次完整流程，確認該留的檔都還在；回傳失敗訊息。"""
+    bad: list[str] = []
+    today = dt.date(2026, 12, 12)
+    long = '相同開頭' * 60
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        co = root / '2002中鋼'
+        co.mkdir()
+        old = '\n## 2026-12 · 輿情新聞\n\n<!-- source-file: 202612_輿情新聞.md | x -->\n\n' + long + '\n'
+        files = {'2026_PublicOpinion.md': BODY_MARK + old, '202612_輿情新聞.md': long + '\n後來補寫',
+                 '2002_annual_2024.md': 'x', '2002_annual_2023.md': 'x', '2002_annual_2022.md': 'x',
+                 '2002_reddit.md': '貼文 2026-11-02', '202001_a[1].md': 'x', '202001_a1.md': 'x',
+                 '202611_blank.md': ' \n'}
+        for n, text in files.items():
+            (co / n).write_text(text, encoding='utf-8')
+        (co / '202610_big5.md').write_bytes('輿情'.encode('big5'))
+        git = run_git(root, ['init', '-q'])[0] and run_git(root, ['add', '-A'])[0] and run_git(
+            root, ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 't'])[0]
+        ctx = Ctx(root, today, years_before(today, 3), years_before(today, 1), git, False)
+        if git:                                     # 檔名含 [ ]：只刪自己
+            delete_file(root, co / '202001_a[1].md', True)
+            if (co / '202001_a[1].md').exists() or not (co / '202001_a1.md').exists():
+                bad.append('刪 202001_a[1].md 時刪錯檔')
+        process_company(co, ctx, Report())
+        left = {p.name for p in co.iterdir()}
+        merged = read_text(co / '2026_PublicOpinion.md')
+        for ok, msg in (
+                ('後來補寫' in merged and '202612_輿情新聞.md' not in left, '同名檔補寫的內容沒有併入'),
+                ('202610_big5.md' in left, '非 UTF-8 的原檔被刪'),
+                ('202611_blank.md' in left, '空白檔被刪'),
+                ({'2002_annual_2024.md', '2002_annual_2023.md'} <= left and '2002_annual_2022.md' not in left,
+                 '代號像年份時年報期別判錯'),
+                ('貼文 2026-11-02' in merged, '代號像年份的輿情檔沒有併入 2026 年')):
+            if not ok:
+                bad.append(msg)
+    return bad
+
+
 def selftest() -> int:
     fails = 0
     for name, kind, end in SELFTEST_CASES:
@@ -796,10 +839,14 @@ def selftest() -> int:
         fails += not ok
         print(f'{"PASS" if ok else "FAIL"}  {name} → 輿情白名單')
     for name in ('2026042200516.md', '20260627.md', 'ltn20131205481.md', '202601_2881_AI1.md',
-                 '20260324以春泉產業信託的基金單位.md', '2026_PublicOpinion.md', 'AnalysisResult.md'):
+                 '20260324以春泉產業信託的基金單位.md', '2026_PublicOpinion.md', 'AnalysisResult.md',
+                 'TLK_20F_2025-12-31.md', 'TLK_6K_2026-06-30.md', 'UHS_8K_2026-06-30.md'):
         ok = bool(is_black(name))
         fails += not ok
         print(f'{"PASS" if ok else "FAIL"}  {name} → 黑名單（非輿情）')
+    for msg in selftest_run():
+        fails += 1
+        print(f'FAIL  {msg}')
     print(f'selftest：{"OK" if not fails else f"{fails} 項失敗"}')
     return 1 if fails else 0
 
@@ -809,6 +856,8 @@ def selftest() -> int:
 # ==========================================================================
 
 def main() -> int:
+    if hasattr(sys.stdout, 'reconfigure'):          # Windows 輸出被導向時預設 cp950，印日文檔名會中斷
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     ap = argparse.ArgumentParser(description='公司資料夾保存期限清理 + 輿情年度彙整')
     ap.add_argument('--root', default=str(Path(__file__).resolve().parents[4]),
                     help='FinancialReport repo 根目錄')
@@ -816,7 +865,7 @@ def main() -> int:
     ap.add_argument('--annual-years', type=int, default=3, help='年報與輿情保存年數（預設 3）')
     ap.add_argument('--interim-years', type=int, default=1, help='季報與半年報保存年數（預設 1）')
     ap.add_argument('--today', help='基準日 YYYY-MM-DD（預設今天，測試用）')
-    ap.add_argument('--selftest', action='store_true', help='只跑期末日解析自我測試')
+    ap.add_argument('--selftest', action='store_true', help='只跑自我測試（檔名規則＋暫存 repo 的合併與刪除）')
     args = ap.parse_args()
     if args.selftest:
         return selftest()
@@ -836,8 +885,9 @@ def main() -> int:
     git_note = ('> git 可用，刪除以 `git rm` 執行，可復原。' if use_git
                 else '> [!WARNING]\n> 無 git 保護，刪除不可復原。')
     if use_git:
-        dirty = [l for l in run_git(root, ['status', '--porcelain'])[1].splitlines()
-                 if l.strip().endswith('.md')]
+        dirty = [l for l in run_git(root, ['-c', 'core.quotepath=off', 'status', '--porcelain',
+                                          '-uall'])[1].splitlines()
+                 if l.strip().strip('"').endswith('.md')]     # 不關 quotepath 時中文路徑會跳脫成八進位
         if dirty:
             git_note += f'\n>\n> 執行前工作區有 {len(dirty)} 個未提交的 `.md` 變更。'
 

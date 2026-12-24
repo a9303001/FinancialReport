@@ -24,8 +24,10 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import html
 import http.client
+import io
 import json
 import os
 import re
@@ -41,7 +43,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-VERSION = "2.1.0"
+VERSION = "2.1.2"
 
 for _s in (sys.stdout, sys.stderr):  # Windows 主控台（cp950）印中文 → 一律 UTF-8
     try:
@@ -73,7 +75,6 @@ LOG_DIR = REPO_ROOT / "Log"
 ERROR_LOG = LOG_DIR / "hkexnews_error.md"
 CACHE = Path(os.environ.get("HKEXNEWS_CACHE_DIR") or (Path.home() / ".cache" / "hkexnews"))
 MANIFEST = CACHE / "last_run.json"
-STOCK_CACHE = CACHE / "stocks_v2.json"
 LIST_MAX_AGE = 7 * 86400  # 股票清單快取 7 天
 MIN_PDF_BYTES = 10 * 1024
 
@@ -234,16 +235,11 @@ def _match_list(q: str, status: str, lists=None) -> list[dict]:
 
 
 def resolve_stock(query: str, lists=None) -> dict:
-    """回傳 {stockId, code, name_en, name_zh, status}。先查快取 → 上市清單 → 已除牌清單 → prefix.do（備援）。"""
-    q = norm_code(query) if query.strip().isdigit() else query.strip()
-    cache: dict = {}
-    if lists is None:
-        try:
-            cache = json.loads(STOCK_CACHE.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            cache = {}
-        if q in cache:
-            return cache[q]
+    """回傳 {stockId, code, name_en, name_zh, status}。依序查上市清單 → 已除牌清單 → prefix.do（備援）。
+    查詢結果不另外快取：清單本身已快取 7 天，永久快取會讓已除牌或改名的公司一直回舊資料。"""
+    q = norm_code(query)  # 2318、02318.HK → 02318
+    if not q.isdigit():
+        q = query.strip()
     hits: list[dict] = []
     try:
         for status in ("active", "inactive"):
@@ -272,10 +268,6 @@ def resolve_stock(query: str, lists=None) -> dict:
     info = hits[0]
     if not info["name_zh"] and info["status"] == "prefix":
         info["name_zh"] = next((x["name"] for x in _prefix(info["code"], "ZH") if x.get("code") == info["code"]), "")
-    if lists is None:
-        cache[q] = cache[info["code"]] = info
-        CACHE.mkdir(parents=True, exist_ok=True)
-        STOCK_CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
     return info
 
 
@@ -762,33 +754,38 @@ def resolve_out(a, stock: dict) -> tuple[Path, bool]:
     return REPO_ROOT / f"{stock['code']}{_safe(stock['name_zh'] or stock['name_en'])}", True
 
 
+def _stream_pdf(r, folder: Path) -> tuple[str | None, int | str]:
+    """把 response 寫到 folder 的暫存檔，回傳 (暫存檔, 大小)；不是 PDF → (None, 原因)。
+    分段 read() 中途斷線不會報錯，所以要自己比對 Content-Length；不足就丟 ConnectionError 讓外層重試。"""
+    ctype = r.headers.get("Content-Type", "")
+    head = r.read(1024)
+    if not head.startswith(b"%PDF"):
+        h = head[:200].decode("utf-8", "replace").lower()
+        return None, "不是 PDF（" + ("HTML 封鎖頁" if "<html" in h else "檔頭不是 %PDF") + f"）；content-type={ctype}"
+    fd, tmp = tempfile.mkstemp(dir=folder, suffix=".part")
+    n = len(head)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(head)
+            while chunk := r.read(1 << 20):
+                f.write(chunk)
+                n += len(chunk)
+        want = r.headers.get("Content-Length") or ""
+        if want.isdigit() and n < int(want):
+            raise ConnectionError(f"PDF 只收到 {n}/{want} bytes（中途斷線）")
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    return tmp, n
+
+
 def save_pdf(link: str, dest: Path) -> tuple[str, str]:
     """串流下載到同資料夾暫存檔 → 驗證 %PDF 檔頭與 ≥10KB → 原子改名。"""
     url = link if link.startswith("http") else BASE + link
     if urllib.parse.urlsplit(url).hostname not in ("www1.hkexnews.hk", "www.hkexnews.hk"):
         return "failed", f"只接受 hkexnews.hk 網址：{url}"
     dest.parent.mkdir(parents=True, exist_ok=True)
-
-    def handler(r):
-        ctype = r.headers.get("Content-Type", "")
-        head = r.read(1024)
-        if not head.startswith(b"%PDF"):
-            h = head[:200].decode("utf-8", "replace").lower()
-            return None, "不是 PDF（" + ("HTML 封鎖頁" if "<html" in h else "檔頭不是 %PDF") + f"）；content-type={ctype}"
-        fd, tmp = tempfile.mkstemp(dir=dest.parent, suffix=".part")
-        n = len(head)
-        try:
-            with os.fdopen(fd, "wb") as f:
-                f.write(head)
-                while chunk := r.read(1 << 20):
-                    f.write(chunk)
-                    n += len(chunk)
-        except BaseException:
-            Path(tmp).unlink(missing_ok=True)
-            raise
-        return tmp, n
-
-    tmp, info = _with_retry(url, None, handler, timeout=300, referer=BASE + "/search/titlesearch.xhtml")
+    tmp, info = _with_retry(url, None, lambda r: _stream_pdf(r, dest.parent), timeout=300, referer=BASE + "/search/titlesearch.xhtml")
     if tmp is None:
         return "failed", info
     if info < MIN_PDF_BYTES:
@@ -799,6 +796,12 @@ def save_pdf(link: str, dest: Path) -> tuple[str, str]:
     os.chmod(tmp, 0o666 & ~umask)
     Path(tmp).replace(dest)
     return "downloaded", f"{info / 1024:.0f} KB"
+
+
+def needs_convert(r: dict, out: Path) -> bool:
+    """這份要不要交給 Convert2md：剛下載的 PDF，或上次下載後還沒轉成 .md 的既有 PDF。"""
+    cover = r.get("cover") or ""
+    return cover.lower().endswith(".pdf") and not (out / cover).with_suffix(".md").is_file()
 
 
 def download_doc(doc: dict, out: Path, force: bool, accept_zh: bool = False) -> dict:
@@ -823,7 +826,7 @@ def _row(d: dict) -> str:
 ERROR_HEADER = """# HKEXnews 錯誤報告
 
 > 由 `.claude/skills/hkexnews/scripts/hkexnews.py` 自動寫入，最新在最上面（最多保留 50 筆）。
-> 種類：`NETWORK`、`PROXY_BLOCKED`（雲端代理擋 host）、`HTTP_ERROR`、`API_ERROR`（回應格式變了）、`NOT_FOUND`、`URL_FIXED`（fetch 網址組錯、已自動改用正確網址 → 修呼叫端）、`AMBIGUOUS`、`SCRIPT_BUG`（腳本本身有錯 → AI 依 SKILL.md §9 自我修正）、`SELFTEST_FAIL`。
+> 種類：`NETWORK`、`PROXY_BLOCKED`（雲端代理擋 host）、`HTTP_ERROR`、`API_ERROR`（回應格式變了）、`NOT_FOUND`、`URL_FIXED`（fetch 網址組錯、已自動改用正確網址 → 修呼叫端）、`AMBIGUOUS`、`BAD_ARGS`（參數寫錯）、`SCRIPT_BUG`（腳本本身有錯 → AI 依 SKILL.md §9 自我修正）、`SELFTEST_FAIL`。
 
 <!-- entries -->
 """
@@ -964,7 +967,7 @@ def _cmd_learn(a) -> int:
         raise HkexError("API_ERROR", f"{p} 找不到 {LEARN_START}/{LEARN_END} 標記（§8 經驗庫被改壞）")
     note = " ".join(a.note.split())
     if len(note) < 8:
-        raise HkexError("API_ERROR", "--note 太短：寫清楚「什麼情況 → 怎麼做／結果」")
+        raise HkexError("BAD_ARGS", "--note 太短：寫清楚「什麼情況 → 怎麼做／結果」")
     head, _, rest = text.partition(LEARN_START + "\n")
     body, _, tail = rest.partition(LEARN_END)
     if note in body:
@@ -982,6 +985,11 @@ def _cmd_learn(a) -> int:
 # ---------------------------------------------------------------- selftest
 ZH_SAMPLE = "中國平安保險（集團）股份有限公司二零二五年年度報告，本集團營運收入與淨利潤穩健增長。" * 20
 EN_SAMPLE = "Ping An Insurance (Group) Company of China, Ltd. Annual Report 2025. Operating profit grew. " * 20
+
+
+def _own_cli_text(text: str) -> str:
+    """拿掉「別支腳本的指令」code span（如 selfcheck.py --fix），剩下的 --參數 才拿來和本 CLI 比對。"""
+    return re.sub(r"`[^`\n]*?\b(?!hkexnews\.py)\w+\.py [^`\n]*`", "", text)
 
 
 def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
@@ -1176,6 +1184,37 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         check("drop_en_suffix：原名被佔 → 不改", drop_en_suffix(tdp / "00941_AnnualReport_2025_EN.md").name
               == "00941_AnnualReport_2025_EN.md")
 
+    print("[selftest] PDF 落地")
+    with tempfile.TemporaryDirectory() as td:
+        tdp = Path(td)
+
+        class Resp(io.BytesIO):
+            headers = {"Content-Length": "5000"}
+
+        tmp, n = _stream_pdf(Resp(b"%PDF" + b"0" * 4996), tdp)
+        check("完整 PDF → 寫入暫存檔", n == 5000 and Path(tmp).stat().st_size == 5000)
+        Path(tmp).unlink()
+        try:
+            _stream_pdf(Resp(b"%PDF" + b"0" * 2000), tdp)
+            check("中途斷線的 PDF → 丟棄並重試", False, "半份檔案被當成成功")
+        except ConnectionError:
+            check("中途斷線的 PDF → 丟棄並重試", not list(tdp.iterdir()))
+        (tdp / "x.pdf").write_bytes(b"%PDF")
+        check("既有 PDF 還沒轉檔 → 仍要 Convert2md", needs_convert({"cover": "x.pdf"}, tdp))
+        keep = MANIFEST, LOG_DIR
+        try:  # 用暫存的 download 紀錄跑 verify
+            globals().update(MANIFEST=tdp / "run.json", LOG_DIR=tdp)
+            MANIFEST.write_text(json.dumps({"last": "02318", "runs": {"02318": {
+                "code": "02318", "folder": td, "stock": {"code": "02318", "name_en": "PING AN", "name_zh": "中國平安"},
+                "items": [{"base": "x", "status": "skipped", "cover": "x.pdf", "lang": "en"}]}}}), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = _cmd_verify(argparse.Namespace(code=None, prune_zh=False))
+            check("既有 PDF 還沒轉檔 → verify 不可算通過", rc == 1, str(rc))
+        finally:
+            globals().update(MANIFEST=keep[0], LOG_DIR=keep[1])
+        (tdp / "x.md").write_text("x", encoding="utf-8")
+        check("已有 .md → 不必轉檔", not needs_convert({"cover": "x.pdf"}, tdp) and not needs_convert({"cover": None}, tdp))
+
     print("[selftest] 股份代號解析（模擬港交所股票清單）")
     fake = {"activestock_sehk_e": [{"i": 7641, "c": "02318", "n": "PING AN"}, {"i": 61711, "c": "87001", "n": "HUI XIAN REIT"},
                                    {"i": 1000194656, "c": "80016", "n": "SHK PPT-R"}],
@@ -1186,8 +1225,26 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     lists = fake.__getitem__
     check("2318 → 02318 stockId 7641 中國平安", (lambda s: (s["stockId"], s["name_zh"]))(resolve_stock("2318", lists))
           == (7641, "中國平安"))
+    check("02318.HK → 02318", resolve_stock("02318.HK", lists)["code"] == "02318")
     check("中文名 匯賢 → 87001", resolve_stock("匯賢", lists)["code"] == "87001")
     check("08001 不會誤配 80016（prefix.do 的坑）；已除牌取最新", resolve_stock("08001", lists)["stockId"] == 76829)
+    global _stock_list
+    keep, moved = _stock_list, {k: [] for k in fake} | {f"inactive{k[6:]}": v for k, v in fake.items() if k.startswith("active")}
+    try:
+        _stock_list = lists
+        before = resolve_stock("02318")["status"]
+        _stock_list = moved.__getitem__
+        check("除牌後查到的狀態會更新（不可永久快取）", (before, resolve_stock("02318")["status"]) == ("active", "inactive"))
+    finally:
+        _stock_list = keep
+    for label, fn in (("--from 2026/10/26", lambda: _parse_day("2026/10/26", date.today())),
+                      ("--fye-month 13", lambda: _cmd_list_download(argparse.Namespace(fye_month=13))),
+                      ("--keyword 壞掉的正規表示式", lambda: _cmd_search(argparse.Namespace(keyword="(")))):
+        try:
+            fn()
+            check(f"{label} → BAD_ARGS", False, "沒有報錯")
+        except HkexError as e:
+            check(f"{label} → BAD_ARGS", e.kind == "BAD_ARGS", e.kind)
     try:
         resolve_stock("99999", lists)
         check("找不到 → NOT_FOUND", False)
@@ -1198,6 +1255,7 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     skill_md = SKILL_DIR / "SKILL.md"
     text = skill_md.read_text(encoding="utf-8") if skill_md.is_file() else ""
     check("SKILL.md 存在", bool(text), str(skill_md))
+    check("只比對本腳本的參數", _own_cli_text("`python x/selfcheck.py --fix` `hkexnews.py list --code`") == " `hkexnews.py list --code`")
     check("SKILL.md 有經驗庫標記", LEARN_START in text and LEARN_END in text)
     subs = {}
     for act in parser._actions:  # noqa: SLF001
@@ -1206,7 +1264,7 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     opts = {o for sp in subs.values() for act in sp._actions for o in act.option_strings}  # noqa: SLF001
     for sc in sorted(set(re.findall(r"hkexnews\.py\s+([a-z]+)", text))):
         check(f"SKILL.md 提到的子指令 `{sc}` 存在", sc in subs, f"CLI 沒有 {sc}")
-    for op in sorted(set(re.findall(r"(?<![\w-])(--[a-z][a-z-]+)", text))):
+    for op in sorted(set(re.findall(r"(?<![\w-])(--[a-z][a-z-]+)", _own_cli_text(text)))):
         check(f"SKILL.md 提到的參數 `{op}` 存在", op in opts, f"CLI 沒有 {op}")
     for sc in subs:
         check(f"子指令 `{sc}` 有寫進 SKILL.md", f"hkexnews.py {sc}" in text, "SKILL.md 漏寫")
@@ -1219,7 +1277,7 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         for rel in ("SKILL.md", "scripts/hkexnews.py"):
             a1, a2 = REPO_ROOT / ".claude/skills/hkexnews" / rel, REPO_ROOT / ".agents/skills/hkexnews" / rel
             same = a1.is_file() and a2.is_file() and a1.read_bytes() == a2.read_bytes()
-            check(f"鏡像一致 {rel}", same, "複製 .claude 版到 .agents（或跑 collectStk selfcheck.py --fix）")
+            check(f"鏡像一致 {rel}", same, "跑 .claude/scripts/docs_check.py sync")
 
     if not a.offline:
         print("[selftest] 線上：股票清單、群組搜尋、英文版連結")
@@ -1293,10 +1351,17 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _parse_day(s: str | None, default: date) -> date:
-    return datetime.strptime(s, "%Y-%m-%d").date() if s else default
+    try:
+        return datetime.strptime(s, "%Y-%m-%d").date() if s else default
+    except ValueError:
+        raise HkexError("BAD_ARGS", f"日期「{s}」要寫成 YYYY-MM-DD（例 2026-10-26）") from None
 
 
 def _cmd_search(a) -> int:
+    try:
+        rx = re.compile(a.keyword, re.I) if a.keyword else None
+    except re.error as e:
+        raise HkexError("BAD_ARGS", f"--keyword 不是合法的正規表示式：{e}（括號等符號前加 \\）") from None
     stock = resolve_stock(a.code)
     t1, t2g, t2 = SEARCH_TYPES[a.type]
     d_to = _parse_day(a.date_to, date.today())
@@ -1304,8 +1369,7 @@ def _cmd_search(a) -> int:
     rows, cut = search(stock["stockId"], t1, t2g, t2, d_from, d_to, a.lang.upper(), rows=500)
     if cut:
         print("[hkexnews] ⚠ 超過 500 筆被截斷 → 縮短 --from／--to 區間", file=sys.stderr)
-    if a.keyword:
-        rx = re.compile(a.keyword, re.I)
+    if rx:
         rows = [r for r in rows if rx.search(r["TITLE"]) or rx.search(r["LONG_TEXT"])]
     if a.json:
         print(json.dumps([{"date": f"{r['_date']:%Y-%m-%d %H:%M}", "docno": r["_docno"], "title": r["TITLE"],
@@ -1428,6 +1492,8 @@ ACTION_LABEL = {"skip": "略過", "download": "下載", "upgrade": "補抓英文
 
 
 def _cmd_list_download(a) -> int:
+    if a.fye_month is not None and not 1 <= a.fye_month <= 12:  # 13 會讓期末日全部推錯卻不報錯
+        raise HkexError("BAD_ARGS", f"--fye-month 要在 1～12：{a.fye_month}")
     stock = resolve_stock(a.code)
     print(f"[hkexnews] 公司：{stock['code']} {stock['name_zh']} / {stock['name_en']}（stockId {stock['stockId']}"
           + ("，已除牌" if stock.get("status") == "inactive" else "") + "）", file=sys.stderr)
@@ -1469,8 +1535,8 @@ def _cmd_list_download(a) -> int:
         r["doc"] = d
         results.append(r)
         print(f"    [{r['status']}] {r['file']}  {r['note']}")
-        if r["status"] == "downloaded":
-            downloaded.append(str(out / r["file"]))
+        if needs_convert(r, out):
+            downloaded.append(str(out / r["cover"]))
 
     gaps = []
     if n_a < a.annual:
@@ -1547,27 +1613,24 @@ def _cmd_verify(a) -> int:
     L = [f"## {datetime.now():%H:%M:%S} — verify {m['code']}（{out.name}）", ""]
     for it in items:
         md = out / Path(it.get("cover") or f"{it['base']}.pdf").with_suffix(".md").name
-        if it["status"] == "skipped" and not md.is_file():
-            line = f"- ➖ `{it['base']}`：由既有檔 `{it.get('cover')}` 涵蓋（非 .md，本次不驗證）"
-        else:
-            ok, note = verify_md(md, stock, it.get("lang") if it["status"] == "downloaded" else None)
-            bad += not ok
-            line = f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "skipped" else "")
-            if not ok and it["status"] == "downloaded":
-                observe(f"{md.name} 驗證失敗：{note}（來源 {it.get('url')}）")
-            dups = [n for n in it.get("zh_dups") or [] if (out / n).is_file()]
-            if ok and dups:
-                if a.prune_zh:
-                    rm = prune_zh(out, dups, md)
-                    line += f"；已刪被取代的中文檔 {'、'.join(rm) or '（無）'}"
-                    if (new := drop_en_suffix(md)) != md:  # 中文檔刪掉後原名空出 → _EN 改回標準檔名
-                        line += f"；{md.name} 改名為 {new.name}"
-                        it["cover"], it["base"] = new.with_suffix(".pdf").name, new.stem
-                        it["zh_dups"] = []
-                        changed = True
-                else:
-                    pending += dups
-                    line += f"；中文重複檔 {'、'.join(dups)} 可刪（加 --prune-zh）"
+        ok, note = verify_md(md, stock, it.get("lang") if it["status"] == "downloaded" else None)
+        bad += not ok
+        line = f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "skipped" else "")
+        if not ok and it["status"] == "downloaded":
+            observe(f"{md.name} 驗證失敗：{note}（來源 {it.get('url')}）")
+        dups = [n for n in it.get("zh_dups") or [] if (out / n).is_file()]
+        if ok and dups:
+            if a.prune_zh:
+                rm = prune_zh(out, dups, md)
+                line += f"；已刪被取代的中文檔 {'、'.join(rm) or '（無）'}"
+                if (new := drop_en_suffix(md)) != md:  # 中文檔刪掉後原名空出 → _EN 改回標準檔名
+                    line += f"；{md.name} 改名為 {new.name}"
+                    it["cover"], it["base"] = new.with_suffix(".pdf").name, new.stem
+                    it["zh_dups"] = []
+                    changed = True
+            else:
+                pending += dups
+                line += f"；中文重複檔 {'、'.join(dups)} 可刪（加 --prune-zh）"
         L.append(line)
         print(line)
     if changed:

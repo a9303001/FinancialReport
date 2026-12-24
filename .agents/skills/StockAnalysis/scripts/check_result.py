@@ -2,7 +2,7 @@
 """check_result.py — 驗收 StockAnalysis 產出的 AnalysisResult.md 版面。
 
 對應 SKILL.md：§4（段落標題與順序、第 1 段十欄）、§5.3（零表格）、§6.5（決策區每行 ≤ 120 字元、不寫空話）、
-§8.3（全檔 ≤ 1000 行、各段行數預算）、§3.3.3／§3.3.4（F10：第 4 段有「FCF 判讀」一行，金融業可寫 FCF 不適用；全檔不寫每股 FCF 中位數與常態 FCF Yield）、
+§8.3（全檔 ≤ 800 行、各段行數預算）、§3.3.3／§3.3.4（F10：第 4 段有「FCF 判讀」一行，金融業可寫 FCF 不適用；全檔不寫每股 FCF 中位數與常態 FCF Yield）、
 §3.2（F11：不做技術分析，擋線型、指標、量價、52 週高低、短線籌碼用語）、
 §4.4／§5.1.1（F12：口徑聲明給 AI 看，只能放第 12 段）、
 §3.3.4／§4.4（F13：計算過程給 AI 看，FCF 算式只能放全檔最後的第 13 段）、
@@ -15,15 +15,16 @@
 
   --extra N   呼叫方的 EXTRA_ANALYSIS 題數；N > 0 時要求第 2 段有「### 你問的問題」且至少 N 行答案。
 
-結束碼：0＝全部 0 FAIL；1＝有 FAIL；2＝參數或檔案錯誤。改 SKILL.md §4／§6.5／§8.3.1 時要同步改本檔常數並跑 selftest。
+結束碼：0＝全部 0 FAIL；1＝有 FAIL；2＝參數或檔案錯誤。改 SKILL.md §4 或 references/writing_rules.md §6.5／§8.3.1 時要同步改本檔常數並跑 selftest。
 """
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
+REPO = Path(__file__).resolve().parents[4]  # <REPO>/.claude/skills/StockAnalysis/scripts/check_result.py
 DEFAULT_NAME = "AnalysisResult.md"
 
 TS_RE = re.compile(r"^> \*\*更新時間（Last Updated）：\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \(UTC\+8\)\*\*")
@@ -33,7 +34,7 @@ TABLE_ROW_RE = re.compile(r"^\s*\|.*\|\s*$")
 # SKILL.md §3.3.4：第 4 段必須有 `- **FCF 判讀**：`（給人看）
 FCF_READ_RE = re.compile(r"^- \*\*FCF 判讀[^*]*\*\*：\s*\S")
 # SKILL.md §3.3：已移除的指標（每股／每口／每單位 FCF 中位數，以及用它算的常態 FCF Yield）；「FCF Margin 中位數」不受影響
-FCF_MEDIAN_RE = re.compile(r"(每股|每口|每單位) ?FCF ?(的 ?)?中位|常態 ?FCF ?Yield")
+FCF_MEDIAN_RE = re.compile(r"(每股|每口|每單位) ?FCF ?(的 ?)?([（(]?近? ?[5五] ?年[）)]? ?(的 ?)?)?中位|常態 ?FCF ?Yield")
 # SKILL.md §3.3.4：FCF 算式（FCF 還原小標，或「FY20XX：OCF … − CapEx …」逐年算式）只放第 13 段
 FCF_CALC_RE = re.compile(r"^- \*\*[^*]*FCF[^*]*(還原|OCF − CapEx，)|^\s+- (FY\d{4}|TTM)[^：]*：.*OCF.*−.*(CapEx|CAPEX)")
 # SKILL.md §4.3：4.1 必備數據不寫計算過程。先拿掉每股口徑（每股 ÷ 15.20 億股），再找公式字樣、代入算式、CAGR 次方式；
@@ -53,8 +54,8 @@ TABLE_SEP_RE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$")
 # SKILL.md §3.2：不做技術分析。只收不會誤殺基本面寫法的用語
 # （「主力產品」「量價齊揚」「移動平均法」「壓力區間」「籌碼」語意太寬，不列入）。
 TECH_RE = re.compile(
-    r"K ?線|均線|\d+ ?日線|[月季年]線(?!上|下|圈)|黃金交叉|死亡交叉|MACD|RSI|KD ?值|KD 指標|布林通道|"
-    r"頭肩[頂底]|W ?底|M ?頭|三角收斂|趨勢線|支撐位|壓力位|波浪理論|費波那契|Fibonacci|超買|超賣|一目均衡|"
+    r"(?<![A-Za-z])K ?線|均線|\d+ ?日線|[月季年]線(?!上|下|圈)|黃金交叉|死亡交叉|MACD|(?<![A-Za-z])RSI(?![A-Za-z])|KD ?值|KD 指標|布林通道|"
+    r"頭肩[頂底]|(?<![A-Za-z])W ?底|(?<![A-Za-z])M ?頭|三角收斂|趨勢線|支撐位|壓力位|波浪理論|費波那契|Fibonacci|超買|超賣|一目均衡|"
     r"ゴールデンクロス|デッドクロス|移動平均線|52 ?週|52-week|爆量|成交量縮|量縮至|(?<!平)均量|融資融券|融資餘額|券資比|信用倍率|"
     r"三大法人|外資買超|外資賣超|投信買超|投信賣超|技術線型|技術指標|技術分析|技術面(?!臨)"
 )
@@ -85,9 +86,9 @@ ACTIONS = ("分批買進", "買進", "續抱", "觀望", "減碼", "避開")
 VAGUE = ("持續觀察", "審慎樂觀", "有待觀察", "值得關注")
 NEWS_H3 = "### 本輪最重要的 3 件新事"
 ASK_H3 = "### 你問的問題"
-# SKILL.md §8.3.1 行數預算（建議值，超過只 WARN）；0 代表「第 0–1 段合計」
-BUDGET = {1: 20, 2: 30, 3: 30, 4: 165, 5: 150, 6: 320, 8: 25, 9: 20, 10: 70, 11: 35, 12: 15, 13: 90}
-MAX_LINES = 1000
+# SKILL.md §8.3.1 行數預算（建議值，超過只 WARN）；1 含時間戳與主標題（第 0–1 段合計）
+BUDGET = {1: 20, 2: 30, 3: 30, 4: 90, 5: 125, 6: 220, 8: 25, 9: 20, 10: 70, 11: 35, 12: 15, 13: 90}
+MAX_LINES = 800
 DECISION_MAX = 120
 OTHER_MAX = 200
 
@@ -197,7 +198,8 @@ def check_text(text: str, extra: int = 0) -> tuple[list[str], list[str], str]:
         stripped = [b.strip() for b in body]
         if ASK_H3 in stripped:
             j = stripped.index(ASK_H3)
-            answers = sum(1 for b in body[j + 1:] if b.startswith("- **"))
+            end = next((k for k in range(j + 1, len(body)) if body[k].startswith("### ")), len(body))
+            answers = sum(1 for b in body[j + 1:end] if b.startswith("- **"))  # 後面其他小節不算答案
             if extra and answers < extra:
                 fails.append(f"F05 「你問的問題」只有 {answers} 題答案，EXTRA_ANALYSIS 有 {extra} 題（§4.3）")
         elif extra:
@@ -311,7 +313,13 @@ def run(paths: list[str], extra: int) -> int:
             print(f"ERROR 找不到檔案：{p}")
             worst = max(worst, 2)
             continue
-        fails, warns, summary = check_text(p.read_text(encoding="utf-8"), extra)
+        try:
+            text = p.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            print(f"ERROR 不是 UTF-8 編碼，請另存成 UTF-8：{p}")
+            worst = max(worst, 2)
+            continue
+        fails, warns, summary = check_text(text, extra)
         for f in fails:
             print("FAIL", f)
         for w in warns:
@@ -429,14 +437,19 @@ def selftest() -> int:
     expect("出現合理價欄位", GOOD.replace("- **最大利多**", "- **合理價區間（推估）**：1,200 JPY\n- **最大利多**"), "F04")
     expect("缺 3 件新事小標", GOOD.replace(NEWS_H3, "### 新事"), "F05")
     expect("EXTRA 題數不足", GOOD, "F05", extra=3)
+    expect("後面小節的條目不算答案",
+           GOOD.replace("## 3. 利多與風險速覽", "### 補充\n\n- **甲**：1\n- **乙**：2\n\n## 3. 利多與風險速覽"), "F05", extra=3)
     expect("決策區長行", GOOD.replace("做汽車零件，賣給日本車廠", "零件" * 70), "F06")
     expect("決策區空話", GOOD.replace("可續抱", "持續觀察"), "F07")
     expect("表格", GOOD.replace("內容\n\n## 6.", "| a | b |\n|---|---|\n| 1 | 2 |\n\n## 6.", 1), "F08")
-    expect("超過 1000 行", GOOD + "\n" * 1000, "F09")
+    expect("超過 800 行", GOOD + "\n" * (MAX_LINES - count_lines(GOOD) + 1), "F09")
+    fs, _, _ = check_text(GOOD + "\n" * (MAX_LINES - count_lines(GOOD)), 0)
+    cases.append(("剛好 800 行可過", not any(f.startswith("F09") for f in fs), fs))
     read_line = "- **FCF 判讀**：⚪ 合格，配息有現金撐\n"
     expect("缺 FCF 判讀", GOOD.replace(read_line, ""), "F10")
     expect("判讀只寫在第 6 段不算", GOOD.replace(read_line, "").replace("## 6. 深入分析\n\n內容", "## 6. 深入分析\n\n" + read_line), "F10")
     expect("出現 5 年每股 FCF 中位數", GOOD.replace(read_line, read_line + "- **5 年每股 FCF 中位數**：80 JPY\n"), "F10")
+    expect("中位數寫成另一種語序", GOOD.replace(read_line, read_line + "- **每股 FCF（近 5 年）中位數**：80 JPY\n"), "F10")
     expect("出現常態 FCF Yield", GOOD.replace("可續抱", "常態 FCF Yield 8%"), "F10")
     calc = GOOD[GOOD.index("- **FCF 還原"):]
     expect("缺第 13 段", GOOD.split("## 13. ")[0], "F03")
@@ -464,13 +477,28 @@ def selftest() -> int:
     fs, _, _ = check_text(GOOD.replace("## 6. 深入分析", "```\n| a | b |\n```\n\n## 6. 深入分析"), 0)
     cases.append(("code block 內的 | 不算表格", not fs, fs))
     cases.append(("行數算法同 awk", count_lines("a\nb") == 2 and count_lines("a\nb\n") == 2, []))
-    for term in ("站上季線", "MACD 翻多", "52 週低點", "外資買超 3,000 張", "爆量長紅", "跌破支撐位"):
+    for term in ("站上季線", "MACD 翻多", "52 週低點", "外資買超 3,000 張", "爆量長紅", "跌破支撐位", "RSI 70", "週K線", "出現W底"):
         expect(f"技術用語「{term}」", GOOD.replace("內容\n\n## 6.", f"- {term}\n\n## 6.", 1), "F11")
     ok_lines = ("主力產品出貨 +10%", "營收量價齊揚", "存貨採移動平均法", "匯損壓力區間 5.45–5.60",
-                "全年線上營收 +20%", "產量縮減 5%", "平均量產良率", "技術面臨瓶頸", "**技術面怎麼看**：本 Skill 不做技術分析；改答估值 —— PE 10 倍低於 5 年中位數 12 倍")
+                "全年線上營收 +20%", "產量縮減 5%", "平均量產良率", "技術面臨瓶頸", "UNIVERSITY HOSPITAL 擴建", "新增 200 MW 底載電力", "**技術面怎麼看**：本 Skill 不做技術分析；改答估值 —— PE 10 倍低於 5 年中位數 12 倍")
     for t in ok_lines:
         fs, _, _ = check_text(GOOD.replace("內容\n\n## 6.", f"- {t}\n\n## 6.", 1), 0)
         cases.append((f"非技術用語「{t[:12]}」可過", not fs, fs))
+
+    cases.append(("相對路徑從 repo 根目錄找", (REPO / ".claude" / "skills").is_dir() or (REPO / ".agents" / "skills").is_dir(), str(REPO)))
+
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        me = str(Path(__file__).resolve())
+        env = {**os.environ, "PYTHONIOENCODING": "cp950"}  # 模擬 Windows 繁中管線輸出
+        f = Path(tmp) / "a.md"
+        f.write_text(GOOD.replace("- 🟢 **新廠投產**", "- 🟢 **新廠投產**" + "長" * 120), encoding="utf-8")
+        r = subprocess.run([sys.executable, me, str(f)], capture_output=True, env=env)
+        cases.append(("cp950 輸出遇 emoji 不當掉", r.returncode == 1 and b"F06" in r.stdout and b"Traceback" not in r.stderr, r.stderr[-200:]))
+        f.write_bytes("結論".encode("big5"))
+        r = subprocess.run([sys.executable, me, str(f)], capture_output=True, env=env)
+        cases.append(("非 UTF-8 檔回結束碼 2", r.returncode == 2 and b"Traceback" not in r.stderr, r.stderr[-200:]))
 
     bad = 0
     for name, ok, detail in cases:
@@ -481,6 +509,8 @@ def selftest() -> int:
 
 
 def main(argv: list[str]) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows 管線預設 cp950，印 🟢 會當掉
     if argv[:1] == ["selftest"]:
         return selftest()
     extra = 0

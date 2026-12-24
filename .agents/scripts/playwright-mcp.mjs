@@ -40,10 +40,16 @@ function expandGlob(pattern) {
   }
   return entries
     .filter((name) => name.startsWith(prefix))
-    .sort()
-    .reverse() // newest build number first
+    // Newest build number first; plain sort() would put chromium-999 before chromium-1200.
+    .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
     .map((name) => path.join(dir, name + rest))
     .filter((candidate) => existsSync(candidate));
+}
+
+// Playwright's own Chromium. Builds made since the switch to Chrome for Testing
+// use the "64"/"-arm64" folder names; older builds use the plain ones.
+function bundled(root, folders, exe) {
+  return root ? folders.map((folder) => path.join(root, 'chromium-*', folder, exe)) : [];
 }
 
 function browserCandidates() {
@@ -55,8 +61,8 @@ function browserCandidates() {
     const roots = [env.ProgramFiles, env['ProgramFiles(x86)'], env.LOCALAPPDATA].filter(Boolean);
     return [
       ...roots.map((r) => path.join(r, 'Google', 'Chrome', 'Application', 'chrome.exe')),
-      ...(pwPath ? [path.join(pwPath, 'chromium-*', 'chrome-win', 'chrome.exe')] : []),
-      path.join(env.LOCALAPPDATA || '', 'ms-playwright', 'chromium-*', 'chrome-win', 'chrome.exe'),
+      ...bundled(pwPath, ['chrome-win64', 'chrome-win'], 'chrome.exe'),
+      ...bundled(path.join(env.LOCALAPPDATA || '', 'ms-playwright'), ['chrome-win64', 'chrome-win'], 'chrome.exe'),
       ...roots.map((r) => path.join(r, 'Microsoft', 'Edge', 'Application', 'msedge.exe')),
     ];
   }
@@ -65,17 +71,19 @@ function browserCandidates() {
     return [
       '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
       '/Applications/Chromium.app/Contents/MacOS/Chromium',
-      ...(pwPath ? [path.join(pwPath, 'chromium-*', 'chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium')] : []),
-      path.join(home, 'Library', 'Caches', 'ms-playwright', 'chromium-*', 'chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'),
+      ...[pwPath, path.join(home, 'Library', 'Caches', 'ms-playwright')].flatMap((root) => [
+        ...bundled(root, ['chrome-mac-arm64', 'chrome-mac-x64'], 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'),
+        ...bundled(root, ['chrome-mac'], 'Chromium.app/Contents/MacOS/Chromium'),
+      ]),
     ];
   }
 
   return [
     // Cloud image ships this symlink; prefer it over any build-numbered dir.
-    ...(pwPath ? [path.join(pwPath, 'chromium'), path.join(pwPath, 'chromium-*', 'chrome-linux', 'chrome')] : []),
+    ...(pwPath ? [path.join(pwPath, 'chromium')] : []),
     '/opt/pw-browsers/chromium',
-    '/opt/pw-browsers/chromium-*/chrome-linux/chrome',
-    path.join(home, '.cache', 'ms-playwright', 'chromium-*', 'chrome-linux', 'chrome'),
+    ...[pwPath, '/opt/pw-browsers', path.join(home, '.cache', 'ms-playwright')].flatMap((root) =>
+      bundled(root, ['chrome-linux64', 'chrome-linux'], 'chrome')),
     '/opt/google/chrome/chrome',
     '/usr/bin/google-chrome-stable',
     '/usr/bin/google-chrome',
@@ -159,12 +167,14 @@ if (executablePath) {
 log(`headless=${headless} no-sandbox=${isRoot} proxy-ca=${ca ? ca.file : 'none'}`);
 if (process.env.PLAYWRIGHT_MCP_DEBUG) log(`config: ${readFileSync(configPath, 'utf8')}`);
 
-const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-const child = spawn(
-  npx,
-  ['-y', `@playwright/mcp@${MCP_VERSION}`, '--config', configPath, ...process.argv.slice(2)],
-  { stdio: 'inherit', env: process.env },
-);
+const npxArgs = ['-y', `@playwright/mcp@${MCP_VERSION}`, '--config', configPath, ...process.argv.slice(2)];
+const options = { stdio: 'inherit', env: process.env };
+// Windows cannot run npx.cmd without a shell (Node docs: "Spawning .bat and .cmd
+// files on Windows"). Pass one quoted command line, because the temp path may
+// contain spaces and args + shell:true is deprecated (DEP0190).
+const child = process.platform === 'win32'
+  ? spawn(['npx.cmd', ...npxArgs.map((arg) => `"${arg}"`)].join(' '), { ...options, shell: true })
+  : spawn('npx', npxArgs, options);
 
 const cleanup = () => rmSync(configDir, { recursive: true, force: true });
 child.on('error', (err) => {

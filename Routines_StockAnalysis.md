@@ -2,7 +2,7 @@
 
 # Routines — StockAnalysis 每日輪替深度分析
 
-> **做什麼**：依台北時間「今天是幾號」，從 §7 輪替表取出當日所有公司，逐間執行 `StockAnalysis` Skill，整份重寫 `<公司資料夾>/AnalysisResult.md`，驗收通過就 commit＋push。今天沒有對應公司（31 日）就直接結束。
+> **做什麼**：依台北時間「今天是幾號」，從 §7 輪替表取出當日所有公司，逐間執行 `StockAnalysis` Skill，整份重寫 `<公司資料夾>/AnalysisResult.md`，驗收通過就 commit＋push。今天沒有對應公司（§7 寫「不執行」）就直接結束。
 > **讀者**：要下買賣決定的投資人。只看第 1 段（30 秒）就知道要不要動作；看完第 1–3 段（約 3 分鐘）就能做決定（§3）。
 > **執行模式**：全自動，中途不停下來問使用者；遇錯記錄後繼續，依序走完 Step 0～5。
 > **分工**：本檔管「今天做誰、怎麼驗收、怎麼交付」；版面與分析細節以 `.claude/skills/StockAnalysis/SKILL.md`（下稱 SKILL）為準，本檔只摘要並標出章節。
@@ -17,7 +17,7 @@
 3. **不編造**：所有財務數據都要有來源；查不到寫「查無＋原因」，不用訓練記憶補數字、日期或連結。
 4. **越重要越上面、一看就懂**：段落順序與決策區寫法依 §3（SKILL §4、§6.5），因為讀者常只看開頭。
 5. **整份重寫**：每輪依 SKILL §8 重寫全檔，第一行是真實系統時間戳；把新內容接在舊內容後面等於任務失敗。
-6. **實測驗收**：`check_result.py` 必須印出 `結果：0 FAIL`（含全檔 ≤ 1000 行）、`sector_md.py check` 結束碼 0；不可目測或估算（Step 4）。
+6. **實測驗收**：`check_result.py` 必須印出 `結果：0 FAIL`（含全檔 ≤ 800 行）、`sector_md.py check` 結束碼 0；不可目測或估算（Step 4）。
 7. **語言**：`AnalysisResult.md` 用繁體中文，專有名詞依 SKILL §6.2 直接寫英文（`EPS`、`FCF`），不做中英對照；對話回覆依 `AGENTS.md`「四、回應語言規則」。
 8. **本機優先**：財報與輿情直接讀 `<REPO_ROOT>/<公司資料夾>/`，不重複從線上倉庫下載。`<REPO_ROOT>` 是 FinancialReport repo 根目錄（Windows 本機通常是 `d:\FinancialReport`）。
 
@@ -26,6 +26,7 @@
 ## 2. 全域參數
 
 - `SKILL_PATH`：`.claude/skills/StockAnalysis/SKILL.md`（內容同 `.agents/skills/StockAnalysis/SKILL.md`）。
+  本檔寫的「SKILL §N」有些全文在該 Skill 的 `references/`，位置見 `SKILL_PATH` §1 開頭的「章節 → 檔案」。
 - `CHECKER`：`python3 .claude/skills/StockAnalysis/scripts/check_result.py`（Windows 用 `python`，下同）。
 - `OUTPUT`：`<公司資料夾>/AnalysisResult.md`。Claude、Gemini 等所有執行者共用這一份，不依模型分檔、不加日期後綴。
 - `ROTATION_TABLE`：本檔 §7，提供每間公司的 `COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`。
@@ -82,12 +83,12 @@ Step 5  逐間 commit & push → 全部做完後回覆摘要（§6）
    ```
 2. 同步最新資料：`git fetch origin master && git merge --no-edit FETCH_HEAD`（雲端 feature 分支也能拿到 `master` 最新內容；本機在 `master` 上用 `git pull` 也可以）。
    - 如果有未提交變更，就先 `git stash`，同步後 `git stash pop`。
-   - 如果網路失敗，就重試最多 3 次（間隔 2／4／8 秒）；仍失敗就記錄後用本機資料繼續。
+   - 如果網路失敗，就重試最多 4 次（間隔 2／4／8／16 秒）；仍失敗就記錄後用本機資料繼續。
 
 ### Step 1 — 鎖定今日公司
 
 - 取「日」（1～31），在 §7 找標題為「執行日期 {日}」的小節，取出底下**所有**公司（例：1 日、14 日各有 2 間），依表上順序執行。
-- 如果是 31 日（不執行），就直接結束。
+- 如果該小節寫「不執行」，就直接結束。
 
 ### Step 2 — 前置盤點（每間公司各做一次；缺東西也不停下）
 
@@ -102,7 +103,7 @@ Step 5  逐間 commit & push → 全部做完後回覆摘要（§6）
 
 ### Step 3 — 執行 StockAnalysis Skill
 
-載入並執行 `SKILL_PATH`，參數直接取自 §7（`COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`；值為「無」時留空），輸出覆寫 `OUTPUT`。下列 § 都指 SKILL：
+載入並執行 `SKILL_PATH`（有 `Skill` 工具就呼叫，沒有就直接讀該檔照做），參數直接取自 §7（`COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`；值為「無」時留空），輸出覆寫 `OUTPUT`。下列 § 都指 SKILL：
 
 - **產業 Skill（必做）**：依 §3.5 讀 `sector.md`（有就當線索）與 `sector-router`，依最新財報重新判定產業並載入 `sector-*` Skill；交付前更新 `sector.md`。
 - **分析內容**：七大基本面支柱（§3.1）＋近 5 年 FCF Margin／每股 FCF 整理表與 FCF 判讀（§3.3；所有計算過程放第 13 段，不寫每股 FCF 中位數）；REIT 加配息品質（§3.4）；
@@ -120,8 +121,9 @@ Step 5  逐間 commit & push → 全部做完後回覆摘要（§6）
    python3 .claude/skills/StockAnalysis/scripts/check_result.py <公司資料夾> --extra N
    python3 .claude/skills/sector-router/scripts/sector_md.py check <公司資料夾>
    ```
-   預期：第一個印出 `結果：0 FAIL`（結束碼 0），第二個結束碼 0。檢查器實測第一行時間戳、段落標題與順序、第 1 段十欄、「你問的問題」題數、
-   決策區行長與空話、表格殘留、FCF 判讀、4.1 不寫算式、第 13 段計算過程、技術分析用語、全檔 ≤ 1000 行。有 FAIL 就依訊息修正後重跑；WARN 盡量處理。
+   - 預期：第一個印出 `結果：0 FAIL`（結束碼 0），第二個結束碼 0。
+   - 有 FAIL 就依訊息括號裡的章節修正後重跑；檢查項目清單見 SKILL §9 A。
+   - WARN 逐項看：改了會更好讀就改，為了保留必要資訊而超過的可以留。
 2. **人工確認**（檢查器只看版面，看不到內容對錯）：
    - [ ] 通過 SKILL §9 交付前總檢查（A 結構與時間／B 版面／C 每股化與幣別／D 內容／E 汰除與行數）。
    - [ ] 第 1 段的動作、貴不貴、最大風險互相一致（SKILL §4.2）。
@@ -136,9 +138,8 @@ git commit -m "StockAnalysis: 執行日期 {日} - {COMPANY_NAME}"   # 例：Sto
 ```
 
 - 只 add 該公司資料夾（`AnalysisResult.md`、`sector.md`、SKILL §7 修正過的同資料夾 md），不用 `git add -A`，避免帶進暫存檔或別的變更。
-- **推送分支**（全 repo 統一，同 `README.md`「Skills 與自動化排程」）：Claude Code 雲端或指定 feature 分支 → push 該分支並開 PR
-  （`.github/workflows/auto-merge.yml` 會自動合併進 `master`）；本機直接執行 → push `master`。
-- push 被拒（non-fast-forward）→ `git fetch origin <分支> && git merge --no-edit FETCH_HEAD` 後重推；網路失敗重試最多 4 次（間隔 2／4／8／16 秒）。不 force push。
+- **推送**依 `github` Skill §1.3：先 merge 最新 `master`，雲端推工作分支並開 PR（會自動合併進 `master`），本機推 `master`。不 force push。
+- push 被拒 → `git fetch origin <分支> && git merge --no-edit FETCH_HEAD` 後重推；網路失敗的重試規則同 Step 0 第 2 點。
 - （選配）執行日誌 `Log/StockAnalysis_Summary_{yyyyMMdd}.md`：本輪公司、成功／失敗、檢查器結果與實測行數、資料缺口。
 
 ---
@@ -322,6 +323,7 @@ git commit -m "StockAnalysis: 執行日期 {日} - {COMPANY_NAME}"   # 例：Sto
   4. 未來電動車時代對其 EPS 影響？
 
 ### 執行日期 13
+
 不執行（無對應公司）。
 
 ### 執行日期 14

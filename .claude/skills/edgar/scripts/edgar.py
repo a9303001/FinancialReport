@@ -251,7 +251,7 @@ def lookup(q: str, rows: list[dict]) -> list[dict]:
     if qs.isdigit() and len(qs) <= 10:
         hit = [r for r in rows if r["cik"] == int(qs)]
         return hit[:1] or [{"cik": int(qs), "ticker": "", "title": f"CIK {int(qs)}"}]
-    t = qs.upper().replace(".", "-").replace("/", "-")
+    t = ticker_key(qs)
     exact = [r for r in rows if r["ticker"].upper() == t]
     if exact:
         return exact[:1]
@@ -264,14 +264,19 @@ def lookup(q: str, rows: list[dict]) -> list[dict]:
     return out
 
 
+def ticker_key(code: str) -> str:
+    """統一成 SEC 寫法：brk.b、BRK/B → BRK-B。hints 的 key 也用這個，否則 download 讀不到。"""
+    return code.strip().upper().replace(".", "-").replace("/", "-")
+
+
 def resolve_company(code: str) -> dict:
     hints = load_hints()
-    h = hints.get(code.upper())
+    h = hints.get(ticker_key(code))
     try:
         hits = lookup(code, load_tickers())
     except EdgarError:
         if h and h.get("cik"):  # 代碼表抓不到 → 用上次學到的 CIK
-            return {"cik": int(h["cik"]), "ticker": code.upper(), "title": h.get("title", "")}
+            return {"cik": int(h["cik"]), "ticker": ticker_key(code), "title": h.get("title", "")}
         raise
     if not hits:
         raise EdgarError("NOT_FOUND", f"SEC 代碼表找不到「{code}」：可能是未在 SEC 註冊的 ADR（unsponsored/OTC，如 HEGIY）、"
@@ -602,8 +607,9 @@ def probe_6k(cik: int, row: dict, prefer_type: str | None) -> dict | None:
     cache = CACHE / "probe6k.json"
     allc = json.loads(cache.read_text(encoding="utf-8")) if cache.is_file() else {}
     acc = row["accessionNumber"]
-    if acc in allc:
-        return allc[acc] or None
+    ck = f"{acc}|{prefer_type}" if prefer_type else acc  # hint 換了偏好附件 → 不可沿用舊判斷
+    if ck in allc:
+        return allc[ck] or None
     filed = parse_date(row["filingDate"])
     best = None
     for d in filing_index(cik, acc):
@@ -619,7 +625,7 @@ def probe_6k(cik: int, row: dict, prefer_type: str | None) -> dict | None:
                 best is None or (r["score"] + bonus, d["size"]) > (best["score"], best["size"])):
             r["score"] += bonus
             best = r
-    allc[acc] = best or {}
+    allc[ck] = best or {}
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps(allc, ensure_ascii=False), encoding="utf-8")
     return best
@@ -700,6 +706,12 @@ def _write(dest: Path, data: bytes) -> None:
     Path(tf.name).replace(dest)
 
 
+def source_url(cik: int, r: dict) -> str:
+    """verify 補來源標頭用的網址；EX-13 有自己的附件檔名（r["doc"]），不可寫成 10-K 主文件。"""
+    it = r["item"]
+    return f"{acc_dir(cik, it['accessionNumber'])}/{r.get('doc') or it.get('doc') or it['primaryDocument']}"
+
+
 def download_item(cik: int, item: dict, out: Path, base: str, ticker: str, force: bool) -> list[dict]:
     res = []
     doc = item.get("doc") or item["primaryDocument"]
@@ -736,7 +748,7 @@ def download_item(cik: int, item: dict, out: Path, base: str, ticker: str, force
         for d in filing_index(cik, item["accessionNumber"]):
             if d["type"].startswith("EX-13") and Path(d["doc"]).suffix.lower() in (".htm", ".html"):
                 b13 = f"{base}_EX13"
-                r13 = {"file": f"{b13}.htm", "base": b13, "status": "", "note": ""}
+                r13 = {"file": f"{b13}.htm", "base": b13, "status": "", "note": "", "doc": d["doc"]}
                 hit = next((out / f"{b13}{e}" for e in (".md", ".htm") if (out / f"{b13}{e}").is_file()), None)
                 if hit and not force:
                     r13.update(status="skipped" if hit.suffix == ".md" else "pending-convert",
@@ -808,7 +820,7 @@ def _row(r: dict) -> str:
 ERROR_HEADER = """# SEC EDGAR 錯誤報告
 
 > 由 `.claude/skills/edgar/scripts/edgar.py` 自動寫入，最新在最上面（最多保留 50 筆）。
-> 種類：`BLOCKED`（SEC 擋 UA／超過 10 req/s，優先處理）、`RATE_LIMIT`、`NETWORK`、`API_ERROR`、`NOT_FOUND`、`AMBIGUOUS`、`SCRIPT_BUG`（AI 依 SKILL.md §9 自我修正）、`SELFTEST_FAIL`。
+> 種類：`BLOCKED`（SEC 擋 UA／超過 10 req/s，優先處理）、`RATE_LIMIT`、`NETWORK`、`API_ERROR`、`NOT_FOUND`、`AMBIGUOUS`、`BAD_ARGS`、`SCRIPT_BUG`（AI 依 SKILL.md §9 自我修正）、`SELFTEST_FAIL`。
 
 <!-- entries -->
 """
@@ -951,7 +963,7 @@ def _cmd_list_download(a) -> int:
                    if not r["base"].endswith("_EX13") else "EX-13",
                    "period": r["item"].get("period") or r["item"]["reportDate"], "acc": r["item"]["accessionNumber"],
                    "filed": r["item"]["filingDate"], "doc_type": r["item"].get("doc_type"),
-                   "url": f"{acc_dir(P['cik'], r['item']['accessionNumber'])}/{r['item'].get('doc') or r['item']['primaryDocument']}"}
+                   "url": source_url(P["cik"], r)}
                   for r in results if r["status"] in ("downloaded", "skipped", "pending-convert")]},
         ensure_ascii=False, indent=1), encoding="utf-8")
     for g in gaps:
@@ -1015,24 +1027,27 @@ def add_source_header(md: Path, it: dict, m: dict) -> bool:
     return True
 
 
+def _is_last_run(code: str, m: dict) -> bool:
+    """--code 是不是上次 download 的公司；ticker（BRK.B＝BRK-B）與 CIK 都認得。"""
+    c = ticker_key(code)
+    return c == m["code"] or (c.isdigit() and int(c) == int(m["cik"]))
+
+
 def _cmd_verify(a) -> int:
     if not MANIFEST.is_file():
         raise EdgarError("NOT_FOUND", f"找不到上次 download 的紀錄 {MANIFEST}，請先跑 download")
     m = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    if a.code and a.code.upper() != m["code"]:
+    if a.code and not _is_last_run(a.code, m):
         raise EdgarError("NOT_FOUND", f"上次 download 的是 {m['code']}，不是 {a.code}；請先 download --code {a.code}")
     out = Path(m["folder"])
     bad, L = 0, [f"## {datetime.now():%H:%M:%S} — verify {m['code']}（{out.name}）", ""]
     for it in m["items"]:
         md = out / Path(it.get("cover") or f"{it['base']}.htm").with_suffix(".md").name
-        if it["status"] == "skipped" and not md.is_file():
-            line = f"- ➖ `{it['base']}`：由既有檔 `{it.get('cover')}` 涵蓋（非 .md）"
-        else:
-            ok, note = verify_md(md, it, m)
-            bad += not ok
-            if ok and it["status"] != "skipped" and add_source_header(md, it, m):
-                note += "；已補來源標頭"
-            line = f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "skipped" else "")
+        ok, note = verify_md(md, it, m)
+        bad += not ok
+        if ok and it["status"] != "skipped" and add_source_header(md, it, m):
+            note += "；已補來源標頭"
+        line = f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "skipped" else "")
         L.append(line)
         print(line)
     if not bad:  # 成功 → 把這家公司的資訊記進 company_hints.json（下次直接用）
@@ -1055,6 +1070,18 @@ LESSON_SECTIONS = {"sec": "## A. SEC／EDGAR 行為", "company": "## B. 公司�
                    "naming": "## C. 命名與會計年度", "convert": "## D. HTML 轉檔與驗證"}
 
 
+def upsert_lesson(t: str, sec: str, key: str, line: str) -> tuple[str, str]:
+    """回傳 (新全文, 更新|新增)。同一 key → 改寫（合併不追加），連舊條目底下縮排的子條列一起換掉。"""
+    if sec not in t:
+        t = t.rstrip() + f"\n\n{sec}\n"
+    pat = re.compile(r"(?m)^- \[\d{4}-\d{2}\] \*\*" + re.escape(key) + r"\*\*：.*(?:\n[ \t]+\S.*)*")
+    if pat.search(t):
+        return pat.sub(lambda _: line, t, count=1), "更新"
+    nxt = t.find("\n## ", t.index(sec) + len(sec))
+    nxt = len(t) if nxt < 0 else nxt
+    return t[:nxt].rstrip() + "\n" + line + "\n" + t[nxt:], "新增"
+
+
 def _cmd_lesson(a) -> int:
     key = a.key.strip().replace("：", ":")
     line = f"- [{date.today():%Y-%m}] **{key}**：{a.text.strip()}"
@@ -1062,41 +1089,52 @@ def _cmd_lesson(a) -> int:
     if not targets:
         raise EdgarError("NOT_FOUND", f"找不到 {LESSONS_REL}")
     for p in targets:
-        t = p.read_text(encoding="utf-8")
-        sec = LESSON_SECTIONS[a.section]
-        if sec not in t:
-            t = t.rstrip() + f"\n\n{sec}\n"
-        pat = re.compile(r"(?m)^- \[\d{4}-\d{2}\] \*\*" + re.escape(key) + r"\*\*：.*$")
-        if pat.search(t):
-            t = pat.sub(lambda _: line, t, count=1)  # 同一 key → 改寫（合併不追加）
-            act = "更新"
-        else:
-            i = t.index(sec) + len(sec)
-            nxt = t.find("\n## ", i)
-            nxt = len(t) if nxt < 0 else nxt
-            t = t[:nxt].rstrip() + "\n" + line + "\n" + t[nxt:]
-            act = "新增"
+        t, act = upsert_lesson(p.read_text(encoding="utf-8"), LESSON_SECTIONS[a.section], key, line)
         p.write_text(t, encoding="utf-8")
     print(f"[edgar] lessons {act}：{line}（{len(targets)} 份）")
     return 0
 
 
+def merge_note(notes: list[str], note: str, month: str) -> list[str]:
+    """同一件事（前 20 字相同）只留最新一筆；比對時略過舊筆記開頭的「[yyyy-mm] 」。"""
+    return [n for n in notes if not re.sub(r"^\[\d{4}-\d{2}\] ", "", n).startswith(note[:20])] + [f"[{month}] {note}"]
+
+
+HINT_KEYS = ("folder", "sixk_min_size", "sixk_doc_type")
+
+
+def parse_hint(kv: str) -> tuple[str, str | int]:
+    """--set key=value。沒寫 =、key 打錯、數字填錯都要擋：否則會誤刪設定、存進沒人讀的 key，或讓下次 list 當掉。"""
+    k, eq, v = (x.strip() for x in kv.partition("="))
+    if not eq or k not in HINT_KEYS:
+        raise EdgarError("BAD_ARGS", f"--set「{kv}」要寫成 key=value（key 可用：{'、'.join(HINT_KEYS)}；value 留空 = 刪除）")
+    if k == "sixk_min_size" and v:
+        if not v.isdecimal():
+            raise EdgarError("BAD_ARGS", f"sixk_min_size 要是整數 bytes：{v}")
+        return k, int(v)
+    return k, v
+
+
 def _cmd_hint(a) -> int:
-    h = load_hints()
-    e = h.setdefault(a.code.upper(), {})
-    for kv in a.set or []:
-        k, _, v = kv.partition("=")
-        if not k:
-            continue
+    h, code = load_hints(), ticker_key(a.code)
+    if a.forget:
+        if h.pop(code, None) is None:
+            raise EdgarError("NOT_FOUND", f"company_hints.json 沒有 {code}")
+        save_hints(h)
+        print(f"[edgar] 已從 company_hints.json 移除 {code}")
+        return 0
+    if not (a.set or a.note):  # 否則會存進一筆空白的公司
+        raise EdgarError("BAD_ARGS", "hint 要搭配 --set、--note 或 --forget")
+    e = h.setdefault(code, {})
+    for k, v in [parse_hint(kv) for kv in a.set or []]:
         if v == "":
             e.pop(k, None)
         else:
-            e[k] = int(v) if v.isdigit() and k != "folder" else v
+            e[k] = v
     if a.note:
-        e.setdefault("notes", [])
-        e["notes"] = [n for n in e["notes"] if not n.startswith(a.note[:20])] + [f"[{date.today():%Y-%m}] {a.note}"]
+        e["notes"] = merge_note(e.get("notes", []), a.note, f"{date.today():%Y-%m}")
     save_hints(h)
-    print(json.dumps({a.code.upper(): e}, ensure_ascii=False, indent=1))
+    print(json.dumps({code: e}, ensure_ascii=False, indent=1))
     return 0
 
 
@@ -1117,6 +1155,11 @@ def _load_html2md():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)  # type: ignore[union-attr]
     return mod
+
+
+def _own_cli_text(text: str) -> str:
+    """拿掉「別支腳本的指令」code span（如 selfcheck.py --fix），剩下的 --參數 才拿來和本 CLI 比對。"""
+    return re.sub(r"`[^`\n]*?\b(?!edgar\.py)\w+\.py [^`\n]*`", "", text)
 
 
 def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
@@ -1203,6 +1246,38 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         di = doc_identity(d / "CF_AnnualReport_2025.md")
         check("doc_identity 拆行日期", di == ("10-K", date(2025, 12, 31), False), str(di))
 
+    print("[selftest] 經驗回寫、verify 對公司、來源網址、6-K 快取")
+    sec = LESSON_SECTIONS["company"]
+    old = f"{sec}\n\n- [2026-11] **TM**：舊\n  - 舊子條列\n- [2026-11] **UHS**：別動\n\n## C. x\n"
+    got, act = upsert_lesson(old, sec, "TM", "- [2026-12] **TM**：新")
+    check("lesson 改寫多行條目 → 舊子條列一起換掉", act == "更新" and "舊" not in got and "**UHS**：別動" in got, got)
+    got, act = upsert_lesson(old, sec, "CF", "- [2026-12] **CF**：新")
+    check("lesson 新 key → 加在該節最後", act == "新增" and got.index("**UHS**") < got.index("**CF**") < got.index("## C."), got)
+    check("hint --note 同一件事 → 只留最新一筆",
+          merge_note(["[2026-11] 季報附件改成 EX-99.2，要看第二個檔", "[2026-11] 別的事"], "季報附件改成 EX-99.2，要看第二個檔案", "2026-12")
+          == ["[2026-11] 別的事", "[2026-12] 季報附件改成 EX-99.2，要看第二個檔案"])
+    check("hint 的代碼寫法統一（BRK.B → BRK-B，download 才讀得到）", ticker_key(" brk.b ") == "BRK-B" == ticker_key("BRK/B"))
+    check("hint --set 解析", parse_hint("sixk_min_size=200000") == ("sixk_min_size", 200000)
+          and parse_hint("folder=7203Toyota") == ("folder", "7203Toyota") and parse_hint("folder=") == ("folder", ""))
+    last = {"code": "BRK-B", "cik": 1067983}
+    check("verify --code 認得 CIK 與 BRK.B 寫法", all(_is_last_run(x, last) for x in ("1067983", "brk.b", "BRK-B"))
+          and not _is_last_run("UHS", last))
+    it13 = {"accessionNumber": "0000000001-26-000001", "primaryDocument": "main.htm"}
+    check("EX-13 的來源網址指向附件本身", source_url(1, {"item": it13, "doc": "ex13.htm"}).endswith("/ex13.htm")
+          and source_url(1, {"item": it13}).endswith("/main.htm"))
+    global CACHE
+    with tempfile.TemporaryDirectory() as td:
+        keep, CACHE = CACHE, Path(td)
+        try:
+            (CACHE / "index").mkdir()
+            (CACHE / "index" / "A.json").write_text("[]", encoding="utf-8")
+            (CACHE / "probe6k.json").write_text('{"A": {"doc": "old.htm"}}', encoding="utf-8")
+            row = {"accessionNumber": "A", "filingDate": "2026-11-05"}
+            check("6-K 判斷快取：hint 換偏好附件後重新判斷", probe_6k(1, row, None) == {"doc": "old.htm"}
+                  and probe_6k(1, row, "EX-99.2") is None)
+        finally:
+            CACHE = keep
+
     print("[selftest] html2md（Convert2md/scripts/html2md.py）")
     h2m = _load_html2md()
     check("html2md.py 存在且可載入", h2m is not None)
@@ -1223,11 +1298,12 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     print("[selftest] SKILL.md 與 CLI 參數一致")
     text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8") if (SKILL_DIR / "SKILL.md").is_file() else ""
     check("SKILL.md 存在", bool(text))
+    check("只比對本腳本的參數", _own_cli_text("`python x/selfcheck.py --fix` `edgar.py list --code`") == " `edgar.py list --code`")
     subs = next(act.choices for act in parser._actions if isinstance(act, argparse._SubParsersAction))  # noqa: SLF001
     opts = {o for sp in subs.values() for act in sp._actions for o in act.option_strings}  # noqa: SLF001
     for sc in sorted(set(re.findall(r"edgar\.py\s+([a-z]+)", text))):
         check(f"SKILL.md 提到的子指令 `{sc}` 存在", sc in subs, f"CLI 沒有 {sc}")
-    for op in sorted(set(re.findall(r"(?<![\w-])(--[a-z][a-z-]+)", text)) - {"--html"}):
+    for op in sorted(set(re.findall(r"(?<![\w-])(--[a-z][a-z-]+)", _own_cli_text(text))) - {"--html"}):
         check(f"SKILL.md 提到的參數 `{op}` 存在", op in opts, f"CLI 沒有 {op}")
     for sc in subs:
         check(f"子指令 `{sc}` 有寫進 SKILL.md", f"edgar.py {sc}" in text, "SKILL.md 漏寫")
@@ -1238,12 +1314,20 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         check("company_hints.json 是合法 JSON", True)
     except EdgarError as e:
         check("company_hints.json 是合法 JSON", False, str(e))
+    for label, kw, want in (("沒給內容 → BAD_ARGS", {}, "BAD_ARGS"), ("--set 沒寫 = → BAD_ARGS（不可當成刪除）", {"set": ["folder"]}, "BAD_ARGS"),
+                            ("--set key 打錯 → BAD_ARGS", {"set": ["foldr=X"]}, "BAD_ARGS"),
+                            ("--set 數字填錯 → BAD_ARGS", {"set": ["sixk_min_size=abc"]}, "BAD_ARGS"), ("--forget 不存在的公司 → NOT_FOUND", {"forget": True}, "NOT_FOUND")):
+        try:
+            _cmd_hint(argparse.Namespace(**{"code": "ZZZZ", "set": None, "note": None, "forget": False, **kw}))
+            check(f"hint {label}", False, "沒有報錯")
+        except EdgarError as e:
+            check(f"hint {label}", e.kind == want, e.kind)
     lt = (SKILL_DIR / LESSONS_REL).read_text(encoding="utf-8") if (SKILL_DIR / LESSONS_REL).is_file() else ""
     check("lessons.md 存在且有 A–D 四節", all(s in lt for s in LESSON_SECTIONS.values()))
     for rel in ("SKILL.md", "scripts/edgar.py", ".env.example", HINTS_REL, LESSONS_REL):
         a1, a2 = MIRRORS[0] / rel, MIRRORS[1] / rel
         check(f"鏡像一致 edgar/{rel}", a1.is_file() and a2.is_file() and a1.read_bytes() == a2.read_bytes(),
-              "→ 把 .claude/skills/edgar 複製到 .agents/skills/edgar")
+              "→ 跑 .claude/scripts/docs_check.py sync")
     c1 = REPO_ROOT / ".claude/skills/Convert2md/scripts/html2md.py"
     c2 = REPO_ROOT / ".agents/skills/Convert2md/scripts/html2md.py"
     check("鏡像一致 Convert2md/scripts/html2md.py", c1.is_file() and c2.is_file() and c1.read_bytes() == c2.read_bytes())
@@ -1287,8 +1371,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--text", required=True)
     s = sub.add_parser("hint", help="設定公司特例（references/company_hints.json）")
     s.add_argument("--code", required=True)
-    s.add_argument("--set", action="append", help="key=value；value 留空 = 刪除該 key")
+    s.add_argument("--set", action="append", help=f"key=value，key 可用 {'／'.join(HINT_KEYS)}；value 留空 = 刪除該 key")
     s.add_argument("--note", help="一句話備註")
+    s.add_argument("--forget", action="store_true", help="移除整家公司（已移到 History/、不再追蹤時）")
     for name in ("list", "download"):
         s = sub.add_parser(name)
         s.add_argument("--code", required=True, help="ticker / CIK / 公司名")

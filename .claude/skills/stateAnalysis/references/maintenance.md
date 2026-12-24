@@ -1,0 +1,24 @@
+# stateAnalysis 參考：國家模組與維護（§6、§8 維護）
+
+> **何時讀**：要新增國家，或要改本 Skill 的門檻、版面、腳本時。`<REF>`、`<TPL>`、`<TOOLS>`、`<OUT>` 的意思見 `../SKILL.md` §1。
+
+## §6 國家模組
+
+現有 `jp.md`、`hk.md`（含中國）。
+
+- **每份必備欄位**：核心心法、溫度計卡與門檻、借錢成本與便宜度、週期錨點、四階段（含分批建倉點與全面進場點）、五盞燈、長序列地區與口徑、5 個月規則連動、REIT 市場口徑與用途類別、市場燈號國家條件、政策錨點與情境、預扣稅率、一般人區加碼禁用詞、不做清單、發布行事曆。
+- **新國家依序做**：
+  1. 照上列欄位寫 `references/{cc}.md`。
+  2. 把加碼禁用詞寫進 `<TOOLS>` 的 `COUNTRY_JARGON`。
+  3. 跑 `python3 <TOOLS> selftest` 到 0 FAIL。
+  4. 在 `collectState` §4 加該國站點，再開始分析。
+
+## §8 維護
+
+1. 國家門檻、市場口徑、錨點改 `references/{cc}.md`；禁用詞同步 `COUNTRY_JARGON`。
+2. 版面改 `<TPL>`、行數改 §4.1，同步 `<TOOLS>` 的 `TITLES`／`ZERO_FIELDS`／`FORCED`／`MARKET_FIELDS`／`BUDGET`。
+3. 每次改完跑 `python3 <TOOLS> selftest`，必須 0 FAIL（它會比對 §4.1 預算、樣板骨架、國家模組與兩份 Skill 是否相同）。
+4. 站點細節寫回 `collectState` §4／§5 或 `collectStk` §4（`collectStk/references/` 對應市場檔），本 Skill 不記。
+5. 只改 `.claude/`，再跑 `python3 .claude/scripts/docs_check.py sync` 鏡像到 `.agents/`，因為 Gemini 讀 `.agents/`，兩份必須完全相同。
+6. `<OUT>` 列在 collectState `state_tools.py` 的 `PROTECTED`；改輸出檔名或待辦章號（第十四章）時，要同步 `collectState` §2 第 3 步（盤點）。
+7. 本 Skill 讀者是一般人，所以必須有名詞小辭典。本 Skill 的寫作規則（白話（英文）術語寫法、零 code block、總體金額免每單位化）和 StockAnalysis 不同時，以本 Skill 為準。

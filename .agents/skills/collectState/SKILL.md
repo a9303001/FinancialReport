@@ -10,7 +10,8 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - **什麼時候用**：使用者下 `{cc} /collectState`，或 `stateAnalysis` 發現 `{cc}_state/` 沒資料、最新月檔早於 1 個月前時。
 - **輸入**：`$ARGUMENTS`＝國家代碼。如果空白或不像國家代碼，就從使用者訊息解析；仍沒有就詢問使用者，不要猜。
 - **產出**：`{cc}_state/` 內的單篇 `.md`、月檔、`0.Index.md`，以及 `Log/collectState_{CC}_Summary_{yyyyMMdd}.md`。
-- **分工**：本 Skill 只「收」，不寫分析或結論；判斷由 `stateAnalysis` 讀這些檔後寫 `{cc}_state/AnalysisResult.md`。抓取技術沿用 `collectStk`（§3 抓取規則、§4 站點知識庫、§5 API／SOP、§8.3 過濾、§8.5 失敗寫法；§4、§5 依市場放在 `collectStk/references/sites_*.md`），本檔只寫國家層級的差異。
+- **分工**：本 Skill 只「收」，不寫分析或結論；判斷由 `stateAnalysis` 讀這些檔後寫 `{cc}_state/AnalysisResult.md`。
+- **抓取技術**：沿用 `collectStk`（§3 抓取規則、§4 站點知識庫、§5 API／SOP、§8.3 過濾、§8.5 失敗寫法；§4、§5 依市場放在 `collectStk/references/sites_*.md`），本檔只寫國家層級的差異。
 
 ## 0. 不可違反規則
 
@@ -25,10 +26,13 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 
 - `cc`：2～3 個小寫字母（`jp`、`hk`、`tw`…；別名 japan→jp、hong kong→hk、taiwan→tw）。如果是 `hk`（或「hk and china」），就加跑 §5 中國房地產。資料夾用小寫 `{cc}`，檔名與標題用大寫 `{CC}`。
 - `<REPO>`：repo 根目錄。`<SCRATCH>`：暫存目錄（必須在 repo 外）。`<FOLDER>`＝`<REPO>/{cc}_state`（不存在就建立）。`<TOOLS>`＝`<REPO>/.claude/skills/collectState/scripts/state_tools.py`（Gemini 用 `.agents/` 同名檔）。
+- 指令寫 `python3`；Windows 改用 `python`。
 - 窗口長度只在 `state_tools.py` 的 `WINDOW_MONTHS = 1` 設定；改它要同步改本節與 §7 第 4 條。
 
 ### `{cc}_state/` 內容
-- **單篇資料**：`{yyyyMMdd}_{類型}_{來源}_{短標題}.md`，`yyyyMMdd`＝原文發布日。類型：`Data`（官方統計）、`Policy`（政策／央行）、`Report`（研究報告）、`News`、`REIT`（REIT 市場數據與影響整體市場的 REIT 事件）、`Sentiment`（長文輿情）。短標題 ≤ 30 字，不含空白與 `\/:*?"<>|`；不建子資料夾。範例：`20261115_Report_CBRE_JapanOfficeQ3.md`。
+- **單篇資料**：`{yyyyMMdd}_{類型}_{來源}_{短標題}.md`，例 `20261115_Report_CBRE_JapanOfficeQ3.md`。
+  - `yyyyMMdd`＝原文發布日；短標題 ≤ 30 字，不含空白與 `\/:*?"<>|`；不建子資料夾。
+  - 類型：`Data`（官方統計）、`Policy`（政策／央行）、`Report`（研究報告）、`News`、`REIT`（REIT 市場數據與影響整體市場的事件）、`Sentiment`（長文輿情）。
 - **月度彙整檔（下稱月檔）**：`{yyyyMM}_{CC}_輿情新聞.md`（格式見 §3.3）。
 - **`0.Index.md`**：由 `finalize` 自動產生，不手改。
 - **`AnalysisResult.md`**：`stateAnalysis` 的輸出，受保護。本 Skill 只在 §2 第 3 步盤點時讀它，不改、不刪。
@@ -43,15 +47,19 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 
 1. **準備**：解析 `cc` → 建 `<FOLDER>` → `git fetch origin master && git merge --no-edit FETCH_HEAD`（失敗就記錄後繼續）。
 2. **窗口與清理**（必須在收集前做，因為窗口外的檔不該被拿來去重或盤點）：
-   - `python <TOOLS> window --folder <FOLDER> --scratch <SCRATCH>` → 印出窗口與月檔檔名，並輸出 `<SCRATCH>/state_known_urls.txt`。
-   - `python <TOOLS> purge --folder <FOLDER>`（預設 dry-run，只列出）→ 確認清單都是窗口外的檔 → 加 `--apply` 實際刪除。判斷依據是檔名日期前綴（不看 mtime）；`0.Index.md`、`AnalysisResult.md` 受保護；舊版遺留的 `StateAnalysis.md` 一律刪除。
+   - `python3 <TOOLS> window --folder <FOLDER> --scratch <SCRATCH>` → 印出窗口與月檔檔名，並輸出 `<SCRATCH>/state_known_urls.txt`。
+   - `python3 <TOOLS> purge --folder <FOLDER>`（預設 dry-run，只列出）→ 確認清單都是窗口外的檔 → 加 `--apply` 實際刪除。判斷依據是檔名日期前綴；沒有前綴的檔改看 git 首次加入日，再沒有才看 mtime，所以看到「無日期前綴」警告要先改檔名。`0.Index.md`、`AnalysisResult.md` 受保護。
 3. **盤點**（決定這次補什麼）：已收 URL 清單；`AnalysisResult.md` 第十四章「資料缺口、待辦與行事曆」（優先補）；當月（或上月）月檔中每個來源最後收到的日期；REIT 市場口徑見 §4 與 `stateAnalysis/references/{cc}.md`。
 4. **收集**（§3、§4、§5）：可分 2～3 個子代理人平行：A＝官方＋報告、B＝新聞＋REIT、C＝輿情。這裡的 A、B、C 只用來區分檔名，與 §3.2 的資料類別 A～F 無關。各子代理人寫單篇檔、manifest 與 `<SCRATCH>/digest_{A|B|C}.md`；月檔只由主代理人寫，避免互相覆蓋。
 5. **轉 Markdown**：
-   - PDF → 呼叫 `Convert2md` Skill。掃描指令必須帶第 3 個參數 `<FOLDER>`，因為不帶會轉到 repo 其他 PDF：`python <REPO>/.claude/skills/Convert2md/scripts/scan_pending.py <REPO> <SCRATCH> <FOLDER>`。如果出現 CID 亂碼，就換英文版、HTML 版或換來源；都沒有就保留 PDF。
-   - 其他格式 → `python <TOOLS> convert --folder <FOLDER> --scratch <SCRATCH>`（依序試 markitdown → pandoc → BeautifulSoup；封鎖頁、過短、CID 亂碼判失敗並保留原檔）。圖片要先把數字寫進 `.md`，再手動刪圖。缺套件時跑 `pip install "markitdown[all]" beautifulsoup4 markdownify`。
-   - `python <TOOLS> finalize --folder <FOLDER> --manifest "<SCRATCH>/state_manifest*.json*"` → 補來源標頭、重建 `0.Index.md`。它列出的警告都要處理完：如果沒有 manifest 紀錄，就補記後重跑；如果發布日在窗口外，就刪檔；如果檔名前綴 ≠ 發布日，就改檔名。
-6. **自檢**：`python <TOOLS> check --folder <FOLDER>` 必須結束碼 0（只剩 `.md`、日期在窗口內、有來源標頭、非空檔、無封鎖頁／CID、當月月檔存在）；如果不是 0，就依列出的問題修正後重跑。
+   - PDF → 呼叫 `Convert2md` Skill：`python3 <REPO>/.claude/skills/Convert2md/scripts/scan_pending.py <REPO> <SCRATCH> <FOLDER>`。
+     - 第 3 個參數 `<FOLDER>` 必填，因為不填會轉到 repo 其他 PDF。
+     - 如果出現 CID 亂碼或文字過少，就換英文版、HTML 版或換來源；都沒有就保留 PDF。
+   - 其他格式 → `python3 <TOOLS> convert --folder <FOLDER> --scratch <SCRATCH>`。
+     - 依序試 markitdown → pandoc → BeautifulSoup；封鎖頁、過短、CID 亂碼判失敗並保留原檔。
+     - 圖片要先把數字寫進 `.md`，再手動刪圖。缺套件時跑 `pip install "markitdown[all]" beautifulsoup4 markdownify`。
+   - `python3 <TOOLS> finalize --folder <FOLDER> --manifest "<SCRATCH>/state_manifest*.json*"` → 補來源標頭、重建 `0.Index.md`。它列出的警告都要處理完：如果沒有 manifest 紀錄，就補記後重跑；如果發布日在窗口外，就刪檔；如果檔名前綴 ≠ 發布日，就改檔名。
+6. **自檢**：`python3 <TOOLS> check --folder <FOLDER>` 必須結束碼 0（只剩 `.md`、日期在窗口內、有來源標頭、非空檔、無封鎖頁／CID、當月月檔存在）；如果不是 0，就依列出的問題修正後重跑。
 7. **報告與 push**：見 §6。
 
 ## 3. 收集規則
@@ -67,7 +75,10 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - **A 官方數據／政策**：§4 清單逐項確認，有新一期就存單篇（`Data`／`Policy`）。
 - **B 研究報告**：≥ 3 份公開報告（PDF 優先），存單篇（`Report`）。
 - **C 新聞**：≥ 10 則房地產／利率／REIT 相關，摘要進月檔，重要的 3～5 則存全文（`News`）。
-- **D REIT 市場**：只收市場層級（stateAnalysis 只判 REIT 整體，不做個股）：REIT 指數與用途別子指數、市場平均殖利率、平均 NAV 倍率／LTV／出租率（協會、指數公司或研究機構月報）、資金流（央行、外資、指數納入剔除）；個別 REIT 只收會影響整體市場的事件（新上市、除牌、合併、TOB、大型增資），存單篇（`REIT`）。不逐檔追決算與配息公告（個股由 `collectStk` 負責）。
+- **D REIT 市場**：只收市場層級，因為 `stateAnalysis` 只判 REIT 整體。
+  - 要收：REIT 指數與用途別子指數、市場平均殖利率、平均 NAV 倍率／LTV／出租率（協會、指數公司或研究機構月報）、資金流（央行、外資、指數納入剔除）。
+  - 個別 REIT 只收會影響整體市場的事件（新上市、除牌、合併、TOB、大型增資），存單篇（`REIT`）。
+  - 不收：逐檔決算與配息公告（個股由 `collectStk` 負責）。
 - **E 輿情**：§4 列的平台每個都試，成功 ≥ 5 個，寫進月檔。每則標 🟢 利多／🔴 利空／⚪ 中性；與官方數據矛盾標「⚠️ 與 {來源} 不符」；內容農場或 AI 稿要標明或排除；轉載數字互相矛盾標 `⚠️ 未經證實`。
 - **F 中國房地產**（僅 hk）：§5 逐項。
 
@@ -87,33 +98,46 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - 日銀 `boj.or.jp`：金融政策會合（年 8 次）、短觀（4/7/10/12 月）
 - 10 年 JGB：財務省 `mof.go.jp/jgbs/reference/interest_rate/jgbcm.csv`（當月）、`…/data/jgbcm_all.csv`（歷史），cp932（每營業日）[2026-11]
 - CPI（含民営家賃）：`stat.go.jp/data/cpi/sokuhou/tsuki/pdf/zenkoku.pdf` 固定網址每月覆寫（20 日前後）[2026-11]
-- 國交省 `mlit.go.jp`：不動產價格指數（月底；2026-11-30 恢復公布，2026-12-11 已補到 8 月分與第 2 季）、地價公示／基準地價（3/9 月）、建築著工 `mlit.go.jp/report/press/content/kencha{令和年}{月2碼}.pdf`（月底）[2026-12]
+- 國交省 `mlit.go.jp`：不動產價格指數（月底，落後約 3～4 個月）、地價公示／基準地價（3/9 月）、建築著工 `mlit.go.jp/report/press/content/kencha{令和年}{月2碼}.pdf`（月底）[2026-12]
 - 不動產經濟研究所新築公寓：列表 `fudousankeizai.co.jp/mansion`，PDF 在 `/share/mansion/{id}/…pdf`（中旬）[2026-11]
 - 東日本 REINS 月例速報：`reins.or.jp` 用 curl／Exa／Firecrawl 都失敗（憑證鏈不完整；TLS 驗證保持開啟）→ 改用 `jutaku-s.com`＋`prbase-realestate.com` 交叉核對（10 日前後）[2026-11]
-- 毎月勤労統計 `mhlw.go.jp/toukei/itiran/roudou/monthly/…/houdou*.pdf`（上旬）、內閣府 GDP `esri.cao.go.jp/…/gaiyou*.pdf`（季後中旬）；經產省商業動態 curl 403 → 改 e-Stat／Exa [2026-11]
+- 毎月勤労統計 `mhlw.go.jp/toukei/itiran/roudou/monthly/…/houdou*.pdf`（上旬）、內閣府 GDP `esri.cao.go.jp/…/gaiyou*.pdf`（季後中旬）[2026-11]
+- 經產省商業動態 `meti.go.jp/statistics/tyo/syoudou/`：首頁「更新情報」列最新一期，`curl` 要帶完整瀏覽器 User-Agent，否則回 403（速報月底、確報次月中旬）[2026-12]
 - 東京 Kantei：`kantei.ne.jp/report/`，租金 `report/rent/{id}/`（月中）、70㎡ 價格 `report/70m2/{id}/`（下旬）[2026-11]
-- 三鬼商事都心 5 區辦公室 ⭐：`e-miki.com/rent/assets/prt/21_{yyyyMM}.pdf`（號數月＝內容前月；官網預告更新日，2026-12 號為 12/10 13:00）[2026-12]；同期可補オフィスビル総研、ザイマックス總研空室月報（月初，PDF 可 curl）[2026-12]
-- JNTO 訪日外客：curl 403，用 Exa `web_fetch_exa` 讀 `jnto.go.jp/news/press/{yyyyMMdd}_monthly.html`（中旬）[2026-11]
+- 三鬼商事都心 5 區辦公室 ⭐：`e-miki.com/rent/assets/prt/21_{yyyyMM}.pdf`（號數月＝內容前月；每月第 2 個週四更新）[2026-12]；同期可補オフィスビル総研、ザイマックス總研空室月報（月初，PDF 可 curl）[2026-12]
+- JNTO 訪日外客：`jnto.go.jp/news/press/{yyyyMMdd}_monthly.html`（中旬）。`curl` 用預設 User-Agent 可讀，帶瀏覽器 User-Agent 反而回 403；備援用 Exa `web_fetch_exa` [2026-12]
 - 稅制大綱（12 月）、金融廳法規（不定期）
 
-**B 研究報告**：可 curl [2026-11]：ARES 月報 `ares.or.jp/action/monthly/pdf/ares_monthly_report_{yyyyMM}.pdf`、ニッセイアセット J-REIT 月報 `nam.co.jp/news/mpdf/{yyMMdd}_tjj.pdf`、JPX 東證 REIT 指數 factsheet `jpx.co.jp/markets/indices/factsheets/files/102_fac2_REIT.pdf`（看 `Last-Modified`）、Cushman & Wakefield 東京 MarketBeat、第一生命經研 `dlri.co.jp`、信金中金 `scbri.jp`、JREI `reinet.or.jp`。大和AM 英文月報只能取 Exa 索引。[未驗證]：Nissay 基礎研 `nli-research.co.jp`、三井住友信託基礎研 `smtri.jp`、大和總研、CBRE、JLL、Savills、Colliers。券商報告只收公開摘要。
+**B 研究報告**（券商報告只收公開摘要）
+- 每月固定抓、可 curl [2026-12]：
+  - ARES 月報 `ares.or.jp/action/monthly/pdf/ares_monthly_report_{yyyyMM}.pdf`（每月 11 日前後）
+  - JPX 東證 REIT 指數 factsheet `jpx.co.jp/markets/indices/factsheets/files/102_fac2_REIT.pdf`（看 `Last-Modified`）
+  - ニッセイアセット J-REIT 月報 `nam.co.jp/news/mpdf/{yyMMdd}_tjj.pdf` [2026-11]
+- 智庫，官網可 curl、自行找最新一篇 [2026-12]：第一生命經研 `dlri.co.jp`、信金中金 `scbri.jp`、JREI `reinet.or.jp`、ニッセイ基礎研 `nli-research.co.jp`、三井住友トラスト基礎研 `smtri.jp`、大和總研 `dir.co.jp`。
+- 顧問行：Cushman & Wakefield 東京 MarketBeat 可 curl [2026-11]；CBRE、JLL、Savills、Colliers 用搜尋找公開摘要 [2026-12]。
+- 大和AM 英文月報只能取 Exa 索引 [2026-11]。
 
 **C 新聞**：日經、Reuters／Bloomberg、東洋経済、住宅新報 `jutaku-s.com`、株探 J-REIT 市況、Yahoo JP ニュース。
 
-**D REIT 市場**：東證 REIT 指數（含用途別子指數）與市場平均殖利率、NAV 倍率（JAPAN-REIT.COM）、ARES J-REIT 月報（市場平均 LTV、出租率、增資額）、JPX 投資部門別 REIT 売買（外資、銀行、投信）、日銀持有與賣出、指數納入剔除、增資／新上市／合併／TOB。口徑見 `stateAnalysis/references/jp.md`「REIT 市場口徑」。
-- 指數日次：日經頁是 JS → 用 Exa 搜「東証REIT指数 {日期} 終値」取 `stock-marketdata.com/reit.html`，並交叉核對 [2026-11]。
+**D REIT 市場**（口徑見 `stateAnalysis/references/jp.md`「REIT 市場口徑」）
+- 要收的數字：東證 REIT 指數（含用途別子指數）與市場平均殖利率、NAV 倍率（JAPAN-REIT.COM）；市場平均 LTV、出租率、增資額（ARES 月報）；JPX 投資部門別 REIT 売買（外資、銀行、投信）；日銀持有與賣出；指數納入剔除。
+- 指數日次：直接 curl `stock-marketdata.com/reit.html`，並交叉核對日經（日經頁是 JS）[2026-12]。
 - 市場事件（增資、合併、TOB）：株探開示列表 `kabutan.jp/stock/news?code={代碼}&nmode=3`，真實發布日看連結路徑 `/disclosures/pdf/{yyyymmdd}/` [2026-11]。
 
 **E 輿情**：5ch、X、Yahoo JP 掲示板、note、Reddit、PTT／Dcard／Mobile01。
-- 5ch：`mao.5ch.io/test/read.cgi/stockb/` 的「J-REIT総合」串，cp932，以討論串 ID＝Unix 秒過濾窗口；`find.5ch.io` 已搜不到此串 → 直接沿用上一串網址，看最後幾樓找新串連結。
-- X：Yahoo 株つぶやき J-REIT／1343 頁 404 → 用 `firecrawl_search site:x.com` 找帖，再 scrape 或 Alexandria `x-com posts/lookup` 取全文。
+- 5ch：板列表 `mao.5ch.io/stockb/subback.html`（cp932）找標題含「J-REIT総合」的現行串，再讀 `mao.5ch.io/test/read.cgi/stockb/{討論串 ID}/`；以貼文時間過濾窗口 [2026-12]。
+- X：用 `firecrawl_search site:x.com` 找帖，再 scrape 或 Alexandria `x-com posts/lookup` 取全文。
 - note：firecrawl 偶遇障害頁，加 `maxAge:0` 重抓；Reddit：r/JapanFinance 經 arctic-shift API。
-- 不可用：みんかぶ J-REIT 掲示板 404（不提供）；PTT 日本 REIT 文停在 2024 [2026-12]。
+- 不必試：みんかぶ沒有 J-REIT 掲示板；PTT 日本 REIT 文停在 2024 [2026-12]。
 
 ### 4.2 香港（hk）— 另跑 §5
 
 **A 官方／政策**
-- HKMA：每日隔夜／1M HIBOR、基本利率 `api.hkma.gov.hk/…/daily-monetary-statistics/daily-figures-interbank-liquidity`；3M 在 `monthly-statistical-bulletin/er-ir/hk-interbank-ir-daily`（有延遲）；連不上時改讀銀行公會 `hkab.org.hk/tc/rates/hibor`（全天期當日定盤）[2026-12]；貨幣與按揭統計（每月）[2026-11]
+- HKMA API，前綴 `https://api.hkma.gov.hk/public/market-data-and-statistics/`（路徑打錯會回 `API not found`）[2026-12]：
+  - 每日隔夜／1M HIBOR、基本利率：`daily-monetary-statistics/daily-figures-interbank-liquidity?pagesize=10&sortby=end_of_date&sortorder=desc`
+  - 3M HIBOR：`monthly-statistical-bulletin/er-ir/hk-interbank-ir-daily`（有延遲）
+  - 連不上時改讀銀行公會 API `hkab.org.hk/api/hibor?year={YYYY}&month={M}&day={D}`（JSON，全天期當日定盤；`curl` 要帶完整瀏覽器 User-Agent，否則回 403）[2026-12]
+- HKMA 貨幣與按揭統計新聞稿（每月）[2026-11]
 - 差估署 RVD Excel：`rvd.gov.hk/doc/en/statistics/his_data_{n}.xls`（3 住宅租金、4 住宅售價、8 寫字樓租金、9 寫字樓售價、12 零售；「所有類別」第 29 欄；`Last-Modified`＝發布日；需 `xlrd`）（月底）[2026-11]
 - 土地註冊處、統計處（零售、失業、GDP、CPI）新聞稿：經 `info.gov.hk/gia/general/{yyyyMM}/{dd}.htm` 按日索引找（只掃窗口內約 30 頁，請求最少）[2026-11]
 - 中原 CCL：`hk.centanet.com/CCI/index`，漲跌號解析 `window.__NUXT__`（每週五）[2026-11]
@@ -121,18 +145,27 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - 旅發局訪港旅客：官方數字常找不到，只有媒體摘要（月中）[2026-11]
 - 施政報告、預算案、印花稅／樓市措施：`info.gov.hk`（不定期）
 
-**B 研究報告**：可 curl [2026-11]：萊坊 `content.knightfrank.com`、Savills `pdf.savills.asia`、JLL 新聞稿 `jll.com.hk`。CBRE、高力回 403，只能取索引；戴德梁行、美聯／中原研究 [未驗證]；評級機構對港 REIT 的公開評論。
+**B 研究報告**：可 curl [2026-12]：萊坊 PDF 在 `content.knightfrank.com`（要有完整檔案網址，根目錄回 400）、Savills `pdf.savills.asia`、JLL 新聞稿 `jll.com.hk`。CBRE、高力回 403，只能取索引；戴德梁行、美聯／中原研究 [未驗證]；評級機構對港 REIT 的公開評論。
 
 **C 新聞**：香港經濟日報、信報、明報、AAStocks、新浪港股、Reuters／Bloomberg、智通財經、KPMG 稅務快訊。AAStocks 冷門 REIT 列表常停在數月前 → 改用 Exa [2026-11]。
 
 **D REIT 市場**：只收市場層級（口徑見 `stateAnalysis/references/hk.md`「REIT 市場口徑」）：全名單收盤、殖利率、市值，以及新上市、除牌、合併、大型增資等影響整體市場的 HKEXnews 公告。
-- 上市 REIT 11 檔 [2026-11-20 核對]：00823 領展、02778 冠君、00778 置富、00435 陽光、00808 泓富、00405 越秀、01881 富豪、87001 匯賢（RMB）、01426 春泉、01503 招商局商業、02191 順豐（2026-10-29 公布出售全部物業後清盤除牌，完成後刪除）。每次執行都核對新上市／除牌並改寫這一行，因為 `stateAnalysis/references/hk.md` 的市場範圍以這一行為準。
-- 公告：用 `hkexnews` skill 搜尋 `hkexnews.py search --code {代號} --from {WINDOW_START} --type all --json`，PDF 用 `hkexnews.py fetch --url {search 回傳的 url} --dest {路徑} --code {代號}`。網址一律用 `search` 回傳的 `url`，因為中文版編號＝英文 +1 且多 `_c`，自己組會 404（見 hkexnews §4.1）。
-- 名單＋收盤＋殖利率＋市值：curl `hkex.com.hk/market-data/securities-prices/real-estate-investment-trusts`，grep `return "evL…"` 取 token → `www1.hkex.com.hk/hkexwidget/data/getreitfilter?lang=eng&token={token}&sort=5&order=0&all=1&qid=1&callback=cb`（Referer `hkex.com.hk`）[2026-11]；連不上時改讀 `etnet.com.hk/www/tc/stocks/sector_reit.php`（伺服器渲染的 11 檔報價、市值、周息率）[2026-12]
-- `Log/hkexnews_error.md` 出現 `URL_FIXED` 就代表呼叫端自己組了網址（2026-12-09 中文編號漏 `_c`，11 檔全部 404）→ 改用 `search` 回傳的 `url` [2026-12]
+- 上市 REIT 11 檔 [2026-12-24 核對]：00823 領展、02778 冠君、00778 置富、00435 陽光、00808 泓富、00405 越秀、01881 富豪、87001 匯賢（RMB）、01426 春泉、01503 招商局商業、02191 順豐（2026-12-24 最後交易，尚未除牌）。
+  - 每次執行都核對新上市／除牌並改寫上一行，因為 `stateAnalysis/references/hk.md` 的市場範圍以這一行為準。
+  - 02191：12-23 單位持有人已通過終止、清盤與除牌；除牌日要等清盤完成並獲港交所核准（清盤期為終止後 12 個月內，最長 24 個月）。
+    - 最後交易日之後沒有市價，所以不計入市場平均殖利率與市值加權（用其餘 10 檔）；HKEXnews 公告除牌生效後才從名單刪除。
+- 公告：用 `hkexnews` skill 搜尋再下載。
+  - 搜尋：`hkexnews.py search --code {代號} --from {WINDOW_START} --type all --json`
+  - 下載：`hkexnews.py fetch --url {search 回傳的 url} --dest {路徑} --code {代號}`。網址一律用 `search` 回傳的 `url`，因為中文版編號＝英文 +1 且多 `_c`，自己組會 404（見 hkexnews §4.1）；`Log/hkexnews_error.md` 出現 `URL_FIXED` 就代表有人自己組了網址。
+- 名單＋收盤＋殖利率＋市值 [2026-12]：
+  - 首選 `curl` `etnet.com.hk/www/tc/stocks/sector_reit.php`（伺服器渲染的報價、市值、周息率，一次請求）。
+  - 核對 HKEX：curl `hkex.com.hk/market-data/securities-prices/real-estate-investment-trusts`，grep `return "evL…"` 取 token。
+    - 再打（Referer `hkex.com.hk`）：`www1.hkex.com.hk/hkexwidget/data/getreitfilter?lang=eng&token={token}&sort=5&order=0&all=1&qid=1&callback=cb`
 - 恒生 REIT 指數沒有免授權來源，以 HKEX 殖利率表代替 [2026-11]
 
-**E 輿情**：LIHKG（地產台、財經台）、香港討論區 `discuss.com.hk`、高登、雪球、東方財富股吧（`hk00823` 等）、moomoo／長橋社區、X、Reddit（r/HongKong，經 Apify）、Mobile01。需要授權時，Exa 可取 `discuss.com.hk/archiver/?tid-{id}.html`、LIHKG `lihkg.com/category/37` 標題快照、雪球 `/S/{代號}/news`。港 REIT 討論基本不在 PTT [2026-11]。
+**E 輿情**
+- 平台：LIHKG（地產台、財經台）、香港討論區 `discuss.com.hk`、高登、雪球、東方財富股吧（`hk00823` 等）、moomoo／長橋社區、X、Reddit（r/HongKong，經 Apify）、Mobile01。PTT 不必試，因為幾乎沒有港 REIT 討論。
+- 抓取工具要授權而用不了時，用 Exa 取 `discuss.com.hk/archiver/?tid-{id}.html`、LIHKG `lihkg.com/category/37` 標題快照、雪球 `/S/{代號}/news` [2026-11]。
 
 ### 4.3 其他國家（首次執行時新增 `### 4.N {國家}` 小節）
 - A 官方：央行（政策利率、房貸）、統計局（CPI 房租、營建）、住房主管機關（房價、交易量）、10 年公債
@@ -145,7 +178,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - **房價**：NBS 70 城新建／二手（逐城）`stats.gov.cn/sj/zxfb/{yyyyMM}/t{yyyyMMdd}_{id}.html`，解讀頁 `/sj/sjjd/`（每月 15～17 日）[2026-11]
 - **銷售／開發**：NBS 銷售面積與金額、開發投資、新開工、到位資金、待售面積（同上）
 - **民間價格與租金 ⭐**：中指 `cih-index.com/news/…`：百城價格、50 城租金（月初）；NBS CPI 房租（9～10 日）[2026-11]
-- **房企**：克而瑞百強（月底）[未驗證]；萬科、碧桂園、恒大、融創等展期／重組（HKEXnews、財新、Reuters）
+- **房企**：克而瑞百強（月底）[2026-12]；萬科、碧桂園、恒大、融創等展期／重組（HKEXnews、財新、Reuters）
 - **信貸**：PBOC 居民中長期貸款（月中）、LPR（20 日）
 - **政策**：收儲、白名單、限購、城中村改造、土地制度（`gov.cn`、`mohurd.gov.cn`、`mnr.gov.cn`）
 - **財政**：財政部土地出讓收入 `gks.mof.gov.cn/tongjishuju/…`（每月 19～20 日）[2026-11]
@@ -165,13 +198,14 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
    7. 使用的 MCP 與帳號級錯誤
    8. 本次 Skill 維護（沒有就寫「無」）
 2. Commit `{cc}_state/`（含刪除）、`Log/collectState_*`、`Log/conversion_summary.md`、本 Skill 的修改。Commit 前跑 `git diff --cached --name-only`，確認只含 §0 第 6 條允許寫的檔。
-3. Push：如果在雲端或 feature 分支，就 push 該分支並開 PR；如果是本機直接執行，就 push `master`。
+3. Push：依 `github` Skill §1.3（先 merge 最新 `master`；雲端推工作分支並開 PR，本機推 `master`）。
 
 ## 7. Skill 維護
 
-1. 站點有新行為（封鎖、新 API、網址改變、發布日改變）→ 改寫 §4、§5 對應那一行並更新 `[yyyy-mm]`；合併不追加，失效做法直接刪。個股站點寫回 `collectStk` §4（`collectStk/references/` 對應市場檔）。
-2. `.claude/skills/collectState/` 與 `.agents/skills/collectState/` 必須完全相同（用 `diff -r` 確認），因為 Gemini 讀 `.agents/`。
+1. 站點有新行為（封鎖、新 API、網址改變、發布日改變）→ 改寫 §4、§5 對應那一行；合併不追加。用到某個來源就把 `[yyyy-mm]` 改成當月；失效或沒在用的直接刪。個股站點寫回 `collectStk` §4（`collectStk/references/` 對應市場檔）。
+2. 只改 `.claude/`，再跑 `python3 .claude/scripts/docs_check.py sync` 鏡像到 `.agents/`，因為 Gemini 讀 `.agents/`，兩份必須完全相同。
 3. `AnalysisResult.md` 列在 `state_tools.py` 的 `PROTECTED`；如果 `stateAnalysis` 改輸出檔名，就同步改這裡。
 4. 窗口不可短於 1 個月，因為 `stateAnalysis` 會讀當月與上月月檔。
-5. 本 Skill 依賴 `Convert2md` 的 `scripts/scan_pending.py` 第 3 個參數（掃描範圍）。
-6. `*_state` 不是公司資料夾；會掃描根目錄的 Skill／Routine 要排除它。
+5. 改過 `state_tools.py` 後跑 `python3 <TOOLS> selftest`，預期 `selftest：OK`。
+6. 本 Skill 依賴 `Convert2md` 的 `scripts/scan_pending.py` 第 3 個參數（掃描範圍）。
+7. `*_state` 不是公司資料夾；會掃描根目錄的 Skill／Routine 要排除它。

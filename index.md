@@ -13,7 +13,7 @@ content_type: "plain Markdown (UTF-8), no PDF parsing required"
 active_companies: 32
 archived_companies: 29
 ai_crawlers_allowed: true
-last_updated: "2026-12-22"
+last_updated: "2026-12-24"
 schema_version: "3.0"
 ---
 
@@ -31,7 +31,7 @@ schema_version: "3.0"
   "encodingFormat": "text/markdown",
   "isAccessibleForFree": true,
   "keywords": "annual report, quarterly report, 10-K, 10-Q, fundamental analysis, REIT, Taiwan stocks, US stocks, Japan stocks, Hong Kong stocks, LLM context, AI readable",
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-24",
   "dataset": {
     "@type": "Dataset",
     "name": "Per-company filing and analysis folders",
@@ -81,7 +81,7 @@ archived_folders: 29               # History/
 markets:         [TW, US, JP, HK]
 best_first_read: <FOLDER>/AnalysisResult.md   # 最新結論，比整包年報省約 90% token
 url_template:    {raw_base}/{FOLDER_percent_encoded}/{FILE}.md
-last_updated:    2026-12-22
+last_updated:    2026-12-24
 ```
 
 ---
@@ -134,19 +134,24 @@ last_updated:    2026-12-22
 | `AnalysisResult.md` | **最新深度分析報告**（結論、估值、每股化數據、風險／利多；第一行是更新時間戳） | ★★★ 先讀這個 |
 | `*_PublicOpinion.md` | 年度**輿情彙整總檔**（合併當年所有月度討論區／新聞） | ★★★ |
 | `*_AnnualReport_*.md`（新制）、`*_annual_*.md`、`*年年報.md`、`*_FY*_annual_results.md`、`*_10K_*.md` | 年報全文（Annual Report／10-K／有価証券報告書） | ★★ |
-| `*_Quarter_*Q*.md`（新制）、`*_quarter_*Q*.md`、`*_10Q_*.md`、`*Q*-10-Q.md` | 季報全文（Quarterly／10-Q） | ★★ |
-| `*_interim_*.md`、`*_Interim_*.md`、`*中期報告*.md`、`*_Quarter_*H1.md` | 港股中期報告（Interim Report） | ★★ |
+| `*_Quarter_*Q*.md`（新制）、`*_quarter_*Q*.md`、`*_10Q_*.md`、`*_QuarterlyReport_*.md`、`*_quarterly_report.md` | 季報全文（Quarterly／10-Q） | ★★ |
+| `*_interim_*.md`、`*_Interim*.md`、`*中期業績公告.md`、`*_Quarter_*H1*.md` | 港股中期報告（Interim Report）或中期業績公告 | ★★ |
+| `*有価証券報告書*.md`、`*決算短信*.md` | 日股原檔名的年報（有価証券報告書）與決算速報；短信的期別看檔名寫的「第N四半期」，沒寫就是全年 | ★★ |
+| `<小寫代號>-<YYYYMMDD>.md`（例：`evtc-20251231.md`） | 美股 SEC 原檔名；日期是期末日，年底是 10-K，其他季底是 10-Q | ★★ |
+| `*Presentation_*.md`、`*説明資料.md` | 公司法說／決算簡報：看管理層展望與部門數字，正式數字以財報為準 | ★ |
 | `*_AnnualReport_<YYYY><Mon>.md`、`*_Quarter_<YYYY><Mon>.md`（例：`2971_AnnualReport_2026Jul.md`） | J-REIT（6 個月一期）的年報與決算短信；`<Mon>` 是決算月 | ★★ |
 | `*_EDINET.md`（日股）、`*_EDGAR.md`（美股）、`*_HKEX.md`／`*_EN.md`（港股，`_EN` 是英文版）、`*_MOPS.md`（台股） | 與既有同名檔的文件種類（或語言）不同時另存的官方詳細版；兩份並存，內容不同 | ★★ |
 | `*_輿情新聞.md`（前綴 `YYYYMM`） | 單月輿情／新聞原始檔（已併入 `*_PublicOpinion.md`） | ★ |
 | `yyyyMMddHH.md`、`yyyyMMddHHmm.md`（10／12 碼，可帶 `_n`） | 手機存檔的單篇貼文／文章原文（雪球、note 等），由 `ArrangePublicOpinionMd` 併入 `*_PublicOpinion.md` | ★ |
 | 13 碼純數字 `.md`（例：`2026042200516.md`） | 港交所 HKEX 原始編號檔名的公告或報告（年報、通函等），看內文判斷種類 | ★ |
 | `*_Official_IR.md` | 公司官方 IR 公告整理 | ★ |
-| `*_AI1.md`、`*F04.md`、`*FE4.md`、`*FE6.md` | 台股公開資訊觀測站財報原檔轉換 | ★ |
+| `*_AI1*.md`、`*_AI3*.md`、`*_AIA*.md`、`*_AIC*.md` | 台股公開資訊觀測站季報／年度財報原檔（開頭 `202601` = 2026 Q1），檔名可能帶下載時間戳；同期別有 `*_Quarter_*` 就讀那份 | ★ |
+| `*F04*.md`、`*FE4*.md`、`*FE6*.md` | 台股股東會年報原檔（`F04` 中文；`FE4`、`FE6` 英文）；開頭 4 碼是年度 | ★ |
+| `*nalysis*.md`（`AnalysisResult.md` 以外） | 較早的單次分析，可能過時；結論以 `AnalysisResult.md` 為準 | ☆ |
 | `sector.md` | 產業分類：屬於哪些 `sector-*` 產業 Skill（可多個）與判定依據（由 `sector-router` 寫入） | ★★ 分析前讀，決定載入哪些產業 Skill |
 | `orange.md`／`Orange.md` | 補充筆記 | ☆ |
 
-- **沒有 `AnalysisResult.md` 時**：直接從年報與季報讀起，並在回覆註明「本資料庫尚無該公司分析檔」。2026-12-22 實測：現役 32 家都有；封存公司有 7 家沒有（§9.2 標 *無分析檔* 者）。
+- **沒有 `AnalysisResult.md` 時**：直接從年報與季報讀起，並在回覆註明「本資料庫尚無該公司分析檔」。2026-12-24 實測：現役 32 家都有；封存公司有 7 家沒有（§9.2 標 *無分析檔* 者）。
 - **年份判讀**：檔名的 4 位數字是會計年度或報告年度（例：`02318_AnnualReport_2025.md` = 2025 年報）。日股會計年度跨年，所以 `7203_Quarter_2027Q1.md` 是 FY2027 第一季，不是未來資料。
 - **保存期限**：根目錄公司資料夾只留期末日在 3 年內的年報與輿情彙整、1 年內的季報／半年報（每家保底留最新 2 期年報＋1 期季報），由 `ArrangePublicOpinionMd` 清理；更舊的期別請改查官方來源或 git 歷史。`History/` 不清理。
 
@@ -173,7 +178,7 @@ last_updated:    2026-12-22
 | 10 | `4417金洲` | 4417 | 台股 TW |  |
 | 11 | `2881富邦金` | 2881 | 台股 TW |  |
 | 12 | `2249湧盛` | 2249 | 台股 TW |  |
-| 13 | `2245詠勝昌` | 2245 | 台股 TW |  |
+| 13 | — | — | — | Skip（不執行） |
 | 14 | `6121新普` | 6121 | 台股 TW |  |
 | 14 | `AES-KY` | 6781 | 台股 TW | 台股 KY（Cayman 註冊） |
 | 15 | `87001匯賢Reit` | 87001 | 港股 HK | **REIT**（匯賢產業信託，人民幣計價） |
@@ -193,6 +198,7 @@ last_updated:    2026-12-22
 | 29 | `00883中國海洋石油` | 00883 | 港股 HK | A 股雙重上市 600938 |
 | 30 | `02633雅各臣科研製藥` | 02633 | 港股 HK |  |
 | 31 | — | — | — | Skip（不執行） |
+| — | `2245詠勝昌` | 2245 | 台股 TW | 2026-12 移出輪替表，不再自動更新；資料夾還在根目錄，下次執行 `Routines_Move2History.md` 會移到 `History/` |
 
 ### 4.2 封存（Archived · `History/`）
 
@@ -210,11 +216,12 @@ last_updated:    2026-12-22
 | `HkReitScreenerResult/` | 港股 REIT 殖利率 Top10 篩選結果（由 `Analysis/Reit_Hk.md` 產出） |
 | `JpReitScreenerResult/` | 日股 REIT 殖利率篩選結果（由 `Analysis/Reit_Jp.md` 產出） |
 | `<cc>_state/`（如 `jp_state/`、`hk_state/`） | 國家層級房地產 × REIT 情報：`AnalysisResult.md`（深度分析，由 `stateAnalysis` Skill 產出，有就先讀）、月度輿情新聞、已轉 Markdown 的新聞／報告；單篇資料只收、只留最近 1 個月發布的（由 `collectState` Skill 收集） |
-| `Invest/` | 個人持股活頁簿 `checkSheet.xlsx`（`Arr` 目前持股、每檔持股一張個股表＝該檔的買賣與配息紀錄、`長`／`短` 已實現、含「貸」的貸款投資表、表名加 `e`＝當年股利已領完）；`bak/` 是使用者的備份、不讀；報酬試算 `CalcRate.xlsb` 2026-12-14 起不在 repo；`Analysis/MyBuy_Analysis.md` 由此讀持股與交易紀錄；結構見 `InvestFolder` Skill，唯讀不改 |
+| `Invest/` | 個人持股活頁簿 `checkSheet.xlsx`（`Arr` 目前持股、每檔持股一張個股表＝該檔的買賣與配息紀錄、`長`／`短` 已實現、含「貸」的貸款投資表、表名加 `e`＝當年股利已領完）；`bak/` 是使用者的備份、不讀；`Analysis/MyBuy_Analysis.md` 由此讀持股與交易紀錄；結構見 `InvestFolder` Skill，唯讀不改 |
 | `Log/` | 排程執行紀錄與彙總報告 |
 | `Prompt/` | 維護規則（`prompt.md`：兩張輪替表必須同步）與參考文件 |
-| `Analysis/` | 選股（`gemini_StkScreener.md`）、REIT 殖利率篩選（`Reit_Hk.md`、`Reit_Jp.md`）、持股追蹤（`MyBuy*`）、持股新聞掃描（`LatestNews*`）的 routine 與結果檔（原 `gemini/`） |
-| `.claude/skills/`、`.agents/skills/` | Skill 定義（兩份內容相同，供不同 agent 載入） |
+| `Analysis/` | 選股（`gemini_StkScreener.md`）、REIT 殖利率篩選（`Reit_Hk.md`、`Reit_Jp.md`）、持股追蹤（`MyBuy*`）、持股新聞掃描（`LatestNews*`）的 routine 與結果檔 |
+| `.claude/skills/`、`.agents/skills/` | Skill 定義（兩份內容相同，供不同 agent 載入；只編輯 `.claude/`） |
+| `.claude/scripts/` | 維護工具：`docs_check.py`（檢查文件、章節引用、鏡像與輪替表，並列出沒在用的站點條目）、`playwright-mcp.mjs`（啟動瀏覽器 MCP） |
 
 ---
 <a id="s5"></a>
@@ -247,7 +254,7 @@ Step 9  回報資料狀態：找到哪些年報／季報、缺哪些、缺的可
 
 1. **幣別**：港股／中股 **HKD**、美股 **USD**、日股 **JPY**、台股 **TWD**；換算時標明匯率與日期。
 2. **期別**：日股會計年度跨年（FY2026 可能在 2026/3 結束）；港股是中期報告（Interim），不是 Q2。
-3. **語言**：回覆以繁體中文為主，專有名詞第一次出現附英文，例：「每股盈餘（EPS）」。`AnalysisResult.md` 例外，術語直接寫英文（依 `StockAnalysis` Skill §6.2）。
+3. **語言**：回覆以繁體中文為主，專有名詞第一次出現附英文，例：「每股盈餘（EPS）」。`AnalysisResult.md` 例外，術語直接寫英文（依 `StockAnalysis/references/writing_rules.md` §6.2）。
 4. **時效**：一律附報告期別或日期；`AnalysisResult.md` 第一行就是資料新鮮度。
 5. **不編造**：沒有的資料就說沒有，並寫出缺口原因（尚未公布／資料庫未更新／公司剛上市）；檔案路徑、數字、財報期別只能來自實際讀到的內容。
 
@@ -261,7 +268,7 @@ Step 9  回報資料狀態：找到哪些年報／季報、缺哪些、缺的可
 | :-: | :--- | :--- |
 | 1 | **風險與利多並陳** | 只講故事不講風險 = 不合格（二、§1） |
 | 2 | **金額每股化** | 每個絕對金額都換算「每股金額」＝ 金額 ÷ 最新流通在外股數，並標註股數口徑與日期（二、§2） |
-| 3 | **必備數據** | 最新 EPS、本益比 PE、預估 EPS、負債比率、OPM、近五年 ROE 中位數、近五年殖利率中位數、5 年與 10 年淨利 CAGR（二、§3；公式在 §3.1～§3.3）。`StockAnalysis` 另加近五年營業利益率中位數與近 5 年 FCF 序列 |
+| 3 | **必備數據** | 最新 EPS、本益比 PE、預估 EPS、負債比率、OPM、近五年 ROE 中位數、近五年殖利率中位數、5 年與 10 年淨利 CAGR（二、§3；公式在 §3.1～§3.3）。`StockAnalysis` 另加近五年營業利益率中位數與近 5 年 FCF 整理表 |
 | 4 | **REIT 加項** | 股價淨值比（P/B 或 P/NAV）、殖利率、租金報酬率、空租率、負債比率（三、§2） |
 | 5 | **產業檢核** | 載入哪些 `sector-*` Skill 與依據、產業 KPI、紅旗、評價結論、`sector.md` 狀態（二、§7） |
 | 6 | **資料狀態回報** | 找到／沒找到哪些報告、資料到哪一期、缺漏原因（二、§4.4） |
@@ -282,7 +289,7 @@ A: **`master`**。用 `main` 組的網址都會 404。
 A: `<FOLDER>/AnalysisResult.md`：最新深度分析結論，第一行是更新時間戳，比整包年報省約 90% token。
 
 **Q: 有 PDF 嗎？需要 PDF parser 嗎？**
-A: 不需要。財報 PDF 由 `Convert2md` Skill 轉成 UTF-8 Markdown 後刪除原檔；只有 `Prompt/` 的參考文件（已附同名 `.md`）、少數轉檔失敗或待換來源的檔，以及部分 `History/` 封存資料夾（例：`History/7736虎山/`，已附同名 `.md`）保留 PDF。
+A: 不需要。財報 PDF 由 `Convert2md` Skill 轉成 UTF-8 Markdown 後刪除原檔；只有 `Prompt/` 的參考文件與 `History/7736虎山/` 保留 PDF，兩處都已附同名 `.md`。
 
 **Q: 中文資料夾名怎麼組網址？**
 A: UTF-8 逐位元組 percent-encoding；或直接用 [§9](#s9) 的現成網址。
@@ -394,8 +401,8 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | [`llms.txt`](llms.txt) | LLM／AI 爬蟲的極簡入口（llms.txt 慣例） |
 | [`robots.txt`](robots.txt) | 爬蟲政策：AI 爬蟲全面開放 |
 | `CLAUDE.md` | Claude Code 進入點（內容只有一行 `@AGENTS.md`） |
-| `.claude/skills/StockAnalysis/SKILL.md` | 個股深度分析：判定產業 → deep research → 七大支柱 → 近 5 年 FCF → 每股化 → 整份重寫 `AnalysisResult.md`（零表格、≤ 1000 行） |
-| `.claude/skills/collectStk/SKILL.md` | 收集個股最新 2 份年報＋1 份季報與近三個月輿情；依市場呼叫 `edinet`／`hkexnews`／`edgar`／`mops`，再用 `Convert2md` 轉檔 |
+| `.claude/skills/StockAnalysis/SKILL.md` | 個股深度分析：判定產業 → deep research → 七大支柱 → 近 5 年 FCF → 每股化 → 整份重寫 `AnalysisResult.md`（零表格、≤ 800 行）；細則與範例在 `references/` |
+| `.claude/skills/collectStk/SKILL.md` | 收集個股最新 2 份年報＋1 份季報與近三個月輿情；依市場呼叫 `edinet`／`hkexnews`／`edgar`／`mops`，再用 `Convert2md` 轉檔；各市場下載流程、站點與範本在 `references/` |
 | `.claude/skills/mops/SKILL.md` | 台股年報／季報下載（TWSE 電子書／MOPS；經驗庫 `learned.json`、`references/sources.md`） |
 | `.claude/skills/edinet/SKILL.md` | 日股（含 J-REIT）EDINET 有価証券報告書／半期報告書下載 |
 | `.claude/skills/hkexnews/SKILL.md` | 港股 HKEXnews 年報／中期報告／業績公告下載（英文版優先；另有 `search`／`fetch` 給 `collectState` 用） |
@@ -404,7 +411,7 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | `.claude/skills/ArrangePublicOpinionMd/SKILL.md` | 保存期限清理（年報與輿情 3 年、季報／半年報 1 年）＋輿情月檔依年份合併成 `{YYYY}_PublicOpinion.md` |
 | `.claude/skills/collectState/SKILL.md` | 國家層級 REIT 情報收集，只收集不分析（`jp /collectState`、`hk /collectState`） |
 | `.claude/skills/stateAnalysis/SKILL.md` | 國家層級房地產景氣 → REIT 整體進場判斷（`jp /stateAnalysis`、`hk /stateAnalysis`，不分析個別 REIT，產出 `<cc>_state/AnalysisResult.md`） |
-| `.claude/skills/stateAnalysis/references/` | stateAnalysis 輸出樣板 `output_template.md` 與國家模組 `jp.md`、`hk.md` |
+| `.claude/skills/stateAnalysis/references/` | stateAnalysis 輸出樣板 `output_template.md`、各章寫法 `chapter_guide.md`、國家模組 `jp.md`、`hk.md`、新增國家與維護 `maintenance.md` |
 | `.claude/skills/stateAnalysis/scripts/state_analysis_tools.py` | stateAnalysis 輔助腳本：`skeleton`、`series`、`budget`、`check`、`selftest` |
 | `.claude/skills/sector-router/SKILL.md` | 產業分流：分析任何個股時判定產業（可多個）、載入 `sector-*` Skill、套用共通框架、寫回 `sector.md`（腳本 `scripts/sector_md.py`：`check`、`list`、`missing`） |
 | `.claude/skills/sector-*/SKILL.md` | 18 個產業 Skill（醫療、消費服務、商業服務、銀行、保險、軟體、硬體、半導體、媒體、電信、消費品、原物料、工業、汽車、能源、公用事業、REIT、不動產）：護城河、KPI、財報科目、附註必讀、紅旗、評價 |
@@ -416,6 +423,6 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 
 ---
 
-© Financial Report Analysis · Last updated 2026-12-22
+© Financial Report Analysis · Last updated 2026-12-24
 **免責聲明**：本資料庫內容為公開資訊整理與研究筆記，非投資建議。資料可能延遲或有誤，投資有風險，請自行查證。
 **Disclaimer**: Research notes compiled from public filings. Not investment advice. Data may be delayed or inaccurate — verify independently.

@@ -19,7 +19,7 @@
   2  找不到活頁簿或缺 openpyxl
   3  腳本本身出錯（附 traceback），依 SKILL.md §11 修腳本
 
-本腳本只讀不寫：絕不修改 .xlsx／.xlsb。
+本腳本只讀不寫：絕不修改 .xlsx。
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ from pathlib import Path
 # ---------------------------------------------------------------------------
 # SKILL.md 描述的結構（單一事實來源：改 SKILL.md 就要同步改這裡）
 # ---------------------------------------------------------------------------
-DOC_WORKBOOK_NAME = "checkSheet.xlsx"           # 2026-12-13 由「check sheet.xlsx」改名
+DOC_WORKBOOK_NAME = "checkSheet.xlsx"
 WORKBOOK_GLOBS = ["checkSheet.xlsx", "CheckSheet.xlsx", "check sheet.xlsx", "check_sheet.xlsx", "checksheet.xlsx"]
 
 ARR_HEADERS = ["加權日期", "No.", "name", "股數", "買進價", "買進市值", "匯率", "NTD市值", "買進%", "Price", "漲跌(%)", "Note"]
@@ -501,26 +501,6 @@ def analyse(path: Path, year: int, repo: Path, asof: dt.date | None = None, sinc
         loans[n] = read_loan(wb_v[n])
     data["loans"] = loans
 
-    # 舊 Analysis/MyBuy.md 對照（2026-12-13 起 MyBuy_Analysis 已改讀 Arr，只當舊複本提示）
-    mb = repo / "Analysis" / "MyBuy.md"
-    if mb.is_file() and arr:
-        mine = {}
-        for line in mb.read_text(encoding="utf-8").splitlines()[1:]:
-            parts = [p.strip() for p in line.split("\t")]
-            if len(parts) >= 3 and parts[0]:
-                try:
-                    mine[parts[0]] = float(parts[2].replace(",", ""))
-                except ValueError:
-                    mine[parts[0]] = None
-        for a in arr:
-            if a["no"] not in mine:
-                rep.add("INFO", f"舊複本 Analysis/MyBuy.md 缺 Arr 持股 {a['no']} {a['name']}")
-            elif mine[a["no"]] != a["shares"]:
-                rep.add("INFO", f"舊複本 Analysis/MyBuy.md {a['no']} 股數 {mine[a['no']]} ≠ Arr {a['shares']}")
-        for k in mine:
-            if k not in {a["no"] for a in arr}:
-                rep.add("INFO", f"舊複本 Analysis/MyBuy.md 有 {k}，但 Arr 沒有（已賣出？）")
-
     # 對應 repo 公司資料夾
     folders = [p.name for p in repo.iterdir() if p.is_dir() and not p.name.startswith(".")]
     for a in arr:
@@ -655,6 +635,8 @@ def selftest() -> int:
 
 
 def main(argv=None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):          # Windows 輸出被導向時預設 cp950，印「✅」會中斷
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["selftest", "check", "summary"])
     ap.add_argument("--repo", type=Path, default=None)

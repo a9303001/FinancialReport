@@ -111,10 +111,12 @@ sectors:
 python3 .claude/skills/sector-router/scripts/sector_md.py check [資料夾 ...]
 python3 .claude/skills/sector-router/scripts/sector_md.py list [--skill sector-reits]
 python3 .claude/skills/sector-router/scripts/sector_md.py missing
+python3 .claude/skills/sector-router/scripts/sector_md.py selftest
 ```
 
-- `check`：驗證 front matter 與正文格式（Skill 名稱存在、`primary` 1–2 筆、總數 ≤ 3、日期格式、資料夾名一致、無表格）；不帶參數時掃描根目錄與 `History/` 所有已有 `sector.md` 的公司資料夾。預期結果：印出 `✅ <資料夾>` 與 `失敗 0 個`，結束碼 `0`。
-- `list`：列出已判定公司與產業，加 `--skill` 可篩出同產業公司做同業比較；`missing`：列出尚未建立 `sector.md` 的公司資料夾。
+- `check`：驗證 front matter 與正文格式（Skill 名稱存在、`primary` 1–2 筆、總數 ≤ 3、日期存在、格式正確且不晚於台北今天、資料夾名一致、無表格）；不帶參數時掃描根目錄與 `History/` 所有已有 `sector.md` 的公司資料夾。預期結果：印出 `✅ <資料夾>` 與 `失敗 0 個`，結束碼 `0`。
+- `list`：列出已判定公司與產業，加 `--skill` 可篩出同產業公司做同業比較（名稱要用 §4 的完整 Skill 名，打錯會印可用名稱並以 `2` 結束）；`missing`：列出尚未建立 `sector.md` 的公司資料夾。
+- `selftest`：改過腳本後執行，預期最後一行 `selftest 10/10`。
 - 結束碼：全部通過 `0`、驗證失敗 `1`、命令列參數錯誤 `2`。腳本自動從 `.claude/skills/sector-*`（排除 `sector-router`）讀取合法 Skill 名稱。Windows 環境將 `python3` 改為 `python`。
 
 ## 4. 產業 Skill 清單（18 個）與判定關鍵字
@@ -122,21 +124,22 @@ python3 .claude/skills/sector-router/scripts/sector_md.py missing
 > 關鍵字涵蓋 GICS、台灣證交所、東證 33 業種、恒生行業分類；最終判定一律以 §2 實際獲利結構為準。
 
 - **`sector-healthcare`**：製藥、學名藥、生技、醫材、健保／管理式醫療、醫院與醫療設施、臨床試驗受託機構（CRO）、醫藥通路。關鍵字：醫藥品、Pharmaceuticals、Biotechnology、Health Care Equipment、Managed Health Care、Health Care Facilities、生技醫療業。
-- **`sector-consumer-services`**：餐飲、零售（實體／電商）、飯店休閒、郵輪、博彩、教育。關鍵字：小売業、Retailing、Restaurants、Hotels, Resorts & Cruise、Casinos、貿易百貨業、觀光餐旅業。
-- **`sector-business-services`**：支付處理、資料與資訊服務、IT 外包、人力派遣、顧問、廢棄物處理、環保服務、保有顧客型代理與轉售服務。關鍵字：サービス業、Data Processing、Transaction & Payment Processing、Environmental Services、其他業（服務）。
-- **`sector-banks`**：商業銀行、金控的銀行子公司、信用卡、消費金融、證券經紀。關鍵字：銀行業、Banks、Diversified Financials、金融保險業（銀行）、その他金融業。
+- **`sector-consumer-services`**：餐飲、零售（實體／電商）、飯店休閒、郵輪、博彩、教育。關鍵字：小売業、Consumer Discretionary Distribution & Retail、Restaurants、Hotels, Resorts & Cruise、Casinos、貿易百貨業、觀光餐旅業、數位雲端（電商）、運動休閒（場館）。
+- **`sector-business-services`**：支付處理、資料與資訊服務、IT 外包、人力派遣、顧問、廢棄物處理、環保服務、保有顧客型代理與轉售服務。
+  關鍵字：サービス業、Data Processing & Outsourced Services、Transaction & Payment Processing Services、Environmental Services、綠能環保（環保）、數位雲端（支付）、其他業（服務）。
+- **`sector-banks`**：商業銀行、金控的銀行子公司、信用卡、消費金融、證券經紀。關鍵字：銀行業、Banks、Financial Services、金融保險業（銀行）、その他金融業。
 - **`sector-insurance`**：壽險、產險、再保、保險經紀、資產管理公司。關鍵字：保険業、Insurance、Asset Management、金融保險業（保險）。
-- **`sector-software`**：企業軟體、軟體即服務（SaaS）、資安、網路平台、系統整合中的軟體授權業務。關鍵字：Software、Internet Services、資訊服務業、情報・通信業（ソフト）。
-- **`sector-hardware`**：電腦與伺服器、網通、儲存、電子零組件、被動元件、電源與電池模組（含備援電池模組（BBU））、原廠委託設計代工／電子製造服務（ODM／EMS）、光學、連接器。關鍵字：Technology Hardware、Electronic Equipment、電腦及週邊設備業、電子零組件業、通信網路業、光電業、電気機器。
+- **`sector-software`**：企業軟體、軟體即服務（SaaS）、資安、網路平台、系統整合中的軟體授權業務。關鍵字：Software、Internet Services、Interactive Media & Services（搜尋、社群）、資訊服務業、數位雲端（雲端、資安）、情報・通信業（ソフト）。
+- **`sector-hardware`**：電腦與伺服器、網通、儲存、電子零組件、被動元件、電源與電池模組（含備援電池模組（BBU））、原廠委託設計代工／電子製造服務（ODM／EMS）、光學、連接器。關鍵字：Technology Hardware、Electronic Equipment、電腦及週邊設備業、電子零組件業、通信網路業、光電業、其他電子業、電気機器。
 - **`sector-semiconductors`**：晶圓代工、整合元件製造（IDM）、IC 設計、記憶體、封測、半導體設備、矽晶圓與材料（含再生晶圓）。關鍵字：Semiconductors、Semiconductor Equipment、半導體業。
-- **`sector-media`**：出版、廣播電視、有線電視、串流、電影娛樂、遊戲、廣告代理、音樂版權。關鍵字：Media & Entertainment、Interactive Media、文化創意業、數位雲端（內容）。
+- **`sector-media`**：出版、廣播電視、有線電視、串流、電影娛樂、遊戲、廣告代理、音樂版權。關鍵字：Media & Entertainment、Interactive Home Entertainment（遊戲）、文化創意業。
 - **`sector-telecom`**：行動與固網電信、寬頻、行動虛擬網路電信商（MVNO）／通路轉售、電塔、海纜與網際網路資料中心（IDC，電信商經營）。關鍵字：Telecommunication Services、通信網路業（電信服務）、情報・通信業（通信）。
-- **`sector-consumer-goods`**：食品、飲料、家用與個人護理、菸草、成衣鞋類品牌、消費品代工（OEM／ODM）、食品原料代理通路。關鍵字：食料品、繊維製品、Food Products、Beverages、Household & Personal Products、Textiles & Apparel、食品工業、紡織纖維。
-- **`sector-materials`**：化工、化肥、農藥、鋼鐵、有色金屬、紙漿紙業、水泥、玻璃（建材）、塑化、發酵化工。關鍵字：化学、鉄鋼、非鉄金属、パルプ・紙、Chemicals、Metals & Mining、Paper、塑膠工業、化學工業、鋼鐵工業、水泥工業。
-- **`sector-industrials`**：機械、電機設備、航太國防、營建工程、建材與空調設備、運輸物流（航運、航空、鐵路、貨運）、綜合商社、工業用製品（如漁網）。關鍵字：機械、建設業、陸運業、海運業、空運業、卸売業（商社）、Capital Goods、Transportation、航運業、電機機械。
-- **`sector-autos`**：整車、汽車零組件（原廠委託製造（OEM）與售後維修市場（AM））、輪胎、車用玻璃、車燈、二輪與自行車零件。關鍵字：輸送用機器、Automobiles & Components、汽車工業、汽車零組件。
+- **`sector-consumer-goods`**：食品、飲料、家用與個人護理、菸草、成衣鞋類品牌、消費品代工（OEM／ODM）、食品原料代理通路。關鍵字：食料品、繊維製品、Food Products、Beverages、Household & Personal Products、Textiles & Apparel、食品工業、紡織纖維、運動休閒（鞋類、用品）、居家生活（家用品）。
+- **`sector-materials`**：化工、化肥、農藥、鋼鐵、有色金屬、紙漿紙業、水泥、玻璃（建材）、塑化、發酵化工。關鍵字：化学、鉄鋼、非鉄金属、パルプ・紙、Chemicals、Metals & Mining、Paper、塑膠工業、化學工業、鋼鐵工業、水泥工業、造紙工業、玻璃陶瓷。
+- **`sector-industrials`**：機械、電機設備、航太國防、營建工程、建材與空調設備、運輸物流（航運、航空、鐵路、貨運）、綜合商社、工業用製品（如漁網）。關鍵字：機械、建設業、陸運業、海運業、空運業、卸売業（商社）、Capital Goods、Transportation、航運業、電機機械、電器電纜、居家生活（工具五金）。
+- **`sector-autos`**：整車、汽車零組件（原廠委託製造（OEM）與售後維修市場（AM））、輪胎、車用玻璃、車燈、二輪與自行車零件。關鍵字：輸送用機器、Automobiles & Components、汽車工業、汽車零組件、橡膠工業（輪胎）、運動休閒（自行車）。
 - **`sector-energy`**：上游探勘生產（E&P）、中游管線、下游煉油與銷售、整合型石油、油田服務、煤炭。關鍵字：鉱業、石油・石炭製品、Energy、Oil, Gas & Consumable Fuels、油電燃氣業（油氣部分）。
-- **`sector-utilities`**：電力（受管制／自由化）、核電、燃氣、水務、再生能源發電。關鍵字：電気・ガス業、Utilities、Independent Power Producers、油電燃氣業（電力部分）。
+- **`sector-utilities`**：電力（受管制／自由化）、核電、燃氣、水務、再生能源發電。關鍵字：電気・ガス業、Utilities、Independent Power Producers、油電燃氣業（電力部分）、綠能環保（發電、儲能案場）。
 - **`sector-reits`**：J-REIT、港股 REIT、美股 REIT、台股 REIT、新加坡 REIT（S-REIT）。關鍵字：REIT、投資法人、產業信託、不動產投資信託。
 - **`sector-real-estate`**：建商、不動產開發、包租代管、物業管理、不動產仲介與服務。關鍵字：不動産業、Real Estate Management & Development、建材營造業（建商）。
 
@@ -194,15 +197,22 @@ python3 .claude/skills/sector-router/scripts/sector_md.py missing
 - **安全邊際參考門檻**：寬護城河折價 ≥ 20%、窄護城河 ≥ 30%、無護城河 ≥ 40–50%。
 - **景氣循環股 PE 陷阱**：景氣頂部盈餘最高導致帳面 PE 最低，景氣谷底盈餘萎縮導致 PE 最高或無意義，不可在低 PE 高峰追買。
 
+### 5.7 用詞的預設門檻（各 `sector-*` 沒寫數字時套用）
+
+- 「長期／持續／連年」＝近 3 個完整會計年度方向相同；「連續幾季」＝連 3 季。
+- 「過高／偏低／大幅」＝同時比自己 5 年中位數與同業中位數，兩個都較差才算命中；只有一個較差列為需追蹤（⚪）。
+- 紅旗門檻寫成區間（例：`配息率 > 80–90%`）＝進入區間列為需追蹤（⚪），越過較嚴重的一端才算命中（🔴）。
+- 資料年數不足時，用現有期數判斷並註明「僅 N 期」。
+
 ## 6. 輸出規格
 
 ### 6.1 `AnalysisResult.md`（對接 `StockAnalysis` §3.5）
 
 - 在第 6 段建立小節 **「產業檢核（Sector Lens）」**（≤ 40 行，零表格），依序輸出 7 欄：
   - **載入 Skill**：主／副 Skill 名稱＋一句判定依據（詳細依據寫「詳見 `sector.md`」）。
-  - **產業 KPI**：每個載入的 Skill 挑 2–4 個核心 KPI（合計 3–8 個），附最新數值、同業比較與資料日期。
+  - **產業 KPI**：每個載入的 Skill 從其 §3 開頭的「優先 KPI」挑 2–4 個（合計 3–8 個；公司情況特殊時可換成 §3 其他項並寫原因），附最新數值、同業比較與資料日期。
   - **附註檢查結果**：只寫查出異常的項目與每股影響；若全數正常，寫「已檢查 N 項，無異常」。
-  - **紅旗掃描**：列出命中（🔴）與需追蹤（⚪）項目（不用 ⏸，因為 `StockAnalysis` §5.4 的 ⏸ 代表「沿用」）；命中且重要性 ≥ 高者，必須同步寫入第 3 段速覽與第 5 段利空。
+  - **紅旗掃描**：列出命中（🔴）與需追蹤（⚪）項目（不用 ⏸，因為 `StockAnalysis/references/writing_rules.md` §5.4 的 ⏸ 代表「沿用」）；命中且重要性 ≥ 高者，必須同步寫入第 3 段速覽與第 5 段利空。
   - **10 分鐘快篩**：寫 `x/9`，並列出未通過題號與原因。
   - **產業評價**：至少採用 1 個產業 Skill 指定的評價方法給出結論（例：P/B 對 ROE、股價對每單位淨資產價值比（P/NAV）、mid-cycle PE）。
   - **所以呢**：一句話總結產業視角對買賣決策的意義。
@@ -217,19 +227,11 @@ python3 .claude/skills/sector-router/scripts/sector_md.py missing
 
 - **不寫實際個股**：規則見 §1.1；產業 Skill 的例子一律寫成通則或「例：某類公司」。
 - **補充書籍或新知**：將觀點融入對應 `sector-*` 的既有章節，不按書籍章節另開新節；再於該檔「參考來源」加一行 `書名（作者，年份）｜補充段落`。通用觀點融入本檔 §5。
-- **記錄產業經驗**：分析時新發現的產業通則寫進對應 `sector-*` 末尾「經驗補充」，格式 `- yyyy-MM-dd｜學到什麼`（寫成不看公司名也懂的通則；日期是驗證當天，之後不改）。沒有經驗時寫 ``- （尚無；新增格式見 `sector-router` §7）``。
+- **記錄產業經驗**：分析時新發現的產業通則寫進對應 `sector-*` 末尾「經驗補充」，格式 `- yyyy-MM-dd｜學到什麼`（寫成不看公司名也懂的通則；日期是最後一次用到或重新驗證的日子，用到就更新，因為超過 12 個月沒用到的條目會被清掉）。沒有經驗時寫 ``- （尚無；新增格式見 `sector-router` §7）``。
 - **新增產業 Skill**：同步更新本檔 §4、`AGENTS.md` 二、§7、`README.md`、`index.md`；`scripts/sector_md.py` 會自動讀取資料夾名稱，無須改程式碼。
-- **18 個 `sector-*` 統一骨架**（新寫或改寫時照這個順序；既有編號不改號，因為 `sector.md` 的 `scope` 與其他檔寫死了編號）：
-  1. 開頭兩行引言：``> **目的與用法**：分析……個股時，由 `sector-router` 判定後載入；先過 `sector-router` §5 共通框架，再用本檔做加碼檢查，輸出依 `sector-router` §6。``，以及 `> **相關**：`（相鄰業務改載或加載哪個 Skill）。
-  2. §1 產業本質 → §2 護城河 → §3 必看 KPI（子產業用 `### 3.x`）→ §4 財報三表重點科目 → §5 附註必讀 → §6 紅旗 → §7 評價方法。
-  3. §8 起：必備數據寫法（只有金融業）→ 市場別注意（依序：台灣 → 日本 → 中國／香港 → 美國 → 其他）→ 對接 StockAnalysis → 檢核清單。標準編號為 §8 市場別注意、§9 對接 StockAnalysis、§10 檢核清單。
-  4. 結尾無編號的「參考來源」「經驗補充」。
-  - 既有例外（編號照舊，不補齊）：
-    - `sector-banks`、`sector-insurance`：§8 必備數據、§9 市場別注意，沒有「對接 StockAnalysis」節（由 §8 兼任）；banks 另有 §10 專屬融資、§11 檢核清單，insurance 為 §10 檢核清單。
-    - `sector-reits`：在 §4 插入「物業類型重點」，其後順延一號（§5 財報三表、§6 附註必讀、§7 紅旗、§8 評價方法、§9 市場別注意、§10 對接 StockAnalysis、§11 檢核清單）。
-  - 本檔 §5～§7 的通用規則不在各 `sector-*` 重複抄寫；需要時寫「見 `sector-router` §5.x」。
+- **18 個 `sector-*` 統一骨架**：新寫、改寫或增刪任何 `sector-*` 的章節前，先讀 `.claude/skills/sector-router/references/skeleton.md`（固定順序、標準編號與既有例外）；既有編號不改號，因為 `sector.md` 的 `scope` 與其他檔寫死了編號。
 - **用詞**：主產業的 Skill 寫「載入」，副產業或部分章節寫「加載」；引用其他 Skill 一律寫成 `` `Skill 名` §N ``。
-- **鏡像同步**：只編輯 `.claude/skills/`，改完執行 `python3 .claude/skills/collectStk/scripts/selfcheck.py --fix`（Windows 用 `python`）同步至 `.agents/skills/`，並確認兩邊完全一致。
+- **鏡像同步**：只編輯 `.claude/skills/`，改完執行 `python3 .claude/scripts/docs_check.py sync`（Windows 用 `python`）同步到 `.agents/skills/`，預期印出 `剩餘差異 0`。
 
 ## 參考來源
 
