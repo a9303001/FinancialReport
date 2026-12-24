@@ -29,7 +29,7 @@
   - 任何以 `_state` 結尾的資料夾（`collectState` Skill 的國家層級資料，如 `jp_state`、`hk_state`）
   - 任何以 `.` 開頭的隱藏資料夾（`.git`、`.claude`、`.agents`、`.github` …）
   - 這份清單和 `ArrangePublicOpinionMd`、`sector-router/scripts/sector_md.py` 的排除清單一致；改一處要三處一起改。
-- `TODAY`：執行當日日期，格式 `YYYY-MM-DD`（用於合併註記）
+- `TODAY`：台北時間的當日日期（`TZ=Asia/Taipei date +%F`），格式 `YYYY-MM-DD`（用於合併註記）
 
 ---
 
@@ -112,8 +112,8 @@
 1. 重新計算後，`R − T` 是空的；`T − R` 只剩兩邊都找不到的公司（`T − R − H`，由 Step 5 第 1 點回報，不算失敗）。
 2. 每個搬移的資料夾，搬移前後檔案數一致；合併的資料夾，檔案數等於兩邊聯集。
 3. 每個合併檔的位元組數 ≥ 兩份原檔中較大者（確認附加區塊真的寫進去）。
-4. `git status` 只出現 `R`（renamed）與 `M`（modified，合併檔）；沒有孤立的 `D`（deleted 但沒有對應 added）。例外：Step 3 第 2 點移除的位元級重複檔會顯示為 `D`，只要逐檔記在回報裡就算通過。
-5. `git diff --stat` 的刪除行數只來自檔案搬移，沒有內容淨損失。
+4. 先 `git add` 合併過的檔，再看 `git status`：只出現 `R`（renamed）與 `M`（modified，合併檔）；沒有孤立的 `D`（deleted 但沒有對應 added）。例外：Step 3 第 2 點移除的位元級重複檔會顯示為 `D`，只要逐檔記在回報裡就算通過。
+5. `git diff --cached -M --stat` 的刪除行數是 0；Step 3 第 2 點移除的重複檔，以及合併時換了主體的檔除外，要逐檔確認內容還在。必須加 `--cached`，因為 `git mv` 已把搬移寫進暫存區，不加會什麼都看不到。
 
 ### Step 5 — 反向檢查與回報 (Cross-check & Report)
 

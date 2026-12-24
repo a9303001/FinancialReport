@@ -214,7 +214,7 @@ last_updated:    2026-12-24
 | `Invest/` | 個人持股活頁簿 `checkSheet.xlsx`（`Arr` 目前持股、每檔持股一張個股表＝該檔的買賣與配息紀錄、`長`／`短` 已實現、含「貸」的貸款投資表、表名加 `e`＝當年股利已領完）；`bak/` 是使用者的備份、不讀；`Analysis/MyBuy_Analysis.md` 由此讀持股與交易紀錄；結構見 `InvestFolder` Skill，唯讀不改 |
 | `Log/` | 排程執行紀錄與彙總報告 |
 | `Prompt/` | 維護規則（`prompt.md`：兩張輪替表必須同步）與參考文件 |
-| `Analysis/` | 選股（`gemini_StkScreener.md`）、REIT 殖利率篩選（`Reit_Hk.md`、`Reit_Jp.md`）、持股追蹤（`MyBuy*`）、持股新聞掃描（`LatestNews*`）的 routine 與結果檔（原 `gemini/`） |
+| `Analysis/` | 選股（`gemini_StkScreener.md`）、REIT 殖利率篩選（`Reit_Hk.md`、`Reit_Jp.md`）、持股追蹤（`MyBuy*`）、持股新聞掃描（`LatestNews*`）的 routine 與結果檔 |
 | `.claude/skills/`、`.agents/skills/` | Skill 定義（兩份內容相同，供不同 agent 載入；只編輯 `.claude/`） |
 | `.claude/scripts/` | 維護工具：`docs_check.py`（檢查文件、鏡像與輪替表，並列出沒在用的站點條目）、`playwright-mcp.mjs`（啟動瀏覽器 MCP） |
 
@@ -263,7 +263,7 @@ Step 9  回報資料狀態：找到哪些年報／季報、缺哪些、缺的可
 | :-: | :--- | :--- |
 | 1 | **風險與利多並陳** | 只講故事不講風險 = 不合格（二、§1） |
 | 2 | **金額每股化** | 每個絕對金額都換算「每股金額」＝ 金額 ÷ 最新流通在外股數，並標註股數口徑與日期（二、§2） |
-| 3 | **必備數據** | 最新 EPS、本益比 PE、預估 EPS、負債比率、OPM、近五年 ROE 中位數、近五年殖利率中位數、5 年與 10 年淨利 CAGR（二、§3；公式在 §3.1～§3.3）。`StockAnalysis` 另加近五年營業利益率中位數與近 5 年 FCF 序列 |
+| 3 | **必備數據** | 最新 EPS、本益比 PE、預估 EPS、負債比率、OPM、近五年 ROE 中位數、近五年殖利率中位數、5 年與 10 年淨利 CAGR（二、§3；公式在 §3.1～§3.3）。`StockAnalysis` 另加近五年營業利益率中位數與近 5 年 FCF 整理表 |
 | 4 | **REIT 加項** | 股價淨值比（P/B 或 P/NAV）、殖利率、租金報酬率、空租率、負債比率（三、§2） |
 | 5 | **產業檢核** | 載入哪些 `sector-*` Skill 與依據、產業 KPI、紅旗、評價結論、`sector.md` 狀態（二、§7） |
 | 6 | **資料狀態回報** | 找到／沒找到哪些報告、資料到哪一期、缺漏原因（二、§4.4） |
@@ -398,6 +398,7 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | `CLAUDE.md` | Claude Code 進入點（內容只有一行 `@AGENTS.md`） |
 | `.claude/skills/StockAnalysis/SKILL.md` | 個股深度分析：判定產業 → deep research → 七大支柱 → 近 5 年 FCF → 每股化 → 整份重寫 `AnalysisResult.md`（零表格、≤ 800 行） |
 | `.claude/skills/StockAnalysis/references/` | StockAnalysis 各章細節：`fcf.md`、`reit_dividend.md`、`output_format.md`、`numbers_layout.md`、`readability.md`、`rewrite.md`、`checklist.md` |
+| `.claude/skills/StockAnalysis/SKILL.md` | 個股深度分析：判定產業 → deep research → 七大支柱 → 近 5 年 FCF → 每股化 → 整份重寫 `AnalysisResult.md`（零表格、≤ 800 行）；細則與範例在 `references/` |
 | `.claude/skills/collectStk/SKILL.md` | 收集個股最新 2 份年報＋1 份季報與近三個月輿情；依市場呼叫 `edinet`／`hkexnews`／`edgar`／`mops`，再用 `Convert2md` 轉檔 |
 | `.claude/skills/collectStk/references/` | collectStk 各市場站點與財報下載流程 `sites_*.md`、`mcp_precheck.md`、`filing_rules.md`、`opinion_template.md`、`self_check.md`、`report_template.md` |
 | `.claude/skills/mops/SKILL.md` | 台股年報／季報下載（TWSE 電子書／MOPS；經驗庫 `learned.json`、`references/sources.md`） |

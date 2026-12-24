@@ -14,8 +14,9 @@
 
 ## B. 公司特例
 
-- [2026-11] **TM（Toyota ADR）**：20-F 每年 6 月提交（FYE 3/31）；6-K 主文件只是封面，財報在附件。
+- [2026-12] **TM（Toyota ADR）**：20-F 每年 6 月提交（FYE 3/31）；6-K 主文件只是封面，財報在附件。
   - 附件位置：Q1＝EX-99.1「FY20XX FIRST QUARTER FINANCIAL SUMMARY」、半年＝EX-99.2「FY20XX SEMI-ANNUAL FINANCIAL SUMMARY」（例 accession 0001193125-26-448368）。
+  - 半期報告書英譯本（含附註，比決算短信詳細）約 11 月底另送一份 6-K 的 EX-99.1（例 0001193125-26-479077，2026-11-27 提交）；提交後腳本會改選這一份。
   - 命名：TM_Quarter_2027H1 與 edinet 的 7203_Quarter_2027H1 是同一期。
   - 日文詳細版由 edinet 抓到 7203Toyota/；要 SEC 英文版才用 --out 7203Toyota --ticker TM。
 - [2026-11] **UHS 股數**：多類股（Class A/B/C/D），companyfacts 沒有 dei:EntityCommonStockSharesOutstanding → 流通股數看 10-Q/10-K 封面。

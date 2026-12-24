@@ -5,19 +5,24 @@
 
 ## §S1 官方來源（TWSE／MOPS）
 
-**共通**：TWSE／MOPS 依來源 IP 封鎖。雲端容器（Google Cloud 美國 IP）不論 header／cookie／UA 一律回 947 bytes「因為安全性考量…FOR SECURITY REASONS」頁；台灣 IP 可直連。雲端不嘗試繞過封鎖，改走各條的 MCP 做法。
+**共通** [2026-12]：TWSE／MOPS 依來源 IP 封鎖。
+
+- 台灣 IP 可直連。
+- 雲端容器（Google Cloud 美國 IP）時擋時放：被擋就回 947 bytes「因為安全性考量…FOR SECURITY REASONS」頁，換 header／cookie／UA 無效；`doc.twse.com.tw` 在 2026-12-24 約 25 次請求被擋 4 次。
+- 雲端做法：腳本直連重試一次（`../SKILL.md` §1 步驟 3、6），仍被擋才走各條的 MCP 做法；不密集重試、不嘗試繞過封鎖。
 
 - **TWSE 電子書清單** `doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id={代號}&year={民國年}&seamon=&mtype={A|F}&` [2026-12]
   - 參數：`mtype=A` 財報（`year` = 資料年度）、`mtype=F` 股東會資料（`year` = 開會年度，年報資料年度 = 開會年度 −1）。
   - **`mtype=A` 一律加 `check2858=Y`**：金控（2881 等）不帶時只回「公司代號／子公司」選單、沒有財報列（表單隱藏欄位就是它）；一般公司帶了結果不變（6279 實測）。`list_urls()` 已內建。
   - 做法（雲端）：`firecrawl_scrape`（`formats: ["html"]`、`proxy: "stealth"`、`maxAge: 0`、`onlyMainContent: false`）回 UTF-8 HTML，含說明欄。台灣 IP 直連的頁面是 Big5。
-  - 限制：封鎖偶爾放行（腳本會判成 `open_ip`）→ 清單直連成功時，下載頁照樣可能要走 MCP（腳本已自動交還）。
+  - 限制：清單直連成功（腳本判成 `open_ip`）時，下載頁仍可能被擋（腳本會自動交還 MCP）。
 - **TWSE 電子書下載頁** `…t57sb01?step=9&kind={A|F}&co_id={代號}&filename={檔名}&colorchg=1` [2026-12]
   - 做法（雲端）：`firecrawl_scrape`（stealth、html）取 `doc.twse.com.tw/pdf/{檔名去副檔名}_{yyyyMMdd_HHmmss}.pdf` 連結；連結帶時間戳，拿到就立刻抓 PDF。
 - **TWSE 電子書 PDF** `doc.twse.com.tw/pdf/*.pdf` [2026-12]
-  - 做法（雲端首選）：Apify `call-actor`（`apify/web-fetch`、`formats: ["raw"]`）→ `get-dataset-items`（`fields: "raw,fetch.contentLengthBytes"`）→ 結果過大會自動存檔 → `mops.py ingest`。
+  - 做法（先試）：`mops.py download --try-direct`；2026-12-24 雲端三份（1.6～14.8 MB）全部成功。
+  - 做法（雲端直連被擋時）：Apify `call-actor`（`apify/web-fetch`、`formats: ["raw"]`）→ `get-dataset-items`（`fields: "raw,fetch.contentLengthBytes"`）→ 結果過大會自動存檔 → `mops.py ingest`。
   - 限制：actor 抓檔上限 120 秒、無逾時參數，成敗看 TWSE 當下回應速度（約 1.6 MB 需 6～95 秒）→ 逾時就重跑一次；step=9 連結數分鐘內可重用。
-  - 無效路徑：雲端 `curl`（多半封鎖頁，不支援續傳）；`firecrawl_scrape`（`parsers: ["pdf"]`）與 Bright Data 直接解析 PDF（逾時）。
+  - 無效路徑：`firecrawl_scrape`（`parsers: ["pdf"]`）與 Bright Data 直接解析 PDF（逾時）。
 - **MOPS 新版** `mops.twse.com.tw/mops/#/web/t57sb01_q1`、**舊版** `mopsov.twse.com.tw` [2026-11]
   - 不使用：雲端同樣封鎖，查詢頁需 JS 表單，Firecrawl 只拿到空表單 → 財報檔一律走 TWSE 電子書；重訊走鉅亨（collectStk §5.1）。
 - **MOPS 法說會簡報** `mopsov.twse.com.tw/nas/STR/{代號}{yyyyMMdd}M001.pdf` [2026-11]
@@ -35,7 +40,7 @@
 | `_AI3` / `_AI2` | 個體 / 個別財報（中文；無子公司的公司只有個體） | 沒有合併版時才選 |
 | `_AIA` / `_AIC` / `_AIB` | 英文版 合併 / 個體 / 個別 | `--lang en` 或中文 CID 亂碼時用；通常晚中文 1~1.5 個月 |
 | `{FY}_{代號}_{股東會日}F04.pdf` | 股東會年報（中文） | 年報首選；說明欄「股東會年報(尚未適用永續揭露準則)」 |
-| `FE4` / `FE6` | 英文版股東會年報（FE6 見於 KY 公司 6781） | 英文偏好或中文缺件時用 |
+| `FE4` / `FE6` | 英文版股東會年報（FE6 見於 KY 公司 6781 的 2024 年度） | 英文偏好或中文缺件時用 |
 | `F01` 開會通知、`F02` 議事手冊、`F05` 議事錄、`F13` 議案參考、`F17` 年報前十大股東關係表、`FE1`/`FE2` 英文版 | 非年報 | 一律忽略（說明欄含「前十大」也排除） |
 
 ## §S3 輔助來源（判斷「是否已公告」、PDF 抓不到時的替代）

@@ -37,10 +37,10 @@ KIND_PATTERNS = [
 ]
 
 RULES = [  # (regex on file stem, category, period-group builder)
-    (r"^(?P<t>[\w-]+?)_AnnualReport_(?P<p>\d{4})_Results$", "年報(業績公告)"),
-    (r"^(?P<t>[\w-]+?)_Quarter_(?P<p>\d{4}H1)_Results$", "季報(業績公告)"),
-    (r"^(?P<t>[\w-]+?)_AnnualReport_(?P<p>\d{4}(?:[A-Z][a-z]{2})?)(?P<x>_EDINET|_HKEX|_EDGAR|_EX13|_EDGAR_EX13|_MOPS)?$", "年報"),
-    (r"^(?P<t>[\w-]+?)_Quarter_(?P<p>\d{4}(?:Q[1-4]|H1|[A-Z][a-z]{2}))(?P<x>_EDINET|_HKEX|_EDGAR|_MOPS)?$", "季報"),
+    (r"^(?P<t>[\w-]+?)_AnnualReport_(?P<p>\d{4})_Results(?:_EN|_HKEX)?$", "年報(業績公告)"),
+    (r"^(?P<t>[\w-]+?)_Quarter_(?P<p>\d{4}(?:H1|Q[1-4]))_Results(?:_EN|_HKEX)?$", "季報(業績公告)"),
+    (r"^(?P<t>[\w-]+?)_AnnualReport_(?P<p>\d{4}(?:[A-Z][a-z]{2})?)(?P<x>_EDINET|_EN|_HKEX|_EDGAR|_EX13|_EDGAR_EX13|_MOPS)?$", "年報"),
+    (r"^(?P<t>[\w-]+?)_Quarter_(?P<p>\d{4}(?:Q[1-4]|H1|[A-Z][a-z]{2}))(?P<x>_EDINET|_EN|_HKEX|_EDGAR|_MOPS)?$", "季報"),
     (r"^(?P<t>[\w-]+?)_Presentation_(?P<p>.+)$", "簡報"),
     (r"^(?P<t>[\w-]+?)_annual_(?P<p>\d{4})$", "年報(舊名)"),
     (r"^(?P<t>[\w-]+?)_(?:quarter|QuarterlyReport)_(?P<p>\d{4}Q[1-4])$", "季報(舊名)"),
@@ -128,6 +128,7 @@ def selftest() -> int:
         "UHS_AnnualReport_2025": ("年報", "2025"), "3445_AnnualReport_2025_EDINET": ("年報", "2025"),
         "2971_AnnualReport_2026Jul": ("年報", "2026Jul"), "UHS_Quarter_2026Q3": ("季報", "2026Q3"),
         "02318_Quarter_2026H1_HKEX": ("季報", "2026H1"), "02318_AnnualReport_2025_Results": ("年報(業績公告)", "2025"),
+        "00941_AnnualReport_2025_EN": ("年報", "2025"), "00941_Quarter_2026Q3_Results_EN": ("季報(業績公告)", "2026Q3"),
         "2026042200516": ("港股(HKEX 編號原名)", "2026042200516"),
         "20260428_2025年年報": ("年報(中文原名)", "2025"), "20250828_2025年中期報告": ("半年報(中文原名)", "2025"),
         "2022年報2022_2245_20230601F04": ("年報(TWSE原名)", "2022"), "202603_2881_AI1": ("季報(TWSE原名)", "202603"),
@@ -158,11 +159,13 @@ def selftest() -> int:
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):  # Windows 輸出被導向時預設 cp950，印「⚠」或日文檔名會中斷
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if sys.argv[1:] == ["selftest"]:
         sys.exit(selftest())
     ap = argparse.ArgumentParser(description="collectStk 公司資料夾盤點")
     ap.add_argument("folder")
-    ap.add_argument("--ticker", help="只列這個代碼的財報（雙重上市資料夾會混有另一市場代碼，如 3445 / 688432）")
+    ap.add_argument("--ticker", help="把代碼不同的檔標成「另一市場代碼」（雙重上市資料夾會混有另一市場代碼，如 3445 / 688432）")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     folder = Path(a.folder)

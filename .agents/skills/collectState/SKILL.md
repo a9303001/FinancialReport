@@ -47,7 +47,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 1. **準備**：解析 `cc` → 建 `<FOLDER>` → `git fetch origin master && git merge --no-edit FETCH_HEAD`（失敗就記錄後繼續）。
 2. **窗口與清理**（必須在收集前做，因為窗口外的檔不該被拿來去重或盤點）：
    - `python <TOOLS> window --folder <FOLDER> --scratch <SCRATCH>` → 印出窗口與月檔檔名，並輸出 `<SCRATCH>/state_known_urls.txt`。
-   - `python <TOOLS> purge --folder <FOLDER>`（預設 dry-run，只列出）→ 確認清單都是窗口外的檔 → 加 `--apply` 實際刪除。判斷依據是檔名日期前綴（不看 mtime）；`0.Index.md`、`AnalysisResult.md` 受保護。
+   - `python <TOOLS> purge --folder <FOLDER>`（預設 dry-run，只列出）→ 確認清單都是窗口外的檔 → 加 `--apply` 實際刪除。判斷依據是檔名日期前綴；沒有前綴的檔改看 git 首次加入日，再沒有才看 mtime，所以看到「無日期前綴」警告要先改檔名。`0.Index.md`、`AnalysisResult.md` 受保護。
 3. **盤點**（決定這次補什麼）：已收 URL 清單；`AnalysisResult.md` 第十四章「資料缺口、待辦與行事曆」（優先補）；當月（或上月）月檔中每個來源最後收到的日期；REIT 市場口徑見 §4 與 `stateAnalysis/references/{cc}.md`。
 4. **收集**（§3、§4、§5）：可分 2～3 個子代理人平行：A＝官方＋報告、B＝新聞＋REIT、C＝輿情。這裡的 A、B、C 只用來區分檔名，與 §3.2 的資料類別 A～F 無關。各子代理人寫單篇檔、manifest 與 `<SCRATCH>/digest_{A|B|C}.md`；月檔只由主代理人寫，避免互相覆蓋。
 5. **轉 Markdown**：
@@ -101,10 +101,10 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - 不動產經濟研究所新築公寓：列表 `fudousankeizai.co.jp/mansion`，PDF 在 `/share/mansion/{id}/…pdf`（中旬）[2026-11]
 - 東日本 REINS 月例速報：`reins.or.jp` 用 curl／Exa／Firecrawl 都失敗（憑證鏈不完整；TLS 驗證保持開啟）→ 改用 `jutaku-s.com`＋`prbase-realestate.com` 交叉核對（10 日前後）[2026-11]
 - 毎月勤労統計 `mhlw.go.jp/toukei/itiran/roudou/monthly/…/houdou*.pdf`（上旬）、內閣府 GDP `esri.cao.go.jp/…/gaiyou*.pdf`（季後中旬）[2026-11]
-- 經產省商業動態 `meti.go.jp/statistics/tyo/syoudou/`：首頁「更新情報」列最新一期，`curl` 可讀（速報月底、確報次月中旬）[2026-12]
+- 經產省商業動態 `meti.go.jp/statistics/tyo/syoudou/`：首頁「更新情報」列最新一期，`curl` 要帶完整瀏覽器 User-Agent，否則回 403（速報月底、確報次月中旬）[2026-12]
 - 東京 Kantei：`kantei.ne.jp/report/`，租金 `report/rent/{id}/`（月中）、70㎡ 價格 `report/70m2/{id}/`（下旬）[2026-11]
 - 三鬼商事都心 5 區辦公室 ⭐：`e-miki.com/rent/assets/prt/21_{yyyyMM}.pdf`（號數月＝內容前月；每月第 2 個週四更新）[2026-12]；同期可補オフィスビル総研、ザイマックス總研空室月報（月初，PDF 可 curl）[2026-12]
-- JNTO 訪日外客：curl 403，用 Exa `web_fetch_exa` 讀 `jnto.go.jp/news/press/{yyyyMMdd}_monthly.html`（中旬）[2026-11]
+- JNTO 訪日外客：`jnto.go.jp/news/press/{yyyyMMdd}_monthly.html`（中旬）。`curl` 用預設 User-Agent 可讀，帶瀏覽器 User-Agent 反而回 403；備援用 Exa `web_fetch_exa` [2026-12]
 - 稅制大綱（12 月）、金融廳法規（不定期）
 
 **B 研究報告**（券商報告只收公開摘要）
@@ -135,7 +135,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - HKMA API，前綴 `https://api.hkma.gov.hk/public/market-data-and-statistics/`（路徑打錯會回 `API not found`）[2026-12]：
   - 每日隔夜／1M HIBOR、基本利率：`daily-monetary-statistics/daily-figures-interbank-liquidity?pagesize=10&sortby=end_of_date&sortorder=desc`
   - 3M HIBOR：`monthly-statistical-bulletin/er-ir/hk-interbank-ir-daily`（有延遲）
-  - 連不上時改讀銀行公會 `hkab.org.hk/tc/rates/hibor`（全天期當日定盤）
+  - 連不上時改讀銀行公會 API `hkab.org.hk/api/hibor?year={YYYY}&month={M}&day={D}`（JSON，全天期當日定盤；`curl` 要帶完整瀏覽器 User-Agent，否則回 403）[2026-12]
 - HKMA 貨幣與按揭統計新聞稿（每月）[2026-11]
 - 差估署 RVD Excel：`rvd.gov.hk/doc/en/statistics/his_data_{n}.xls`（3 住宅租金、4 住宅售價、8 寫字樓租金、9 寫字樓售價、12 零售；「所有類別」第 29 欄；`Last-Modified`＝發布日；需 `xlrd`）（月底）[2026-11]
 - 土地註冊處、統計處（零售、失業、GDP、CPI）新聞稿：經 `info.gov.hk/gia/general/{yyyyMM}/{dd}.htm` 按日索引找（只掃窗口內約 30 頁，請求最少）[2026-11]
@@ -149,8 +149,10 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 **C 新聞**：香港經濟日報、信報、明報、AAStocks、新浪港股、Reuters／Bloomberg、智通財經、KPMG 稅務快訊。AAStocks 冷門 REIT 列表常停在數月前 → 改用 Exa [2026-11]。
 
 **D REIT 市場**：只收市場層級（口徑見 `stateAnalysis/references/hk.md`「REIT 市場口徑」）：全名單收盤、殖利率、市值，以及新上市、除牌、合併、大型增資等影響整體市場的 HKEXnews 公告。
-- 上市 REIT 11 檔 [2026-12-24 核對]：00823 領展、02778 冠君、00778 置富、00435 陽光、00808 泓富、00405 越秀、01881 富豪、87001 匯賢（RMB）、01426 春泉、01503 招商局商業、02191 順豐（2026-12-24 最後交易，之後清盤除牌）。
-  - 每次執行都核對新上市／除牌並改寫上一行，因為 `stateAnalysis/references/hk.md` 的市場範圍以這一行為準。02191 從下面的報價表消失後就從名單刪除（剩 10 檔）。
+- 上市 REIT 11 檔 [2026-12-24 核對]：00823 領展、02778 冠君、00778 置富、00435 陽光、00808 泓富、00405 越秀、01881 富豪、87001 匯賢（RMB）、01426 春泉、01503 招商局商業、02191 順豐（2026-12-24 最後交易，尚未除牌）。
+  - 每次執行都核對新上市／除牌並改寫上一行，因為 `stateAnalysis/references/hk.md` 的市場範圍以這一行為準。
+  - 02191：12-23 單位持有人已通過終止、清盤與除牌；除牌日要等清盤完成並獲港交所核准（清盤期為終止後 12 個月內，最長 24 個月）。
+    - 最後交易日之後沒有市價，所以不計入市場平均殖利率與市值加權（用其餘 10 檔）；HKEXnews 公告除牌生效後才從名單刪除。
 - 公告：用 `hkexnews` skill 搜尋再下載。
   - 搜尋：`hkexnews.py search --code {代號} --from {WINDOW_START} --type all --json`
   - 下載：`hkexnews.py fetch --url {search 回傳的 url} --dest {路徑} --code {代號}`。網址一律用 `search` 回傳的 `url`，因為中文版編號＝英文 +1 且多 `_c`，自己組會 404（見 hkexnews §4.1）；`Log/hkexnews_error.md` 出現 `URL_FIXED` 就代表有人自己組了網址。
@@ -195,12 +197,12 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
    7. 使用的 MCP 與帳號級錯誤
    8. 本次 Skill 維護（沒有就寫「無」）
 2. Commit `{cc}_state/`（含刪除）、`Log/collectState_*`、`Log/conversion_summary.md`、本 Skill 的修改。Commit 前跑 `git diff --cached --name-only`，確認只含 §0 第 6 條允許寫的檔。
-3. Push：如果在雲端或 feature 分支，就 push 該分支並開 PR；如果是本機直接執行，就 push `master`。
+3. Push：依 `github` Skill §1.3（先 merge 最新 `master`；雲端推工作分支並開 PR，本機推 `master`）。
 
 ## 7. Skill 維護
 
 1. 站點有新行為（封鎖、新 API、網址改變、發布日改變）→ 改寫 §4、§5 對應那一行；合併不追加。用到某個來源就把 `[yyyy-mm]` 改成當月；失效或沒在用的直接刪。個股站點寫回 `collectStk` §4（`collectStk/references/` 對應市場檔）。
-2. `.claude/skills/collectState/` 與 `.agents/skills/collectState/` 必須完全相同（用 `diff -r` 確認），因為 Gemini 讀 `.agents/`。
+2. 只改 `.claude/`，再跑 `python3 .claude/scripts/docs_check.py sync` 鏡像到 `.agents/`，因為 Gemini 讀 `.agents/`，兩份必須完全相同。
 3. `AnalysisResult.md` 列在 `state_tools.py` 的 `PROTECTED`；如果 `stateAnalysis` 改輸出檔名，就同步改這裡。
 4. 窗口不可短於 1 個月，因為 `stateAnalysis` 會讀當月與上月月檔。
 5. 改過 `state_tools.py` 後跑 `python <TOOLS> selftest`，預期 `selftest：OK`。

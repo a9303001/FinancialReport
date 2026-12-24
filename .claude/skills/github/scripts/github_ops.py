@@ -129,6 +129,9 @@ def check_upsert() -> list[str]:
     new, hit = upsert_lesson(old, "## A", "n", "- n")
     if hit or new[5] != "- n" or new[6] != "":
         bad.append(f"lesson 新增條目位置不對：{new}")
+    new, hit = upsert_lesson(["## A", "", "## B"], "## A", "n", "- n")
+    if hit or new.index("- n") > new.index("## B"):
+        bad.append(f"lesson 寫進空的節時位置不對：{new}")
     return bad
 
 
@@ -223,7 +226,7 @@ def cmd_lesson(args: argparse.Namespace) -> int:
 
 def run_git(cmd: list[str]) -> tuple[int, str]:
     p = subprocess.run(
-        ["git", *cmd], cwd=REPO_ROOT, text=True, capture_output=True
+        ["git", *cmd], cwd=REPO_ROOT, text=True, capture_output=True, encoding="utf-8", errors="replace"
     )
     return p.returncode, (p.stdout + p.stderr).strip()
 
@@ -268,6 +271,9 @@ def cmd_preflight(_: argparse.Namespace) -> int:
 
 
 def main() -> int:
+    for s in (sys.stdout, sys.stderr):  # Windows 輸出導到檔案時預設不是 UTF-8，中文會中斷
+        if hasattr(s, "reconfigure"):
+            s.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="github Skill 輔助工具")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("selftest", help="檢查行數上限（≤1000）、frontmatter、區塊與 .agents 鏡像")

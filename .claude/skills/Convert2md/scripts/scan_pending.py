@@ -8,6 +8,9 @@
 """
 import json, os, sys
 
+if hasattr(sys.stdout, "reconfigure"):      # Windows 輸出被導向時預設 cp950，印日文檔名會中斷
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 ARGS = [a for a in sys.argv[1:] if a != "--html"]
 if len(ARGS) < 2 or any(a in ("-h", "--help") for a in sys.argv[1:]):
     print(__doc__)
@@ -28,6 +31,7 @@ SKIP_DIRS = {".git", ".github", ".claude", ".agents", "Log",
 EXTS = {".pdf": "pdf"} | ({".htm": "html", ".html": "html"} if HTML else {})
 
 pending, skipped, total = [], 0, 0
+claimed, clash = {}, []  # .md → 來源：同名的 X.htm 與 X.pdf 只能轉一個，否則互相覆寫後兩個來源都被刪
 for dirpath, dirnames, filenames in os.walk(SCOPE):
     dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)  # 排序，讓每次清單順序相同
     for fn in sorted(filenames):
@@ -40,6 +44,11 @@ for dirpath, dirnames, filenames in os.walk(SCOPE):
         if os.path.exists(md) and os.path.getsize(md) > 0:
             skipped += 1
             continue
+        if md in claimed:
+            clash.append((src, claimed[md]))
+            skipped += 1
+            continue
+        claimed[md] = src
         pending.append({
             "company": os.path.basename(dirpath),
             "type": kind,
@@ -60,3 +69,5 @@ print(f"總檔數（PDF{'+HTML' if HTML else ''}）: {total} / 已轉換跳過: 
 print(f"清單檔: {out}")
 for i, t in enumerate(pending, 1):
     print(f"{i}. [{t['type']}] {t['src']}")
+for src, other in clash:
+    print(f"[同名略過] {src}：和 {other} 會轉成同一個 .md，這次不轉、來源保留（要轉就先改名）")

@@ -17,20 +17,23 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 ## 0. 背景：為什麼這樣設計
 
 - MOPS 財報 PDF 實際放在 TWSE 電子書 `doc.twse.com.tw`；MOPS 網頁本身是 JS 表單，所以財報檔一律走 TWSE 電子書，不在 MOPS 網頁上耗時。
-- TWSE／MOPS 依來源 IP 封鎖：雲端容器（海外 IP）一律拿到 947 bytes「FOR SECURITY REASONS」頁；台灣本機 IP 可直連。腳本會自己偵測環境（`blocked_ip`／`open_ip`），能做的自己做，做不到就印出 MCP 步驟並以結束碼 4 交還給 AI。
+- TWSE／MOPS 依來源 IP 封鎖：
+  - 台灣本機 IP 可直連。
+  - 雲端容器（海外 IP）時擋時放：被擋時拿到 947 bytes「FOR SECURITY REASONS」頁，沒被擋就能正常取清單與 PDF（2026-12-24 約 25 次請求被擋 4 次），所以先直連重試一次再走 MCP。
+  - 腳本會自己偵測環境（`blocked_ip`／`open_ip`），能做的自己做，做不到就印出 MCP 步驟並以結束碼 4 交還給 AI。
 - 每條路徑的成敗都記在 `learned.json`，腳本依經驗自動排序路徑（連敗 ≥ 2 次的往後排）；你依 §7 補記腳本看不到的經驗，讓下次更快。
 
 ## 1. 執行流程（依序執行）
 
 1. **自檢**：`M selftest --offline`（約 1 秒）。如果有 FAIL，就先依 §9 修好再繼續。
 2. **讀經驗**：`M lessons --code {代號}`，看這家公司與各路徑的過往經驗；如果有公司專屬經驗（IR 網址、上架時差），就照著用。
-3. **取清單**：`M plan --code {代號}`。如果結束碼 0，就到步驟 5；如果結束碼 4（`NEED_MCP=list`），就做步驟 4。
+3. **取清單**：`M plan --code {代號}`。如果結束碼 0，就到步驟 5；如果結束碼 4（`NEED_MCP=list`），就原指令重跑一次；仍是 4 才做步驟 4。
 4. **MCP 取清單**：對腳本印出的網址跑 `firecrawl_scrape`（§4.1；標「選抓」的那頁只在年報不足 2 份時才抓），每頁存一個檔 → `M plan --code {代號} --html <檔1> <檔2> …`。如果解析失敗，就換 §4 下一條路徑，並加 `--route` 註明用哪條。
-5. **看計畫**：plan 輸出每份是「已有」還是「待下載」。如果全部已有，就跳到步驟 9。缺口（年報不足、興櫃無 Q1/Q3、英文版未出）照抄進報告。
-6. **下載**：`M download --code {代號}`。如果結束碼 0，就到步驟 8；如果結束碼 4（`NEED_MCP=pdf`），就做步驟 7。
+5. **看計畫**：plan 輸出每份是「已有」還是「待下載」。如果全部已有，就跳到步驟 9（有印 `CONVERT2MD_SCOPE=`＝還有 PDF 沒轉檔，先做步驟 8）。缺口（年報不足、興櫃無 Q1/Q3、英文版未出）照抄進報告。
+6. **下載**：`M download --code {代號}`。如果結束碼 0，就到步驟 8；如果結束碼 4（`NEED_MCP=pdf`），就加 `--try-direct` 重跑一次（已落地的檔不會重抓）；仍是 4 才對還缺的檔做步驟 7。
 7. **MCP 取 PDF**：照腳本印出的 ①②③ 逐份做（§4.2），最後 `M ingest …` 落地。如果某路徑失敗，就 `M learn --route … --fail --note "…"` → 換下一條（§4.3）。
-8. **轉檔**：如果印出 `CONVERT2MD_SCOPE=...`（有新 PDF），就執行 `Convert2md` skill，`<SCOPE>` 填該公司資料夾的絕對路徑；否則跳過。
-   - 沒印的情況：沒有新檔，或用 `pdf.apify_markdown_mcp` 直接拿到 `.md`。
+8. **轉檔**：如果印出 `CONVERT2MD_SCOPE=...`（有新 PDF，或上次留下、還沒轉檔的 PDF），就執行 `Convert2md` skill，`<SCOPE>` 填該公司資料夾的絕對路徑；否則跳過。
+   - 沒印的情況：沒有待轉的 PDF，或用 `pdf.apify_markdown_mcp` 直接拿到 `.md`。
    - Convert2md 成功後會刪掉來源 PDF、只留 `.md`，所以下次 `plan` 看到 `.md` 就判定已有。
 9. **驗證**：`M verify --code {代號}`。如果有 ❌：CID 亂碼 → 依 §4.3 改抓英文版（`M plan --code {代號} --lang en`）；公司名對不上 → 刪檔重抓。
 10. **回報**：讀執行報告，寫明找到哪些期別、原始檔名、上傳日、略過／下載／缺口與推測原因（未上傳、興櫃無 Q1/Q3 等）。
@@ -40,7 +43,7 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 ### 1.1 不可違反規則
 
 - Apify token 必須放在環境變數、`.env` 或 network secret（§4 路徑表），不可寫進任何會 commit 的檔案；錯誤報告也不含 token。
-- 被 IP 封鎖時改走 MCP 路徑，不可嘗試繞過封鎖（`references/sources.md` §S1）。財報檔只能是 TWSE 電子書或官網 IR 的原始 PDF；MoneyDJ 轉載或搜尋摘要不可存成財報檔（§4.3）。
+- 被 IP 封鎖時，照 §1 步驟 3、6 原樣重跑一次；仍被擋就改走 MCP 路徑，不可換 header／cookie 或密集重試來繞過封鎖（`references/sources.md` §S1）。財報檔只能是 TWSE 電子書或官網 IR 的原始 PDF；MoneyDJ 轉載或搜尋摘要不可存成財報檔（§4.3）。
 - 既有檔不覆蓋：檔名對上但不合格時，新檔加 `_MOPS` 並存（§3.2）。
 - 修錯時必須修根因，不可刪掉或放寬 `selftest` 檢查來求綠燈；只編輯 `.claude/skills/mops/`，改完同步到 `.agents/skills/mops/`（§9.2 步驟 4）。
 
@@ -65,8 +68,8 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 - `download`：`--code`（預設上次 plan 的公司）、`--force`（已有也重抓）、`--try-direct`（被判定封鎖時仍試直連一次）、`--no-create`（資料夾不存在時報錯；預設自動建 `{代號}{簡稱}`）。
 - `ingest`：
   - `--code`（預設上次 plan 的公司）、`--from`（來源檔）、`--force`。
-  - 目標二選一：`--file`（清單原始檔名，會核對位元組數）或 `--target`（自訂檔名，如官網 IR 下載的 `6279_Quarter_2026Q3`）。
-  - `--route`：預設依內容推定：Apify raw → `pdf.apify_raw_mcp`、markdown → `pdf.apify_markdown_mcp`、`--target` → `pdf.company_ir`。
+  - 目標二選一：`--file`（清單原始檔名，會核對位元組數）或 `--target`（自訂檔名，不含副檔名，如官網 IR 下載的 `6279_Quarter_2026Q3`）。同名檔已合格就不覆蓋（要覆蓋加 `--force`）。
+  - `--route`：預設依內容推定：Apify raw → `pdf.apify_raw_mcp`、markdown → `pdf.apify_markdown_mcp`、`--target` → `pdf.company_ir`、`--file` 配一般 PDF 檔 → `pdf.manual`（建議自己加 `--route` 寫明來源）。
   - `--link`：PDF 原始網址，同時記一筆 `--link-route` 成功（預設 `link.firecrawl_stealth`）。
 - `learn` 記路徑：`--route <階段.做法> [--ok|--fail] [--note "…"] [--env]`（`--env` 預設 `blocked_ip`）。
   - 只給 `--note` = 只更新做法說明、不計數。
@@ -104,13 +107,13 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 
 | 路徑 | 誰做 | 做法 |
 | :--- | :--- | :--- |
-| `list.direct` / `link.direct` / `pdf.direct` | 腳本 | 台灣 IP 直連（`open_ip`）；雲端一定被封鎖 |
+| `list.direct` / `link.direct` / `pdf.direct` | 腳本 | 直連：台灣 IP（`open_ip`）直接用；雲端時擋時放，`pdf.direct` 要加 `--try-direct` |
 | `list.apify_rest` / `link.apify_rest` / `pdf.apify_rest` | 腳本 | 有 Apify token 時腳本自己呼叫 `apify/web-fetch`（REST，raw／html）；token 設法見下 [未驗證：2026-11 尚未設 token] |
 | `list.firecrawl_stealth` | AI | §4.1 |
 | `list.apify_webfetch_mcp` | AI | `apify--web-fetch`（GET `/`，query `url`、`formats: ["html"]`）；Big5 中文可能亂碼，但檔名／大小／日期可解析 → `plan --html … --route list.apify_webfetch_mcp` |
 | `link.firecrawl_stealth` | AI | `firecrawl_scrape` step=9 網址（`proxy: "stealth"`、`formats: ["html"]`、`maxAge: 0`） |
 | `link.apify_webfetch_mcp` | AI | `apify--web-fetch` step=9 網址，`formats: ["links"]` |
-| `pdf.apify_raw_mcp` | AI | §4.2（雲端首選，2026-11 實測位元組數與清單完全相同） |
+| `pdf.apify_raw_mcp` | AI | §4.2（雲端直連被擋時首選，2026-11 實測位元組數與清單完全相同） |
 | `pdf.apify_markdown_mcp` | AI | 同 §4.2 但 `formats: ["markdown"]`、`get-dataset-items` 的 `fields: "markdown"`；全文 Markdown 用 `ingest` 直接存 `.md`（不經 Convert2md）；大檔易逾時 |
 | `pdf.company_ir` | AI | 官網 IR（`references/sources.md` §S4、`M lessons` 的 IR 網址）；`curl` 下載後 `M ingest --code {代號} --target {目標檔名} --from <pdf>` |
 
@@ -124,7 +127,7 @@ Apify token 設法（擇一，由使用者設定）：環境變數 `APIFY_TOKEN`
 
 ### 4.2 MCP 取 PDF（`NEED_MCP=pdf`，每份照做）
 
-1. **連結**：`firecrawl_scrape` 腳本印出的 step=9 網址（stealth、html）→ 取 `https://doc.twse.com.tw/pdf/…_{yyyyMMdd_HHmmss}.pdf`。連結有時效，拿到就馬上做第 2 步。
+1. **連結**：`firecrawl_scrape` 腳本印出的 step=9 網址（stealth、html）→ 取 `https://doc.twse.com.tw/pdf/…_{yyyyMMdd_HHmmss}.pdf`（原始頁是相對路徑 `/pdf/…`，要補主機名稱）。連結有時效，拿到就馬上做第 2 步。
 2. **PDF**：Apify `call-actor`：`actor: "apify/web-fetch"`、`input: {"url": "<連結>", "formats": ["raw"]}`、`waitSecs: 45`、`callOptions: {"timeout": 300}`。
    - 未完成就 `get-actor-run`（`waitSecs: 45`）等到 `SUCCEEDED`（1.6 MB 約 80～95 秒）。
    - `FAILED`「Timed out after 120s」（actor 抓檔上限 120 秒、input 沒有逾時參數）→ `M learn --route pdf.apify_raw_mcp --fail --note "…"`，用同一個連結再跑一次（算第 2 次；1264 Q3 第 2 次 79 秒成功）。
@@ -218,5 +221,7 @@ Apify token 設法（擇一，由使用者設定）：環境變數 `APIFY_TOKEN`
 
 ## 10. 變更紀錄
 
+- 2026-12-24（RewriteDocs 第 4 輪）：修直連時認不得 step=9 頁的相對連結 `/pdf/…`（腳本自己直連一定拿不到 PDF），雲端改成先直連重試一次再走 MCP。
+  - 另修：重跑 `download` 會重抓本次已落地的檔、`ingest --target` 會蓋掉同名 `.md`、輸入檔不存在或 JSON 不完整被報成 `SCRIPT_BUG`。
+  - 沒轉檔的 PDF 會再印 `CONVERT2MD_SCOPE`；`lessons` 加印只算財報的英文版時差；selftest 補案例。
 - 2026-12-24（RewriteDocs 第 3 輪）：新增 `learn --code X --forget`（從 `learned.json` 移除整家公司），並刪掉沒在用的經驗；selftest 補案例。
-- 2026-12-17：季報「英文版尚未上傳」提醒改用只算財報的 `en_lag_days_fin`（原混算年報，1521 誤報 0 天，實際晚 65 天）；selftest 補案例。

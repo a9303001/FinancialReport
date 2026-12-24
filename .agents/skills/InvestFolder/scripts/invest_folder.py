@@ -635,6 +635,8 @@ def selftest() -> int:
 
 
 def main(argv=None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):          # Windows 輸出被導向時預設 cp950，印「✅」會中斷
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["selftest", "check", "summary"])
     ap.add_argument("--repo", type=Path, default=None)

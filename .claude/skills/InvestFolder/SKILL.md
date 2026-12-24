@@ -287,5 +287,5 @@ Invest/
 
 ## 12. 變更紀錄
 
-- 2026-12-24（RewriteDocs）：刪掉已不在 repo 的 `CalcRate.xlsb`、`Analysis/MyBuy.md` 說明與對照程式碼；同步指令改用 `docs_check.py sync`。
+- 2026-12-24（RewriteDocs）：刪掉已不在 repo 的 `CalcRate.xlsb`、`Analysis/MyBuy.md` 說明與對照程式碼；同步指令改用 `docs_check.py sync`；腳本輸出固定用 UTF-8，因為 Windows 把輸出導向檔案或管線時會因「✅」中斷。
 - 2026-12-22（RewriteDocs）：補 `.e` 後綴寫法與 `bak/` 備份；`base_name()` 去掉 `.e` 留下的句點。
