@@ -400,7 +400,6 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | [`AGENTS.md`](AGENTS.md) | **規則主檔**：個股分析規則（利多與風險、每股化、必備數據與公式、年報季報分析與取得順序、搜尋狀態回報、股數變化、輿情平台、產業 Skill、不做技術分析）、REIT 分析規則、回應語言與翻譯規則 |
 | [`llms.txt`](llms.txt) | LLM／AI 爬蟲的極簡入口（llms.txt 慣例） |
 | [`robots.txt`](robots.txt) | 爬蟲政策：AI 爬蟲全面開放 |
-| `CLAUDE.md` | Claude Code 進入點（內容只有一行 `@AGENTS.md`） |
 | `.claude/skills/StockAnalysis/SKILL.md` | 個股深度分析：判定產業 → deep research → 七大支柱 → 近 5 年 FCF → 每股化 → 整份重寫 `AnalysisResult.md`（零表格、≤ 800 行）；細則與範例在 `references/` |
 | `.claude/skills/collectStk/SKILL.md` | 收集個股最新 2 份年報＋1 份季報與近三個月輿情；依市場呼叫 `edinet`／`hkexnews`／`edgar`／`mops`，再用 `Convert2md` 轉檔；各市場下載流程、站點與範本在 `references/` |
 | `.claude/skills/mops/SKILL.md` | 台股年報／季報下載（TWSE 電子書／MOPS；經驗庫 `learned.json`、`references/sources.md`） |
