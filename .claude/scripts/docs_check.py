@@ -31,7 +31,9 @@ REPO = Path(__file__).resolve().parents[2]
 SRC, DST = REPO / ".claude", REPO / ".agents"
 # settings.local.json 是每台電腦自己的授權紀錄，不進 git，也不鏡像
 SKIP = {"__pycache__", ".env", ".DS_Store", "worktrees", "settings.local.json"}
-MAX_LINES, MAX_DESC = 1000, 1024
+MAX_LINES, MAX_DESC = 800, 1024
+# Antigravity 單次讀檔最多 800 行或 46,080 bytes；規則檔超過 24,000 bytes 會從尾端截掉
+MAX_BYTES, MAX_RULE_BYTES = 46_080, 24_000
 
 K = ".claude/skills"
 SELF_CHECKS = [  # (名稱, 指令)
@@ -95,6 +97,13 @@ def frontmatter_errors(name: str, text: str) -> list[str]:
     elif len(d.group(1)) > MAX_DESC:
         out.append(f"description {len(d.group(1))} 字元 > {MAX_DESC}")
     return out
+
+
+def size_errors(rel: str, text: str) -> list[str]:
+    n, size = text.count("\n") + (not text.endswith("\n")), len(text.encode("utf-8"))
+    limit = MAX_RULE_BYTES if rel == "AGENTS.md" else MAX_BYTES
+    out = [f"{rel}：{n} 行 > {MAX_LINES}"] if n > MAX_LINES else []
+    return out + ([f"{rel}：{size} bytes > {limit}"] if size > limit else [])
 
 
 def duplicate_headings(text: str) -> list[str]:
@@ -206,8 +215,7 @@ def cmd_check(_: argparse.Namespace) -> int:
         fails += [f"鏡像不同：{n}" for n in diff] + [f".agents 多出：{n}" for n in extra]
     for p in docs():
         text, rel = read(p), p.relative_to(REPO).as_posix()
-        if (n := text.count("\n") + 1) > MAX_LINES:
-            fails.append(f"{rel}：{n} 行 > {MAX_LINES}")
+        fails += size_errors(rel, text)
         fails += [f"{rel}：重複標題「{h}」" for h in duplicate_headings(text)]
         if re.search(r"^(<{7} |>{7} |={7}$)", text, re.M):
             fails.append(f"{rel}：殘留 merge 衝突標記")
@@ -392,6 +400,10 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         (rotation("index.md", "### 4.1 現役\n| 7 | `UHS` | UHS | 美股 |\n### 4.2\n| 8 | `X` | X |\n"), [(7, "UHS")]),
     ]
     cases += [
+        (size_errors("a.md", "x\n" * 800), []),
+        (size_errors("a.md", "x\n" * 801), ["a.md：801 行 > 800"]),
+        (size_errors("a.md", "中" * 15361), ["a.md：46083 bytes > 46080"]),
+        (size_errors("AGENTS.md", "中" * 8001), ["AGENTS.md：24003 bytes > 24000"]),
         (company_keys("7276小糸製作所"), ["7276", "小糸製作所"]),
         (company_keys("TLK印尼電信"), ["TLK", "印尼電信"]),
         (unused("- TLK 走 a.com\n- 72761 走 www.b.com\n- PBR [2025-11]\n- PER [2025-12]",
