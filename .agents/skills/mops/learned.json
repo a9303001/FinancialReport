@@ -92,9 +92,9 @@
   "2832": {
    "name": "台產",
    "market": "上市",
-   "ir": "https://tfmi.com.tw/investors-Financial",
+   "ir": "https://www.tfmi.com.tw/investors-Financial",
    "notes": [
-    "2026-11-01 官網 PDF curl 可下載，上架晚於 TWSE"
+    "2026-12-24 官網要帶 www（不帶會斷線）；PDF curl 可下載，上架晚於 TWSE"
    ],
    "en_lag_days": 45
   },
@@ -165,5 +165,5 @@
    "en_lag_days_fin": 65
   }
  },
- "updated": "2026-12-17"
+ "updated": "2026-12-24"
 }

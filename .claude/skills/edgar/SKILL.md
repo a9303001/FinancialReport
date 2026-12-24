@@ -48,14 +48,14 @@ description: 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人�
 | `list` | 列出要抓的年報／季報、預定檔名、本機是否已有，不下載 | `edgar.py list --code UHS` |
 | `download` | 下載 + 寫執行報告 | `edgar.py download --code EVTC` |
 | `verify` | Convert2md 後驗證 `.md`＋補來源標頭＋把公司資訊寫進 `company_hints.json`（檢查項見下）；`--code` 預設上次 download 的公司 | `edgar.py verify --code EVTC` |
-| `lesson` | 寫一條經驗到 `references/lessons.md`（同 key 改寫、自動同步 `.agents`） | `edgar.py lesson --section company --key "TLK 6-K" --text "…"` |
-| `hint` | 設定公司特例（`company_hints.json`，`download` 自動套用） | `edgar.py hint --code TM --set folder=7203Toyota` |
+| `lesson` | 寫一條經驗到 `references/lessons.md`（同 key 改寫、自動同步 `.agents`） | `edgar.py lesson --section company --key "TM 6-K" --text "…"` |
+| `hint` | 設定公司特例（`company_hints.json`，`download` 自動套用）；公司不再追蹤時用 `--forget` 整家移除 | `edgar.py hint --code TM --set folder=7203Toyota` |
 
 `verify` 檢查項：存在、≥10KB、CID < 50、殘留 HTML/XBRL 標籤 < 50、前 2 萬字有公司名／CIK、檔頭 FORM 與期末日相符。
 
 `list`／`download` 參數：
 - `--annual N`／`--periodic M`：年報、季報份數（預設 2／1）；`--days N`：年報／10-Q 往回幾天（預設 800），6-K 固定看最近 400 天。
-- `--out DIR`：輸出資料夾。不填時依序找 `company_hints.json` 的 `folder` → repo 根目錄名稱 = ticker（或 ticker 後接中文，如 `TLK印尼電信`）的唯一資料夾；都沒有就自動建 `{TICKER}`。
+- `--out DIR`：輸出資料夾。不填時依序找 `company_hints.json` 的 `folder` → repo 根目錄名稱 = ticker（或 ticker 後接中文）的唯一資料夾；都沒有就自動建 `{TICKER}`。
 - `--ticker T`：檔名用的代碼（預設 SEC ticker；`BRK-B` 這類照 SEC 寫法）。
 - `--include-amendments`：一併下載 10-K/A、10-Q/A、20-F/A（檔名加 `_Amend{accession}`）。
 - 只有 `download`：`--no-create`（找不到資料夾時報錯，不自動建）、`--force`（已存在也重抓）。
@@ -110,7 +110,7 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 | :--- | :--- | :--- |
 | 10-K／20-F／40-F | `{TICKER}_AnnualReport_{FY}` | `UHS_AnnualReport_2025` |
 | 10-Q | `{TICKER}_Quarter_{FY}Q{N}` | `UHS_Quarter_2026Q3` |
-| 6-K 季報 | `{TICKER}_Quarter_{FY}Q{N}`；只有半年資料 → `H1`；期末 = 年度結束 → `Q4` | `TLK_Quarter_2026Q3`、`TM_Quarter_2027H1` |
+| 6-K 季報 | `{TICKER}_Quarter_{FY}Q{N}`；只有半年資料 → `H1`；期末 = 年度結束 → `Q4` | `TM_Quarter_2027Q1`、`TM_Quarter_2027H1` |
 | 10-K 的 EX-13 | `{年報檔名}_EX13` | `XYZ_AnnualReport_2025_EX13` |
 | 修正申報 | 原檔名 + `_Amend{accession 去 -}` | `UHS_AnnualReport_2025_Amend000095017026000009` |
 | 同名檔其實是別種文件（新聞稿、別期） | 加 `_EDGAR` 並存，不覆蓋 | `ZZ_Quarter_2026Q3_EDGAR` |
@@ -170,6 +170,7 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 寫法：
 
 - 一條一事實、附證據（accession、檔名、HTTP 狀態）；同一件事用同一個 `--key` 改寫舊條目（合併不追加）。
+- 沒在用的條目直接刪：公司已移到 `History/` → 刪 lessons 的條目，並跑 `G hint --code T --forget`。
 - 已被腳本處理掉的觀察（例如 DEI 修正 FY 已自動採用）只在第一次遇到新型態時記一次。
 - 沒有新發現就不寫，並在回報寫「本次無新經驗」。
 
@@ -186,7 +187,7 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 1. 找出根因，直接改 `scripts/edgar.py` 和／或 `SKILL.md`；問題出在 `Convert2md`（含 `scripts/html2md.py`）時，改 `.claude/skills/Convert2md/`，步驟 4 一併同步到 `.agents/skills/Convert2md/`。
 2. 在 `selftest` 補一個案例，鎖住新發現的行為。
 3. 跑 `G selftest`（線上）→ 預期全部 PASS。
-4. 同步鏡像：跑 `python .claude/skills/collectStk/scripts/selfcheck.py --fix`（把 `.claude/skills/edgar/` 整個複製到 `.agents/skills/edgar/`，`.env` 除外），再跑一次 `G selftest --offline` 確認鏡像一致。
+4. 同步鏡像：跑 `python .claude/scripts/docs_check.py sync`（預期 `剩餘差異 0`；`.env` 不會被複製），再跑一次 `G selftest --offline` 確認鏡像一致。
    - `.claude/skills/edgar/` 是唯一編輯來源；`lesson`／`hint`／`verify` 寫的檔案會自動兩邊同步。
 5. 在 §10 變更紀錄加一行：日期、問題、修法。
 6. 重跑剛才失敗的步驟確認修好；commit 訊息以 `fix(edgar):`（純經驗更新用 `docs(edgar):`）開頭並 push（被 collectStk 呼叫時由 collectStk 統一 push）。
@@ -194,5 +195,5 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 
 ## 10. 變更紀錄
 
+- 2026-12-24（RewriteDocs 第 3 輪）：新增 `hint --forget`（從 `company_hints.json` 移除整家公司；沒給內容的 `hint` 改回 BAD_ARGS，不再存空白條目），並刪掉沒在用的經驗；selftest 補案例。
 - 2026-12-17：`Log/edgar_Summary_{yyyyMMdd}.md` 檔名與標頭日期改用台北時間（雲端容器為 UTC 會少一天）；`selftest --offline` 全過。
-- 2026-11-26 v1.0.0：新建。從 collectStk 移出所有 SEC EDGAR 處理；Convert2md 同時新增 `--html` 與 `scripts/html2md.py`。開發時修正的 6-K 期末日與表頭錯位見 lessons C、D 節。

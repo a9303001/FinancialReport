@@ -5,9 +5,10 @@
   python3 .claude/scripts/docs_check.py sync [--prune]      # .claude/ → .agents/ 全樹鏡像
   python3 .claude/scripts/docs_check.py lost --base <ref>   # 和改前版本比對，列出不見的章節、指令、網址、數字
   python3 .claude/scripts/docs_check.py long [--max 200]    # 列出過長的行（一行塞多件事）
+  python3 .claude/scripts/docs_check.py unused              # 列出 references／經驗庫裡疑似沒在用的公司與網站
   python3 .claude/scripts/docs_check.py selftest
 
-結束碼：0 通過；1 有 FAIL；2 參數或環境錯誤。lost 與 long 只列清單供人判斷，一律結束碼 0。
+結束碼：0 通過；1 有 FAIL；2 參數或環境錯誤。lost、long、unused 只列清單供人判斷，一律結束碼 0。
 """
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ import subprocess
 import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -244,6 +246,56 @@ def cmd_long(a: argparse.Namespace) -> int:
     return 0
 
 
+# ------------------------------------------------------------------ unused
+DOMAIN = re.compile(r"(?<![\w@.-])((?:[a-z0-9-]+\.)+(?:com|net|org|jp|tw|hk|cn|co|id|io|me|tv|de))(?![\w-])", re.I)
+
+
+def domains(text: str) -> set[str]:
+    return {d.lower().removeprefix("www.") for d in DOMAIN.findall(text)}
+
+
+def company_keys(folder: str) -> list[str]:
+    """`7276小糸製作所` → 代號與名稱兩個比對字串。"""
+    m = re.match(r"(\d+|[A-Z]+(?![a-z]))?(.*)", folder)
+    return [k for k in (m.group(1), m.group(2)) if k and len(k) >= 2 and k != "PBR"]  # PBR 在日股站點是股價淨值比
+
+
+def unused(text: str, archived: list[str], used: set[str], today: date) -> list[tuple[int, str]]:
+    """逐行找：①已封存公司的代號或名稱 ②沒有任何現役檔案出現過的網站 ③[yyyy-mm] 超過 12 個月。"""
+    out = []
+    for i, line in enumerate(text.split("\n"), 1):
+        for folder in archived:
+            if any(re.search(rf"(?<![0-9A-Za-z]){re.escape(k)}(?![0-9A-Za-z])", line) for k in company_keys(folder)):
+                out.append((i, f"已封存公司 {folder}"))
+        for d in sorted(domains(line)):
+            if not d.startswith("xxx.") and not any(u == d or u.endswith("." + d) for u in used):
+                out.append((i, f"沒人用過的網站 {d}"))
+        tags = [int(y) * 12 + int(m) for y, m in re.findall(r"\[(20\d\d)-(\d\d)\]", line)]
+        if tags and today.year * 12 + today.month - max(tags) > 12:
+            out.append((i, "超過 12 個月沒有用到或驗證"))
+    return out
+
+
+def cmd_unused(_: argparse.Namespace) -> int:
+    active = {f for _, f in rotation("Routines_collectStk.md", read(REPO / "Routines_collectStk.md"))}
+    dirs = [REPO / f for f in active] + sorted(REPO.glob("*_state")) + [REPO / "Analysis"]
+    used: set[str] = set()
+    for d in dirs:
+        for p in d.rglob("*.md"):
+            used |= domains(p.read_text(encoding="utf-8", errors="replace"))
+    for p in (SRC / "skills").rglob("*.py"):  # 腳本會連的網站算有在用
+        used |= domains(read(p))
+    archived = sorted(p.name for p in (REPO / "History").iterdir() if p.is_dir())
+    files = sorted((SRC / "skills").glob("*/references/*")) + sorted((SRC / "skills").glob("*/*.json"))
+    n = 0
+    for p in files:
+        for i, why in unused(read(p), archived, used, date.today()):
+            n += 1
+            print(f"{p.relative_to(REPO).as_posix()}:{i}  {why}")
+    print(f"[unused] {n} 個候選（現役 {len(active)} 間、封存 {len(archived)} 間）；逐條確認沒在用就刪")
+    return 0
+
+
 # ------------------------------------------------------------------ selftest
 def cmd_selftest(_: argparse.Namespace) -> int:
     old = "## 1. 甲\n跑 `a.py --x`，門檻 5%（[2026-11]）見 https://e.com/a\n### 1.1 乙\n"
@@ -258,6 +310,13 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         (rotation("Routines_StockAnalysis.md", "### 執行日期 7\n- `COMPANY_FOLDER`：UHS\n"), [(7, "UHS")]),
         (rotation("Routines_collectStk.md", "| 7 | `UHS` | `U` | `UHS` | 美股 |\n"), [(7, "UHS")]),
         (rotation("index.md", "### 4.1 現役\n| 7 | `UHS` | UHS | 美股 |\n### 4.2\n| 8 | `X` | X |\n"), [(7, "UHS")]),
+    ]
+    cases += [
+        (company_keys("7276小糸製作所"), ["7276", "小糸製作所"]),
+        (company_keys("TLK印尼電信"), ["TLK", "印尼電信"]),
+        (unused("- TLK 走 a.com\n- 72761 走 www.b.com\n- PBR [2025-11]\n- PER [2025-12]",
+                ["TLK印尼電信", "7276小糸製作所", "PBR巴西石油"], {"x.a.com"}, date(2026, 12, 24)),
+         [(1, "已封存公司 TLK印尼電信"), (2, "沒人用過的網站 b.com"), (3, "超過 12 個月沒有用到或驗證")]),
     ]
     bad = [i for i, (got, want) in enumerate(cases, 1) if got != want]
     for i in bad:
@@ -285,6 +344,7 @@ def main() -> int:
     p = sub.add_parser("long")
     p.add_argument("--max", type=int, default=200)
     p.set_defaults(fn=cmd_long)
+    sub.add_parser("unused").set_defaults(fn=cmd_unused)
     a = ap.parse_args()
     if not (REPO / "AGENTS.md").is_file():
         print(f"[中止] 找不到 {REPO}/AGENTS.md", file=sys.stderr)
