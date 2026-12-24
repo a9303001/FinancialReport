@@ -186,7 +186,6 @@ python3 <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 | 美股 | ① SEC EDGAR（§7.6，edgar skill：10-K／10-Q；ADR 20-F／6-K）② 官網 IR（SEC Filings 頁）③ 財報狗 ④ 富途 `{代號}-US/announcement`；未在 SEC 註冊的 ADR（如 HEGIY）走母國市場 | `references/sites_us_global.md` §7.6、§7.3-US |
 | 港股 | ① hkexnews skill（§7.5，年報、中期報告與最新業績公告）② 富途 `{5碼}-HK/announcement` ③ 官網 IR | `references/sites_hk_cn.md` §7.5、§7.3-HK |
 | 日股 | ① EDINET（§7.4，年報與半期報的詳細版）② 株探開示清單（決算短信：EDINET 沒有的 Q1/Q3 與最新一期速報）③ 官網 IR ④ IR Bank `irbank.net/{代碼}/ir` ⑤ 富途 `{代碼}-JP/announcement` ⑥ Ullet（最後備援：EDINET 不能用時拿有報／半期報原檔 PDF；不含 J-REIT） | `references/sites_jp.md` §7.4、§4.4、§7.3-JP |
-| 日股 | ① EDINET（§7.4，年報與半期報的詳細版）② 株探開示清單（決算短信：EDINET 沒有的 Q1/Q3 與最新一期速報）③ 官網 IR ④ IR Bank `irbank.net/{代碼}/ir` ⑤ 富途 `{代碼}-JP/announcement` ⑥ Ullet（J-REIT 沒有） | `references/sites_jp.md` §7.4、§4.4、§7.3-JP |
 
 ### 7.4 日股：edinet skill → Convert2md（固定流程）
 
