@@ -1119,6 +1119,11 @@ def _load_html2md():
     return mod
 
 
+def _own_cli_text(text: str) -> str:
+    """拿掉「別支腳本的指令」code span（如 selfcheck.py --fix），剩下的 --參數 才拿來和本 CLI 比對。"""
+    return re.sub(r"`[^`\n]*?\b(?!edgar\.py)\w+\.py [^`\n]*`", "", text)
+
+
 def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     fails: list[str] = []
 
@@ -1223,11 +1228,12 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     print("[selftest] SKILL.md 與 CLI 參數一致")
     text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8") if (SKILL_DIR / "SKILL.md").is_file() else ""
     check("SKILL.md 存在", bool(text))
+    check("只比對本腳本的參數", _own_cli_text("`python x/selfcheck.py --fix` `edgar.py list --code`") == " `edgar.py list --code`")
     subs = next(act.choices for act in parser._actions if isinstance(act, argparse._SubParsersAction))  # noqa: SLF001
     opts = {o for sp in subs.values() for act in sp._actions for o in act.option_strings}  # noqa: SLF001
     for sc in sorted(set(re.findall(r"edgar\.py\s+([a-z]+)", text))):
         check(f"SKILL.md 提到的子指令 `{sc}` 存在", sc in subs, f"CLI 沒有 {sc}")
-    for op in sorted(set(re.findall(r"(?<![\w-])(--[a-z][a-z-]+)", text)) - {"--html"}):
+    for op in sorted(set(re.findall(r"(?<![\w-])(--[a-z][a-z-]+)", _own_cli_text(text))) - {"--html"}):
         check(f"SKILL.md 提到的參數 `{op}` 存在", op in opts, f"CLI 沒有 {op}")
     for sc in subs:
         check(f"子指令 `{sc}` 有寫進 SKILL.md", f"edgar.py {sc}" in text, "SKILL.md 漏寫")

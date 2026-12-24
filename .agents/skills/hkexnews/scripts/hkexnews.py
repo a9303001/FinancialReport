@@ -984,6 +984,11 @@ ZH_SAMPLE = "中國平安保險（集團）股份有限公司二零二五年年�
 EN_SAMPLE = "Ping An Insurance (Group) Company of China, Ltd. Annual Report 2025. Operating profit grew. " * 20
 
 
+def _own_cli_text(text: str) -> str:
+    """拿掉「別支腳本的指令」code span（如 selfcheck.py --fix），剩下的 --參數 才拿來和本 CLI 比對。"""
+    return re.sub(r"`[^`\n]*?\b(?!hkexnews\.py)\w+\.py [^`\n]*`", "", text)
+
+
 def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     fails: list[str] = []
 
@@ -1198,6 +1203,7 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     skill_md = SKILL_DIR / "SKILL.md"
     text = skill_md.read_text(encoding="utf-8") if skill_md.is_file() else ""
     check("SKILL.md 存在", bool(text), str(skill_md))
+    check("只比對本腳本的參數", _own_cli_text("`python x/selfcheck.py --fix` `hkexnews.py list --code`") == " `hkexnews.py list --code`")
     check("SKILL.md 有經驗庫標記", LEARN_START in text and LEARN_END in text)
     subs = {}
     for act in parser._actions:  # noqa: SLF001
@@ -1206,7 +1212,7 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     opts = {o for sp in subs.values() for act in sp._actions for o in act.option_strings}  # noqa: SLF001
     for sc in sorted(set(re.findall(r"hkexnews\.py\s+([a-z]+)", text))):
         check(f"SKILL.md 提到的子指令 `{sc}` 存在", sc in subs, f"CLI 沒有 {sc}")
-    for op in sorted(set(re.findall(r"(?<![\w-])(--[a-z][a-z-]+)", text))):
+    for op in sorted(set(re.findall(r"(?<![\w-])(--[a-z][a-z-]+)", _own_cli_text(text)))):
         check(f"SKILL.md 提到的參數 `{op}` 存在", op in opts, f"CLI 沒有 {op}")
     for sc in subs:
         check(f"子指令 `{sc}` 有寫進 SKILL.md", f"hkexnews.py {sc}" in text, "SKILL.md 漏寫")

@@ -1083,6 +1083,11 @@ FIXTURE_F = """<table><tr><td>6279</td><td>114 年</td><td>開會通知</td><td>
 FIXTURE_TEXT = "6279 ??? ??? 202603_6279_AI1.pdf 1,586,330 115/11/11 15:04:10 ?? 2024_6279_20250626FE4.pdf 3,811,598 114/05/23"
 
 
+def _own_cli_text(text: str) -> str:
+    """拿掉「別支腳本的指令」code span（如 selfcheck.py --fix），剩下的 --參數 才拿來和本 CLI 比對。"""
+    return re.sub(r"`[^`\n]*?\b(?!mops\.py)\w+\.py [^`\n]*`", "", text)
+
+
 def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     fails: list[str] = []
 
@@ -1186,6 +1191,7 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     print("[selftest] SKILL.md 與 CLI 參數一致")
     text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8") if (SKILL_DIR / "SKILL.md").is_file() else ""
     check("SKILL.md 存在", bool(text))
+    check("只比對本腳本的參數", _own_cli_text("`python x/selfcheck.py --fix` `mops.py list --code`") == " `mops.py list --code`")
     subs = {}
     for act in parser._actions:  # noqa: SLF001
         if isinstance(act, argparse._SubParsersAction):  # noqa: SLF001
@@ -1193,7 +1199,7 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     opts = {o for sp in subs.values() for act in sp._actions for o in act.option_strings}  # noqa: SLF001
     for sc in sorted(set(re.findall(r"mops\.py\s+([a-z]+)", text))):
         check(f"SKILL.md 提到的子指令 `{sc}` 存在", sc in subs, f"CLI 沒有 {sc}")
-    own = "\n".join(l for l in text.splitlines() if not re.search(r"selfcheck\.py|check_md\.py|edinet\.py|inventory\.py", l))
+    own = _own_cli_text(text)
     for op in sorted(set(re.findall(r"(?<![\w-])(--[a-z][a-z-]+)", own))):
         check(f"SKILL.md 提到的參數 `{op}` 存在", op in opts, f"CLI 沒有 {op}")
     for sc in subs:

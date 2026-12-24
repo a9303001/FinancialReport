@@ -1,6 +1,6 @@
 # 香港（hk）＋中國房地產 國家模組
 
-> stateAnalysis 的國家模組，只在 `cc`＝`hk` 時讀。判斷框架源自 `Analysis/gemini_HkState.md`（該檔已於 2026-12-09 自 repo 刪除，需要時查 git 歷史）；以本檔為準。
+> stateAnalysis 的國家模組，只在 `cc`＝`hk` 時讀。判斷框架以本檔為準。
 > 共通規則（溫度計判定法、長序列格式、市場燈號、金額寫法）在 `SKILL.md` §5；本檔只放該國的門檻、市場口徑、錨點與行事曆。兩邊衝突時以本檔為準（國家特例）。
 > 維護：門檻、市場口徑、錨點、情境初始值改變時，直接改寫本檔對應條目（合併，不追加）；增減「一般人區加碼禁用詞」要同步 `scripts/state_analysis_tools.py` 的 `COUNTRY_JARGON`，並跑 `selftest`。
 
