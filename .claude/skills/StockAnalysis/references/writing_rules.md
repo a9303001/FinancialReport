@@ -1,6 +1,6 @@
 # StockAnalysis 參考：寫作與重寫規則（SKILL.md §4.1～§6、§8）
 
-> §5.1.1、§5.1.3、§5.2 在 Step 4 算每股數字前先讀；其餘在 Step 6 動筆前整份讀完。各段範例在 `layout.md`，§8.3.3、§8.3.4 的細節在 `final_check.md`。沒寫在本檔的 § 編號見 `SKILL.md`。
+> §5.1、§5.2 在 Step 4 算每股數字前先讀；其餘在 Step 6 動筆前整份讀完。各段範例在 `layout.md`，§8.3.3、§8.3.4 的細節在 `final_check.md`。沒寫在本檔的 § 編號見 `SKILL.md`。
 
 ---
 

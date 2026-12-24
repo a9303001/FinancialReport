@@ -24,7 +24,7 @@ import re
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
+REPO = Path(__file__).resolve().parents[4]  # <REPO>/.claude/skills/StockAnalysis/scripts/check_result.py
 DEFAULT_NAME = "AnalysisResult.md"
 
 TS_RE = re.compile(r"^> \*\*更新時間（Last Updated）：\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \(UTC\+8\)\*\*")
@@ -54,8 +54,8 @@ TABLE_SEP_RE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$")
 # SKILL.md §3.2：不做技術分析。只收不會誤殺基本面寫法的用語
 # （「主力產品」「量價齊揚」「移動平均法」「壓力區間」「籌碼」語意太寬，不列入）。
 TECH_RE = re.compile(
-    r"K ?線|均線|\d+ ?日線|[月季年]線(?!上|下|圈)|黃金交叉|死亡交叉|MACD|RSI|KD ?值|KD 指標|布林通道|"
-    r"頭肩[頂底]|W ?底|M ?頭|三角收斂|趨勢線|支撐位|壓力位|波浪理論|費波那契|Fibonacci|超買|超賣|一目均衡|"
+    r"(?<![A-Za-z])K ?線|均線|\d+ ?日線|[月季年]線(?!上|下|圈)|黃金交叉|死亡交叉|MACD|(?<![A-Za-z])RSI(?![A-Za-z])|KD ?值|KD 指標|布林通道|"
+    r"頭肩[頂底]|(?<![A-Za-z])W ?底|(?<![A-Za-z])M ?頭|三角收斂|趨勢線|支撐位|壓力位|波浪理論|費波那契|Fibonacci|超買|超賣|一目均衡|"
     r"ゴールデンクロス|デッドクロス|移動平均線|52 ?週|52-week|爆量|成交量縮|量縮至|(?<!平)均量|融資融券|融資餘額|券資比|信用倍率|"
     r"三大法人|外資買超|外資賣超|投信買超|投信賣超|技術線型|技術指標|技術分析|技術面(?!臨)"
 )
@@ -477,13 +477,15 @@ def selftest() -> int:
     fs, _, _ = check_text(GOOD.replace("## 6. 深入分析", "```\n| a | b |\n```\n\n## 6. 深入分析"), 0)
     cases.append(("code block 內的 | 不算表格", not fs, fs))
     cases.append(("行數算法同 awk", count_lines("a\nb") == 2 and count_lines("a\nb\n") == 2, []))
-    for term in ("站上季線", "MACD 翻多", "52 週低點", "外資買超 3,000 張", "爆量長紅", "跌破支撐位"):
+    for term in ("站上季線", "MACD 翻多", "52 週低點", "外資買超 3,000 張", "爆量長紅", "跌破支撐位", "RSI 70", "週K線", "出現W底"):
         expect(f"技術用語「{term}」", GOOD.replace("內容\n\n## 6.", f"- {term}\n\n## 6.", 1), "F11")
     ok_lines = ("主力產品出貨 +10%", "營收量價齊揚", "存貨採移動平均法", "匯損壓力區間 5.45–5.60",
-                "全年線上營收 +20%", "產量縮減 5%", "平均量產良率", "技術面臨瓶頸", "**技術面怎麼看**：本 Skill 不做技術分析；改答估值 —— PE 10 倍低於 5 年中位數 12 倍")
+                "全年線上營收 +20%", "產量縮減 5%", "平均量產良率", "技術面臨瓶頸", "UNIVERSITY HOSPITAL 擴建", "新增 200 MW 底載電力", "**技術面怎麼看**：本 Skill 不做技術分析；改答估值 —— PE 10 倍低於 5 年中位數 12 倍")
     for t in ok_lines:
         fs, _, _ = check_text(GOOD.replace("內容\n\n## 6.", f"- {t}\n\n## 6.", 1), 0)
         cases.append((f"非技術用語「{t[:12]}」可過", not fs, fs))
+
+    cases.append(("相對路徑從 repo 根目錄找", (REPO / ".claude" / "skills").is_dir() or (REPO / ".agents" / "skills").is_dir(), str(REPO)))
 
     import subprocess
     import tempfile

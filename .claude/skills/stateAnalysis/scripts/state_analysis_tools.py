@@ -296,7 +296,11 @@ def check_market(lines: list[str], sec: dict, fails: list[str], warns: list[str]
                 fails.append(f"〇章房地產信託 {zk}（第 {zk_no} 行）≠ 第{MARKET_CH}章市場燈號 {mk}（第 {mk_no} 行）")
         if BUY_CH in sec:
             bk, _ = first_light(lines, *sec[BUY_CH], "整體看法")
-            if bk and mk and bk != mk:
+            if not bk:  # 有的報告把欄位名寫成「市場燈號」，照樣要比對
+                bk, _ = first_light(lines, *sec[BUY_CH], "市場燈號")
+            if not bk:
+                warns.append(f"第{BUY_CH}章找不到 **整體看法** 的燈號 🟢／🟡／🔴，無法和第{MARKET_CH}章比對")
+            elif mk and bk != mk:
                 fails.append(f"第{BUY_CH}章整體看法 {bk} ≠ 第{MARKET_CH}章市場燈號 {mk}")
     per_stock, block, tickers = [], [], []
     for no, line in enumerate(lines, 1):
@@ -923,6 +927,13 @@ def cmd_selftest(_a) -> int:
         fails.append("series：達標門檻 −0.10% 或連續月數算錯")
     tick = {"某某（401A）": 1, "（00823）": 1, "2971.T": 1, "401A.T": 1, "負債 46.8%": 0, "（12-23）": 0}
     fails += [f"TICKER_RE 對「{s}」判斷錯" for s, want in tick.items() if bool(TICKER_RE.search(s)) != bool(want)]
+
+    for field in ("整體看法", "市場燈號"):
+        demo = ["## 二、x", f"- **{field}**：🟢 可分批買", "## 十、x", "- **市場燈號**：🔴 先避開"]
+        got: list[str] = []
+        check_market(demo, section_map(demo), got, [])
+        if not any("第二章整體看法" in x for x in got):
+            fails.append(f"第二章（{field}）與第十章燈號不同時要 FAIL")
 
     # 5. 兩份 Skill 相同
     s = SKILL_DIR.as_posix()
