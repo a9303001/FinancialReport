@@ -114,9 +114,9 @@ python3 .claude/skills/sector-router/scripts/sector_md.py missing
 python3 .claude/skills/sector-router/scripts/sector_md.py selftest
 ```
 
-- `check`：驗證 front matter 與正文格式（Skill 名稱存在、`primary` 1–2 筆、總數 ≤ 3、日期存在且格式正確、資料夾名一致、無表格）；不帶參數時掃描根目錄與 `History/` 所有已有 `sector.md` 的公司資料夾。預期結果：印出 `✅ <資料夾>` 與 `失敗 0 個`，結束碼 `0`。
-- `list`：列出已判定公司與產業，加 `--skill` 可篩出同產業公司做同業比較；`missing`：列出尚未建立 `sector.md` 的公司資料夾。
-- `selftest`：改過腳本後執行，預期最後一行 `selftest 8/8`。
+- `check`：驗證 front matter 與正文格式（Skill 名稱存在、`primary` 1–2 筆、總數 ≤ 3、日期存在、格式正確且不晚於台北今天、資料夾名一致、無表格）；不帶參數時掃描根目錄與 `History/` 所有已有 `sector.md` 的公司資料夾。預期結果：印出 `✅ <資料夾>` 與 `失敗 0 個`，結束碼 `0`。
+- `list`：列出已判定公司與產業，加 `--skill` 可篩出同產業公司做同業比較（名稱要用 §4 的完整 Skill 名，打錯會印可用名稱並以 `2` 結束）；`missing`：列出尚未建立 `sector.md` 的公司資料夾。
+- `selftest`：改過腳本後執行，預期最後一行 `selftest 10/10`。
 - 結束碼：全部通過 `0`、驗證失敗 `1`、命令列參數錯誤 `2`。腳本自動從 `.claude/skills/sector-*`（排除 `sector-router`）讀取合法 Skill 名稱。Windows 環境將 `python3` 改為 `python`。
 
 ## 4. 產業 Skill 清單（18 個）與判定關鍵字
@@ -212,7 +212,7 @@ python3 .claude/skills/sector-router/scripts/sector_md.py selftest
   - **載入 Skill**：主／副 Skill 名稱＋一句判定依據（詳細依據寫「詳見 `sector.md`」）。
   - **產業 KPI**：每個載入的 Skill 從其 §3 開頭的「優先 KPI」挑 2–4 個（合計 3–8 個；公司情況特殊時可換成 §3 其他項並寫原因），附最新數值、同業比較與資料日期。
   - **附註檢查結果**：只寫查出異常的項目與每股影響；若全數正常，寫「已檢查 N 項，無異常」。
-  - **紅旗掃描**：列出命中（🔴）與需追蹤（⚪）項目（不用 ⏸，因為 `StockAnalysis` §5.4 的 ⏸ 代表「沿用」）；命中且重要性 ≥ 高者，必須同步寫入第 3 段速覽與第 5 段利空。
+  - **紅旗掃描**：列出命中（🔴）與需追蹤（⚪）項目（不用 ⏸，因為 `StockAnalysis/references/writing_rules.md` §5.4 的 ⏸ 代表「沿用」）；命中且重要性 ≥ 高者，必須同步寫入第 3 段速覽與第 5 段利空。
   - **10 分鐘快篩**：寫 `x/9`，並列出未通過題號與原因。
   - **產業評價**：至少採用 1 個產業 Skill 指定的評價方法給出結論（例：P/B 對 ROE、股價對每單位淨資產價值比（P/NAV）、mid-cycle PE）。
   - **所以呢**：一句話總結產業視角對買賣決策的意義。
@@ -229,15 +229,7 @@ python3 .claude/skills/sector-router/scripts/sector_md.py selftest
 - **補充書籍或新知**：將觀點融入對應 `sector-*` 的既有章節，不按書籍章節另開新節；再於該檔「參考來源」加一行 `書名（作者，年份）｜補充段落`。通用觀點融入本檔 §5。
 - **記錄產業經驗**：分析時新發現的產業通則寫進對應 `sector-*` 末尾「經驗補充」，格式 `- yyyy-MM-dd｜學到什麼`（寫成不看公司名也懂的通則；日期是最後一次用到或重新驗證的日子，用到就更新，因為超過 12 個月沒用到的條目會被清掉）。沒有經驗時寫 ``- （尚無；新增格式見 `sector-router` §7）``。
 - **新增產業 Skill**：同步更新本檔 §4、`AGENTS.md` 二、§7、`README.md`、`index.md`；`scripts/sector_md.py` 會自動讀取資料夾名稱，無須改程式碼。
-- **18 個 `sector-*` 統一骨架**（新寫或改寫時照這個順序；既有編號不改號，因為 `sector.md` 的 `scope` 與其他檔寫死了編號）：
-  1. 開頭兩行引言：``> **目的與用法**：分析……個股時，由 `sector-router` 判定後載入；先過 `sector-router` §5 共通框架，再用本檔做加碼檢查，輸出依 `sector-router` §6。``，以及 `> **相關**：`（相鄰業務改載或加載哪個 Skill）。
-  2. §1 產業本質 → §2 護城河 → §3 必看 KPI（第一行是「優先 KPI」，只列 §3 內已有的指標；子產業用 `### 3.x`）→ §4 財報三表重點科目 → §5 附註必讀 → §6 紅旗 → §7 評價方法。
-  3. §8 起：必備數據寫法（只有金融業）→ 市場別注意（依序：台灣 → 日本 → 中國／香港 → 美國 → 其他）→ 對接 StockAnalysis → 檢核清單。標準編號為 §8 市場別注意、§9 對接 StockAnalysis、§10 檢核清單。
-  4. 結尾無編號的「參考來源」「經驗補充」。
-  - 既有例外（編號照舊，不補齊）：
-    - `sector-banks`、`sector-insurance`：§8 必備數據、§9 市場別注意，沒有「對接 StockAnalysis」節（由 §8 兼任）；banks 另有 §10 專屬融資、§11 檢核清單，insurance 為 §10 檢核清單。
-    - `sector-reits`：在 §4 插入「物業類型重點」，其後順延一號（§5 財報三表、§6 附註必讀、§7 紅旗、§8 評價方法、§9 市場別注意、§10 對接 StockAnalysis、§11 檢核清單）。
-  - 本檔 §5～§7 的通用規則不在各 `sector-*` 重複抄寫；需要時寫「見 `sector-router` §5.x」。
+- **18 個 `sector-*` 統一骨架**：新寫、改寫或增刪任何 `sector-*` 的章節前，先讀 `.claude/skills/sector-router/references/skeleton.md`（固定順序、標準編號與既有例外）；既有編號不改號，因為 `sector.md` 的 `scope` 與其他檔寫死了編號。
 - **用詞**：主產業的 Skill 寫「載入」，副產業或部分章節寫「加載」；引用其他 Skill 一律寫成 `` `Skill 名` §N ``。
 - **鏡像同步**：只編輯 `.claude/skills/`，改完執行 `python3 .claude/scripts/docs_check.py sync`（Windows 用 `python`）同步到 `.agents/skills/`，預期印出 `剩餘差異 0`。
 
