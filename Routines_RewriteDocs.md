@@ -135,10 +135,8 @@ git ls-files .claude ':(glob)*'      # .claude/ 全部檔案＋根目錄全部�
 **怎麼找**（結果逐條判斷，不是全刪）：
 
 ```bash
-# B 類：已封存公司、沒人用過的網站、[yyyy-mm] 超過 12 個月。只掃 references/ 與 JSON
+# B 類：已封存公司、沒人用過的網站、[yyyy-mm] 或 last_ok 超過 12 個月。只掃 references/ 與 JSON
 python3 .claude/scripts/docs_check.py unused
-# B5：JSON 的 last_ok 由舊到新，unused 不查這個
-grep -rnE '"last_ok"' .claude/skills/*/references .claude/skills/*/*.json | sort -t'"' -k4 | head
 # A 類：可疑字眼
 grep -rnE "舊名|舊版|改名|原本|不再|已(停用|失效|下架|移除|恢復)" .claude/skills --include=*.md --include=*.json
 # 查一個網域或關鍵字有沒有人用；沒有輸出＝沒人用過（排除 Log/，因為報告會記下刪過的東西）
@@ -165,7 +163,6 @@ git grep -lF "<網域或關鍵字>" -- . ':!.claude' ':!.agents' ':!History' ':!
 - **守什麼**：子指令、參數、檔名、輸出格式、結束碼不變，因為文件、排程和其他腳本都依賴它們。
 - **怎麼驗**：一次只改一支，改完立刻跑它的 selftest；修 bug 要補一個會抓到該 bug 的案例；selftest 沒過就還原。
   - 四個下載 Skill 另跑不帶 `--offline` 的線上 selftest。
-  - `docs_check.py` 不在 `check` 的檢查項目裡，改它要另跑 `docs_check.py selftest`。
 - 不可刪除或放寬檢查來換取通過。
 
 ### 2.5 設定檔的最佳化（有問題就直接改，不必先問使用者）
@@ -318,15 +315,17 @@ python3 .claude/scripts/docs_check.py unused     # 沒在用的條目清單
 
 共用規則的主檔先改，引用它的檔後改。每組先完整讀完該組的檔（含腳本 `--help`），再動手。
 
+可以把 B～F 組分給子代理平行做：每個只改自己那組的 `.claude/` 檔，不跑 `sync`、不 commit；主代理看過 `git diff` 後才依步驟 3 驗證並 commit，因為同時同步會互相蓋掉。
+
 | 組 | 檔案 | 重點 |
 | --- | --- | --- |
 | A | `AGENTS.md`、`github` | 共用規則；規則內容不變；守住 24,000 bytes |
 | B | `sector-router`、18 個 `sector-*` | 骨架一致；優先 KPI 明確；法規與生效日現在還對 |
 | C | `edinet`、`edgar`、`hkexnews`、`mops` | 四個寫法一致；和腳本相符；經驗庫只留有在用的 |
 | D | `collectStk`、`Convert2md`、`ArrangePublicOpinionMd`、`InvestFolder` | 守住行數上限；`collectStk/references/` 逐條查有沒有在用 |
-| E | `StockAnalysis` | 最長；先刪重複，仍超過 `.md` 上限就把細節搬到 `references/` |
+| E | `StockAnalysis` | `SKILL.md` 接近 bytes 上限，新細節寫進 `references/`（`fcf`、`reit_dpu`、`layout`、`final_check`） |
 | F | `collectState`、`stateAnalysis` | 守住字元上限與樣板骨架 |
-| G | `.claude/scripts/`、`.claude/mcp-patch/`、設定檔 | 腳本依 §2.4；設定檔（含根目錄 `.mcp.json`）依 §2.5、§2.6；`.md` 上限寫進 `check`（步驟 3） |
+| G | `.claude/scripts/`、`.claude/mcp-patch/`、設定檔 | 腳本依 §2.4；設定檔（含根目錄 `.mcp.json`）依 §2.5、§2.6 |
 | H | 根目錄其餘檔案 | 最後做，才能反映 A～G |
 
 每個 Skill 的做法：文件與腳本一起看 → 照 §2.1 改文件 → 照 §2.3 清 `references/` 與經驗庫 → 照 §2.4 改腳本 → 照 §2.6 確認兩邊能用。
@@ -343,10 +342,8 @@ git commit -m "docs(RewriteDocs): B sector skills 補優先 KPI"
 ```
 
 - 每組 `git add` 之後、commit 之前跑一次 §2.6 第 2 點的指令，這一組的 `.md` 不可出現在輸出裡。
-- `check` 會跑全部 Skill 的自我檢查（下載 Skill 是離線版）、設定檔、frontmatter、行數上限、輪替表、重複標題與鏡像。
-- **讓 `check` 自動把關**：如果 `docs_check.py` 的 `MAX_LINES` 還大於 800，就在所有 `.md` 都合格之後做，太早改會讓其他排程的 `check` 失敗。
-  1. `MAX_LINES` 改成 800，並加上 46,080 bytes 上限。
-  2. 補 selftest 案例，再跑 `selftest` 與 `check`。
+- `check` 會跑全部 Skill 的自我檢查（下載 Skill 是離線版）、設定檔、frontmatter、行數上限、輪替表、公司數與 `index.md` §9 網址、重複標題與鏡像。
+- `check` 也會擋超過上限的 `.md`（800 行、46,080 bytes；`AGENTS.md` 24,000 bytes）；`Log/` 的報告不在 `check` 範圍，要自己用 `wc -lc` 量。
 - `lost` 一次只比一個檔，搬到別檔的內容也會列成不見；在新檔找得到就算沒漏。
 - commit 訊息必須以 `docs(RewriteDocs)` 開頭，因為步驟 4 靠它找出這次改過的檔。
 

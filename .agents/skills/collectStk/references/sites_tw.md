@@ -75,6 +75,7 @@ curl -s -A "<UA>" "https://news.cnyes.com/news/id/{newsId}"
   - 純數字代號會命中內文含該數字的無關文章（如「鏈文」加密貨幣稿），依 `category` 與標題逐則排除。
   - KY 股可能沒有中文名，不可拿相似名稱查詢（6781 AES-KY ≠ 4931 新盛力）。
 - `items` 欄位：`newsId`、`title`、`summary`、`publishAt`（秒級 timestamp，直接使用、不除以 1000）、`category[].name`（`台股公告` = MOPS 重訊轉載）。
+- 剛上架的稿 `category` 與 `summary` 可能是 `null` [2026-12]：程式要能處理空值，此時看標題是不是「{公司名}:公告…」並讀單篇全文判斷，不可因為沒有分類就略過。
 - 用中文名查時 `title` / `summary` 會被包上 `<mark>`，寫檔前用 regex 移除 `</?mark>`。
 - 全文取頁面 JSON-LD 的 `"articleBody"`（純文字）。引用網址：`https://news.cnyes.com/news/id/{newsId}`。
 - 查不到時改用較短的簡稱或代號。

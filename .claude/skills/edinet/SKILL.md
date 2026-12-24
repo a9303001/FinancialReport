@@ -23,8 +23,9 @@ description: 用金融廳 EDINET API v2 下載日股（含 J-REIT 投資法人�
 4. **下載**：`E download --code {代碼}`。
    - 已涵蓋的期別自動略過（§5.2）。
    - 找不到公司資料夾會自動建 `{代碼}{社名}`；以代碼開頭的資料夾不只一個時，加 `--out "<資料夾>"` 指定。
-   - 份數不足（新上市、變更決算期、延期提出）就加 `--full-scan` 重跑。
-5. **轉檔**：如果步驟 4 印出 `CONVERT2MD_SCOPE=...`，就執行 `Convert2md` skill，`<SCOPE>` 填該公司資料夾的絕對路徑；否則（沒有新檔）跳過步驟 5、6。
+   - 份數不足（新上市以外）→ 加大 `--days`（例：`--days 1200`）重跑；加 `--full-scan` 沒有用，因為份數不足時腳本已自動掃完 `--days` 內全部平日。
+   - 份數夠、但最新一期沒出現（延期提出、變更決算期，提出日落在申報窗口外）→ 加 `--full-scan` 重跑。
+5. **轉檔**：如果步驟 4 印出 `CONVERT2MD_SCOPE=...`，就執行 `Convert2md` skill，`<SCOPE>` 填該公司資料夾的絕對路徑；否則（沒有新檔，也沒有上次留下、還沒轉檔的 PDF）跳過步驟 5、6。
    - Convert2md 成功後會刪掉來源 PDF、只留 `.md`，所以下次 `download` 看到 `.md` 就略過該期別。
 6. **驗證**：`E verify --code {代碼}`。如果有 ❌：
    - CID 亂碼 → 改從 IR Bank 或官網 IR 取 PDF。
@@ -55,7 +56,7 @@ description: 用金融廳 EDINET API v2 下載日股（含 J-REIT 投資法人�
 `list`／`download` 參數：
 - `--annual N`／`--periodic M`：年報、半期／季報份數。預設一般公司 2／1，J-REIT（投資法人）自動 3／0。
 - `--days N`：最多往回幾天（預設 800）。
-- `--full-scan`：不用申報窗口，逐個平日全掃（公司變更決算期、延期提出時用）。
+- `--full-scan`：不分申報窗口，從今天逐個平日往回掃，份數湊滿就停（最新一期沒出現時用，見 §1 步驟 4）。
 - `--include-amendments`：一併下載訂正報告書（檔名加 `_Amend{docID}`；會自動全掃）。
 - `--workers N`：平行數（預設 4；限流由全域節流控制，不必調）。
 - 只有 `download`：`--ticker T`（檔名用的代碼，預設證券代碼前 4 碼）、`--force`（已存在也重抓）。
@@ -93,6 +94,7 @@ description: 用金融廳 EDINET API v2 下載日股（含 J-REIT 投資法人�
 | `RATE_LIMIT` | EDINET 限流（JSON 內 `StatusCode 429`，HTTP 仍是 200） | 腳本已退避重試 6 次仍失敗 → 等 5～10 分鐘重跑（清單有快取） |
 | `NETWORK`／`API_ERROR` | 連線或 EDINET 端異常 | 重跑一次；仍失敗 → 其他來源，並在回報寫明 |
 | `NOT_FOUND`／`AMBIGUOUS` | 代碼找不到／對到多家 | 用 `lookup` 確認後改用正確代碼 |
+| `BAD_ARGS` | 參數值錯誤（例：`--format` 填了不支援的格式） | 照錯誤訊息改參數（§2） |
 | `SCRIPT_BUG`（結束碼 3，附 traceback）／`SELFTEST_FAIL` | 腳本本身有錯／selftest 失敗 | 依 §9 自我修正 |
 
 ## 5. 命名與既有檔判定
@@ -115,7 +117,7 @@ description: 用金融廳 EDINET API v2 下載日股（含 J-REIT 投資法人�
 ### 5.2 已涵蓋就略過（不重複下載）
 
 同資料夾有下列任一檔（`.pdf` 或 `.md`），就視為該期別已存在：
-- 新命名；舊命名 `{代碼}_annual_{FY}`、`{代碼}_quarter_…`、`{代碼}_QuarterlyReport_…`；半期報也認 `{代碼}_Quarter_{FY}Q2`、`{代碼}_interim_{FY}`。
+- 新命名、`_EDINET` 版本；舊命名 `{代碼}_annual_{FY}`、`{代碼}_quarter_…`、`{代碼}_QuarterlyReport_…`；半期報也認 `{代碼}_Quarter_{FY}Q2`、`{代碼}_interim_{FY}`。
 - 日文原檔名：含「有価証券報告書／半期報告書／四半期報告書」、不含「訂正」、且數字裡有期末日 `YYYYMMDD`（如 `202606有価証券報告書－第39期(20250401－20260331).md`）。
 - `.md` 還要看檔頭內容：檔頭**最早出現**的文件名稱必須是同一種（有価証券報告書／半期報告書／四半期報告書）才算已有。
   - 為什麼要看內容：舊流程常把決算短信存成 `_Quarter_{FY}Q2`、把資産運用報告或英文決算資料存成 `_AnnualReport_`，它們是摘要，不能頂替詳細版。
@@ -131,8 +133,8 @@ description: 用金融廳 EDINET API v2 下載日股（含 J-REIT 投資法人�
 
 ## 7. 速度、快取、限流
 
-- 申報窗口掃描（預設）：有報 = 期末 +30～+105 天、半期／四半期報 = 期末 +15～+50 天（法定期限 3 個月／45 天），只掃平日（週末清單恆為 0 件）；份數不夠才自動補掃窗口外日期。冷快取約 30～40 秒（舊版逐日全掃 800 天會 429 當掉）。
-- 每日清單快取在 `~/.cache/edinet/lists/`（`EDINET_CACHE_DIR` 可改），7 天前的不重抓；コードリスト 7 天更新一次。
+- 申報窗口掃描（預設）：有報 = 期末 +30～+105 天、半期／四半期報 = 期末 +15～+50 天（法定期限 3 個月／45 天），只掃平日（週末清單恆為 0 件）；份數不夠才自動補掃窗口外日期。冷快取約 30～40 秒。
+- 每日清單快取在 `~/.cache/edinet/lists/`（`EDINET_CACHE_DIR` 可改），存檔時已滿 7 天的不重抓（較新的清單還會增加文件，所以重抓）；コードリスト 7 天更新一次。
 - 全域節流約 5 req/s（`EDINET_MIN_INTERVAL` 秒／請求，預設 0.2）；遇 429／5xx 全部執行緒一起退避（5→10→20→40→60 秒）。
 - 執行報告同日多次 append；上次 download 紀錄在 `~/.cache/edinet/last_run.json`（給 `verify` 用）。
 
@@ -179,5 +181,5 @@ API 文件：EDINET API 仕様書 v2 `https://disclosure2dl.edinet-fsa.go.jp/gui
 
 ## 10. 變更紀錄
 
-- 2026-12-01：`Log/edinet_Summary_{yyyyMMdd}.md` 檔名與標題日期改用台北時間；selftest --offline 全過。
+- 2026-12-24（RewriteDocs 第 4 輪）：修每日清單快取把「當天存的半份清單」在 7 天後當成完整版而漏件；`verify --code` 認得 EDINET コード；上次沒轉檔的 PDF 會再印 `CONVERT2MD_SCOPE`；只剩 `_EDINET` 檔時不重複下載；selftest 補案例。
 - 2026-11-26 v2.0.1：修既有檔只看檔名，決算短信（`4979_Quarter_2026Q2.md`）、資産運用報告（`2971_AnnualReport_2026Jul.md`）被當成詳細版而永遠不下載 → 改檢查 `.md` 檔頭文件種類，同名別種文件另存 `_EDINET`。

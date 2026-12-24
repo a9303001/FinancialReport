@@ -9,6 +9,9 @@ __pycache__/
 *.pyc
 
 # 暫存與工具執行產物
+# 下載 Skill 中斷時留在公司資料夾的半成品
+*.part
+*.tmp
 scratch/
 scratch_convert/
 .playwright-mcp/

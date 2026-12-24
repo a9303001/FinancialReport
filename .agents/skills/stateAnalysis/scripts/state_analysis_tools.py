@@ -14,10 +14,10 @@
             〇章與第十章市場燈號一致、不得有個股燈號或逐檔區塊、長序列格式與長度、連續空行、逐章行數預算
             --draft：寫作中使用，時間戳與樣板殘留降為 WARN
   selftest  維護自檢：SKILL.md §4.1 預算＝BUDGET、樣板骨架＝TITLES／ZERO_FIELDS／FORCED、
-            樣板第十章含 MARKET_FIELDS、國家模組與 COUNTRY_JARGON 對得上、.claude／.agents 兩份相同
+            樣板第十章含 MARKET_FIELDS、序列計算與個股代號比對、國家模組與 COUNTRY_JARGON 對得上、.claude／.agents 兩份相同
 
 用法（路徑用絕對路徑）：
-  python state_analysis_tools.py skeleton --cc jp > <REPO>/jp_state/AnalysisResult.md
+  python state_analysis_tools.py skeleton --cc jp > <SCRATCH>/draft.md   # 不可直接導向 AnalysisResult.md，會清掉長期記憶
   python state_analysis_tools.py series   --file <REPO>/jp_state/AnalysisResult.md
   python state_analysis_tools.py budget   --file <REPO>/jp_state/AnalysisResult.md
   python state_analysis_tools.py check    --cc jp [--file <OUT>] [--today YYYY-MM-DD] [--draft]
@@ -91,8 +91,8 @@ MARKET_FIELDS = {
     "負債比率": ["負債比率", "LTV"], "市場配息成長": ["配息成長"], "12 個月紀錄": ["12 個月紀錄"],
 }
 LIGHT_RE = re.compile(r"[🟢🟡🔴]")
-# 個股代號：括號內 4～5 碼數字（2971、00823）或 .T／.HK 後綴；燈號與代號同一行＝個股燈號（不允許）
-TICKER_RE = re.compile(r"[（(]\d{4,5}(?:\.(?:T|HK))?[）)]|(?<![\d.])\d{4,5}\.(?:T|HK)(?![A-Za-z])")
+# 個股代號：括號內 4～5 碼數字（2971、00823）、東證新式代號（401A）或 .T／.HK 後綴；燈號與代號同一行＝個股燈號（不允許）
+TICKER_RE = re.compile(r"[（(](?:\d{4,5}|\d{3}A)(?:\.(?:T|HK))?[）)]|(?<![\d.])(?:\d{4,5}|\d{3}A)\.(?:T|HK)(?![A-Za-z])")
 TICKER_SOFT = 8  # 全檔個股代號超過這個數就 WARN（個股只當市場事件一行）
 BANNED = ["持續觀察", "審慎樂觀", "有待觀察", "值得關注",
           "徹底崩跌", "末日毀滅", "泡沫幻滅", "徹底粉碎", "殘酷死鎖", "致命地雷", "殘酷出清"]
@@ -164,7 +164,10 @@ def out(msg: str = "") -> None:
 
 
 def read_text(path: Path) -> str:
-    return path.read_text(encoding="utf-8-sig")
+    try:
+        return path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        sys.exit(f"[錯誤] 不是 UTF-8 編碼：{path}")
 
 
 def brief(items: list, label: str) -> str:
@@ -462,6 +465,15 @@ def parse_series(lines: list[str]):
     return blocks, errors
 
 
+def fill_gaps(months: list[str], values: list, width: int):
+    """缺的月份補一列 N/A；不補的話，中間缺月會被當成連續達標。"""
+    have, full_m, full_v = dict(zip(months, values)), months[:1], values[:1]
+    while full_m and full_m[-1] < months[-1]:
+        full_m = full_m + [ym_next(full_m[-1])]
+        full_v = full_v + [have.get(full_m[-1], [None] * width)]
+    return full_m, full_v
+
+
 def region_stats(months: list[str], vals: list):
     idx = [100.0]  # 首月 = 100，逐月 ×（1 + MoM）；N/A 以 0% 串接
     for v in vals[1:]:
@@ -525,7 +537,7 @@ def first_jargon(lines: list[str], start: int, end: int, pats) -> dict:
 
 
 def check_plain_zone(lines: list[str], sec: dict, cc: str, fails: list[str]) -> tuple[int, int]:
-    """一般人區（前置＋〇～四章）：大小、單行、禁用詞、未證實標記、必備元素。回傳 (行數, 字元)。"""
+    """一般人區（〇～四章，不含前置）：大小、單行、禁用詞、未證實標記、必備元素。回傳 (行數, 字元)。"""
     keys = [k for k in PLAIN if k in sec]
     if not keys:
         return 0, 0
@@ -604,15 +616,14 @@ def check_plain(lines: list[str], sec: dict, cc: str, fails: list[str], warns: l
 def cmd_check(a) -> int:
     cc = valid_cc(a.cc)
     path = Path(a.file).resolve() if a.file else REPO / f"{cc}_state" / "AnalysisResult.md"
-    today = dt.date.fromisoformat(a.today) if a.today else dt.datetime.now(TZ8).date()
+    try:
+        today = dt.date.fromisoformat(a.today) if a.today else dt.datetime.now(TZ8).date()
+    except ValueError:
+        sys.exit(f"[錯誤] --today 要寫成 YYYY-MM-DD：{a.today}")
     if not path.is_file():
         out(f"# check\n- ❌ 找不到檔案：{path}")
         return 1
-    try:
-        text = read_text(path)
-    except UnicodeDecodeError:
-        out(f"# check\n- ❌ 不是 UTF-8 編碼：{path}")
-        return 1
+    text = read_text(path)
     lines = text.splitlines()
     fails: list[str] = []
     warns: list[str] = []
@@ -799,8 +810,9 @@ def cmd_series(a) -> int:
         if want and len(months) > want:
             out(f"- ⚠️ 超過 {want} 個月：寫回 <OUT> 時刪最舊 {len(months) - want} 個月（SKILL.md §5.4，序列長度固定）")
         stats = {}
+        full_m, full_v = fill_gaps(months, b["values"], len(b["regions"]))
         for k, reg in enumerate(b["regions"]):
-            st = region_stats(months, [row[k] for row in b["values"]])
+            st = region_stats(full_m, [row[k] for row in full_v])
             stats[reg] = st
             flag = "" if st["eligible"] else "｜⚠️ 最近 12 個月連續 N/A ≥ 3，不得參與判定"
             out(f"- {reg}：累計 {pct(st['cum'], True)}｜自高點 {pct(st['from_peak'], True)}（高點 {st['peak_m']}）"
@@ -897,7 +909,21 @@ def cmd_selftest(_a) -> int:
             if must not in ref:
                 fails.append(f"references/{cc}.md 缺「{must}」")
 
-    # 4. 兩份 Skill 相同
+    # 4. 計算與比對
+    demo = ["- **租金 60 個月 MoM 序列（甲｜乙；新 → 舊）**", "  - 2026-06：+0.10%｜−0.10%", "  - 2026-05：+0.10%｜−0.10%",
+            "  - 2026-03：+0.10%｜−0.10%", "  - 2026-02：+0.10%｜−0.11%"]
+    b = parse_series(demo)[0][0]
+    full_m, full_v = fill_gaps(b["months"], b["values"], 2)
+    if len(full_m) != 5 or region_stats(full_m, [r[0] for r in full_v])["pass4"]:
+        fails.append("series：中間缺一個月時不可算連續 4 個月達標")
+    demo[3:3] = ["  - 2026-04：+0.10%｜−0.10%"]
+    b = parse_series(demo)[0][0]
+    if [region_stats(b["months"], [r[k] for r in b["values"]])["streak"] for k in (0, 1)] != [5, 4]:
+        fails.append("series：達標門檻 −0.10% 或連續月數算錯")
+    tick = {"某某（401A）": 1, "（00823）": 1, "2971.T": 1, "401A.T": 1, "負債 46.8%": 0, "（12-23）": 0}
+    fails += [f"TICKER_RE 對「{s}」判斷錯" for s, want in tick.items() if bool(TICKER_RE.search(s)) != bool(want)]
+
+    # 5. 兩份 Skill 相同
     s = SKILL_DIR.as_posix()
     twin = Path(s.replace("/.claude/", "/.agents/") if "/.claude/" in s else s.replace("/.agents/", "/.claude/"))
     if twin == SKILL_DIR or not twin.is_dir():

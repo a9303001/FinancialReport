@@ -34,6 +34,7 @@ import calendar
 import datetime as dt
 import glob
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -98,7 +99,10 @@ def months_ago(d: dt.date, n: int) -> dt.date:
 
 
 def parse_today(s: str | None) -> dt.date:
-    return dt.date.fromisoformat(s) if s else dt.datetime.now(TZ8).date()
+    try:
+        return dt.date.fromisoformat(s) if s else dt.datetime.now(TZ8).date()
+    except ValueError:
+        sys.exit(f"[錯誤] --today 要寫成 YYYY-MM-DD：{s}")
 
 
 def parse_published(s) -> dt.date | None:
@@ -178,7 +182,7 @@ def known_urls(folder: Path) -> list[str]:
     if idx.exists():
         for line in idx.read_text(encoding="utf-8", errors="replace").splitlines():
             if line.startswith("|"):
-                urls.update(re.findall(r"\[link\]\((https?://[^)]+)\)", line))
+                urls.update(re.findall(r"\[link\]\((https?://.+?)\) \|", line))
     for md in iter_files(folder):
         if md.suffix.lower() == ".md" and md.name not in PROTECTED:
             u = read_meta(md).get("url")
@@ -198,7 +202,7 @@ def cmd_window(a) -> int:
     out(f"- 當月彙整檔：{today:%Y%m}_{cc.upper()}_{DIGEST_MARK}.md")
     olds = [p.name for p in iter_files(folder)
             if not (p.name in PROTECTED and p.parent == folder)
-            and (prefix_date(p.name)[0] or today) < start]
+            and file_date(p)[0] < start]  # 與 purge 同一個判斷
     out(f"- 窗口外待 purge：{len(olds)} 個" + ("（先跑 purge --apply）" if olds else ""))
     urls = known_urls(folder)
     if a.scratch:
@@ -488,8 +492,12 @@ def load_manifests(patterns):
             text = f.read_text(encoding="utf-8-sig").strip()
             if not text:
                 continue
-            if f.suffix.lower() == ".jsonl":
-                entries += [json.loads(l) for l in text.splitlines() if l.strip()]
+            if f.suffix.lower() == ".jsonl":  # 一行壞掉（例：寫到一半斷線）不可連累其他行
+                for no, l in enumerate(text.splitlines(), 1):
+                    try:
+                        entries += [json.loads(l)] if l.strip() else []
+                    except ValueError as e:
+                        bad.append(f"{f} 第 {no} 行：{e}")
             else:
                 data = json.loads(text)
                 entries += data if isinstance(data, list) else [data]
@@ -520,9 +528,9 @@ def read_meta(md: Path) -> dict:
     if META_MARK not in head:
         return meta
     for key, pat in (("title", r"\*\*標題\*\*：(.*)"), ("publisher", r"\*\*來源\*\*：([^｜\n]*)"),
-                     ("url", r"\[原文\]\(([^)]*)\)"), ("published", r"\*\*發布日\*\*：(.*)"),
+                     ("url", r"\[原文\]\((.*)\)[ \t]*$"), ("published", r"\*\*發布日\*\*：(.*)"),
                      ("type", r"\*\*類型\*\*：(.*)")):
-        mm = re.search(pat, head)
+        mm = re.search(pat, head, re.M)
         if mm:
             meta[key] = mm.group(1).strip()
     return meta
@@ -602,7 +610,7 @@ def cmd_finalize(a) -> int:
         sort_key = d.isoformat() if d else (shown if shown != "N/A" else "")
         rows.append((shown,
                      meta.get("type") or ("Digest" if DIGEST_MARK in md.name else "N/A"),
-                     meta.get("publisher") or "N/A",
+                     (meta.get("publisher") or "N/A").replace("|", "／"),
                      (meta.get("title") or md.stem).replace("|", "／"),
                      md.relative_to(folder).as_posix(),
                      meta.get("url") or "",
@@ -617,7 +625,7 @@ def cmd_finalize(a) -> int:
         idx.append(f"| {r[0]} | {r[1]} | {r[2]} | {r[3]} | [{Path(r[4]).name}]({r[4].replace(' ', '%20')}) | {link} |")
     (folder / "0.Index.md").write_text("\n".join(idx) + "\n", encoding="utf-8")
     out("# finalize")
-    out(f"- manifest：讀入 {len(files)} 份、{len(manifest)} 筆" + (f"｜⚠️ 讀取失敗 {len(bad)} 份" if bad else ""))
+    out(f"- manifest：讀入 {len(files)} 份、{len(manifest)} 筆" + (f"｜⚠️ 讀取失敗 {len(bad)} 處" if bad else ""))
     out(f"- 補來源標頭 {tagged} 份｜整理（移除失效圖片／多餘空行）{cleaned} 份｜索引 {len(rows)} 筆 → 0.Index.md")
     for b in bad:
         out(f"  - ⚠️ manifest 讀取失敗：{b}")
@@ -698,7 +706,7 @@ def cmd_selftest(_) -> int:
         ("封鎖頁", quality("Just a moment " * 30, ".html")[0], False),
         ("CID 亂碼", quality("(cid:12)" * 60, ".pdf")[0], False)) if got != want]
     body = "正文內容" * 60
-    with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.TextIOWrapper(io.BytesIO(), "utf-8")):
+    with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.TextIOWrapper(io.BytesIO(), "utf-8")) as cap:
         f, s = Path(tmp) / "jp_state", Path(tmp) / "s"
         f.mkdir()
         for n in ("20261215_News_A_x.md", "20261101_News_B_old.md", "AnalysisResult.md",
@@ -715,14 +723,30 @@ def cmd_selftest(_) -> int:
         if left != {"202611_JP_輿情新聞.md", "202612_JP_輿情新聞.md", "20261215_News_A_x.md", "AnalysisResult.md"}:
             bad.append(f"purge --apply 後剩 {left}")
         s.mkdir()
-        (s / "m1.jsonl").write_text(json.dumps({"file": "20261215_News_A_x.html", "url": "https://e.com/a",
-                                                "published": "2026-12-15", "type": "News"}) + "\n", encoding="utf-8")
+        (s / "m1.jsonl").write_text(json.dumps({"file": "20261215_News_A_x.html", "url": "https://e.com/a_(b)",
+                                                "publisher": "A|B", "published": "2026-12-15", "type": "News"})
+                                    + '\n{"file": "壞掉的一行', encoding="utf-8")
+        if len(load_manifests(ns.manifest)[1]) != 1:
+            bad.append("manifest 有一行壞掉時，其他行要照讀")
         cmd_finalize(ns)
+        if "| A／B |" not in (f / "0.Index.md").read_text(encoding="utf-8"):
+            bad.append("索引的來源欄含 | 會撐破表格")
         cmd_window(ns)
-        if (s / "state_known_urls.txt").read_text(encoding="utf-8").strip() != "https://e.com/a":
-            bad.append("finalize → window 的已收 URL 清單不對")
+        if (s / "state_known_urls.txt").read_text(encoding="utf-8").strip() != "https://e.com/a_(b)":
+            bad.append("finalize → window 的已收 URL 清單不對（含括號的網址不可截斷）")
         if cmd_check(ns) != 0:
             bad.append("check 應全部通過")
+        try:
+            parse_today("2026-13-01")
+            bad.append("--today 日期錯誤要報錯")
+        except SystemExit:
+            pass
+        (f / "無日期.md").write_text(body, encoding="utf-8")
+        os.utime(f / "無日期.md", (0, 0))
+        cmd_window(ns)
+        if "窗口外待 purge：1 個" not in cap.buffer.getvalue().decode("utf-8"):
+            bad.append("window 的待 purge 數要和 purge 一致（無日期前綴的檔也算）")
+        (f / "無日期.md").unlink()
         (f / "x.pdf").write_bytes(b"%PDF")
         if cmd_check(ns) != 1:
             bad.append("殘留 PDF 時 check 應失敗")

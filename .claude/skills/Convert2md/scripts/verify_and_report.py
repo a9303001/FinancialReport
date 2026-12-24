@@ -2,7 +2,7 @@
 """Convert2md 步驟 4：品質檢查 + 刪檔 + 寫 <REPO>/Log/conversion_summary.md。
 
 用法：python verify_and_report.py <SCRATCH>/convert_tasks.json
-      python verify_and_report.py selftest        # 離線自檢（含 scan_pending.py）
+      python verify_and_report.py selftest        # 離線自檢（含 scan_pending.py、html2md.py）
   成功（文字 ≥ 200 字、CID 未超標）→ 移除指向 pdf_images/ 的死圖連結、刪來源 PDF／HTML
   CID 亂碼（佔比 ≥ 5% 或 ≥ 50 次）、0 KB 或文字過少 → 刪 .md、保留來源檔
   最後刪 <SCRATCH>/pdf_images/。只用標準函式庫。
@@ -103,8 +103,9 @@ def run(tasks):
 
 
 def selftest():
-    """暫存資料夾裡放 5 份假 PDF，跑 scan_pending → 本檔，確認誰被刪、誰被留。"""
-    scan = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scan_pending.py")
+    """暫存資料夾裡放假 PDF，跑 scan_pending → 本檔，確認誰被刪、誰被留；另測同名來源與 html2md。"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    scan = os.path.join(here, "scan_pending.py")
     body = "營業收入 1,234 " * 40
     cases = {  # 檔名: (轉出的 .md 內容, 來源 PDF 要留嗎, .md 要留嗎)
         "good": (body, False, True), "image": ("![](/s/pdf_images/a.png)\n" + body, False, True),
@@ -136,9 +137,25 @@ def selftest():
                 bad.append("image：死圖連結沒移除")
             if "只轉出 3 字" not in text or not os.path.exists(os.path.join(co, "done.pdf")):
                 bad.append("報告原因或已轉換檔處理不對")
+        # 同名的 X.htm 與 X.pdf 只能列一個（列兩個會互相覆寫 .md，然後兩個來源都被刪）；檔名含日文時 cp950 不可中斷
+        dup, name = os.path.join(tmp, "repo", "CF"), "説明資料"
+        os.makedirs(dup)
+        for ext, text in ((".htm", "<table><tr><td>A</td><td/><td>7</td></tr><tr><td>B</td><td>5</td><td>8</td></tr>"),
+                          (".pdf", "%PDF")):
+            open(os.path.join(dup, name + ext), "w", encoding="utf-8").write(text)
+        r = subprocess.run([sys.executable, scan, os.path.join(tmp, "repo"), scratch, dup, "--html"],
+                           capture_output=True, env=dict(os.environ, PYTHONIOENCODING="cp950"))
+        pend = json.loads(read(os.path.join(scratch, "convert_tasks.json")))["pending"]
+        if r.returncode or [os.path.splitext(t["src"])[1] for t in pend] != [".htm"]:
+            bad.append(f"同名 .htm／.pdf：應只列 .htm，得到 {[t['src'] for t in pend]}（結束碼 {r.returncode}）")
+        # html2md：沒有 </table> 的檔仍要輸出表格，<td/> 要占一欄
+        md = os.path.join(dup, name + ".md")
+        subprocess.run([sys.executable, os.path.join(here, "html2md.py"), md[:-3] + ".htm", md], capture_output=True)
+        if not os.path.exists(md) or "| A |  | 7 |" not in read(md):
+            bad.append("html2md：未關閉的表格或 <td/> 處理不對")
     for b in bad:
         print("FAIL", b)
-    print(f"selftest：{'FAIL' if bad else 'OK'}（{len(cases)} 個案例）")
+    print(f"selftest：{'FAIL' if bad else 'OK'}（{len(cases) + 2} 個案例）")
     return 1 if bad else 0
 
 

@@ -2,7 +2,7 @@
 
 # Routines — StockAnalysis 每日輪替深度分析
 
-> **做什麼**：依台北時間「今天是幾號」，從 §7 輪替表取出當日所有公司，逐間執行 `StockAnalysis` Skill，整份重寫 `<公司資料夾>/AnalysisResult.md`，驗收通過就 commit＋push。今天沒有對應公司（§7 寫「不執行」的日期，目前是 13、31 日）就直接結束。
+> **做什麼**：依台北時間「今天是幾號」，從 §7 輪替表取出當日所有公司，逐間執行 `StockAnalysis` Skill，整份重寫 `<公司資料夾>/AnalysisResult.md`，驗收通過就 commit＋push。今天沒有對應公司（§7 寫「不執行」）就直接結束。
 > **讀者**：要下買賣決定的投資人。只看第 1 段（30 秒）就知道要不要動作；看完第 1–3 段（約 3 分鐘）就能做決定（§3）。
 > **執行模式**：全自動，中途不停下來問使用者；遇錯記錄後繼續，依序走完 Step 0～5。
 > **分工**：本檔管「今天做誰、怎麼驗收、怎麼交付」；版面與分析細節以 `.claude/skills/StockAnalysis/SKILL.md`（下稱 SKILL）為準，本檔只摘要並標出章節。
@@ -87,7 +87,7 @@ Step 5  逐間 commit & push → 全部做完後回覆摘要（§6）
 ### Step 1 — 鎖定今日公司
 
 - 取「日」（1～31），在 §7 找標題為「執行日期 {日}」的小節，取出底下**所有**公司（例：1 日、14 日各有 2 間），依表上順序執行。
-- 如果該小節寫「不執行」（目前是 13、31 日），就直接結束。
+- 如果該小節寫「不執行」，就直接結束。
 
 ### Step 2 — 前置盤點（每間公司各做一次；缺東西也不停下）
 
@@ -138,7 +138,7 @@ git commit -m "StockAnalysis: 執行日期 {日} - {COMPANY_NAME}"   # 例：Sto
 
 - 只 add 該公司資料夾（`AnalysisResult.md`、`sector.md`、SKILL §7 修正過的同資料夾 md），不用 `git add -A`，避免帶進暫存檔或別的變更。
 - **推送**依 `github` Skill §1.3：先 merge 最新 `master`，雲端推工作分支並開 PR（會自動合併進 `master`），本機推 `master`。不 force push。
-- push 被拒 → `git fetch origin <分支> && git merge --no-edit FETCH_HEAD` 後重推；網路失敗重試最多 4 次（間隔 2／4／8／16 秒）。
+- push 被拒 → `git fetch origin <分支> && git merge --no-edit FETCH_HEAD` 後重推；網路失敗的重試規則同 Step 0 第 2 點。
 - （選配）執行日誌 `Log/StockAnalysis_Summary_{yyyyMMdd}.md`：本輪公司、成功／失敗、檢查器結果與實測行數、資料缺口。
 
 ---

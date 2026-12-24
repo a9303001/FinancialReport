@@ -95,6 +95,7 @@ gh api "repos/a9303001/FinancialReport/pulls?state=open&per_page=100" --jq '.[] 
 - **`.github/workflows/auto-merge.yml`（Auto merge into master）**：
   - 推任何非 `master` 分支，或開／更新 PR 時，自動關閉重複 PR、建 PR、重試合併進 `master`，並用 REST API 刪除已合併分支。
   - 每 15 分鐘掃描所有 open PR 並清理已合併分支；只處理同 repo 且 base 為 `master` 的 PR，不處理 fork 的 PR。
+  - 和 `master` 有衝突時不會合併，只在 PR 留一則「❌ auto-merge」留言（同一 PR 只留一次）→ 在工作分支重做 §1.3 第 1 步，解掉衝突再推。
   - 草稿 PR 會被自動轉成正式再合併，所以推上去的分支都要當作「會進 `master`」；還不能合併的內容先不要推。
 - **`.github/workflows/sync-gdrive.yml`（Sync to Google Drive）**：
   - 直推 `master` 或 `auto-merge` 成功時觸發，另每天台灣 03:43 保底執行一次；用 `rclone` 把 `master` 單向同步到 Google Drive，同一個 commit 用 `gdrive-synced-<SHA>` 快取避免重傳。
@@ -158,5 +159,5 @@ gh api "repos/a9303001/FinancialReport/pulls?state=open&per_page=100" --jq '.[] 
 
 ## 6. 變更紀錄
 
+- 2026-12-24（RewriteDocs 第 4 輪）：補 `auto-merge.yml` 遇衝突的行為；經驗庫 10 條都已寫進本檔，全部移除。
 - 2026-12-24（RewriteDocs 第 2 輪）：補雲端合併 PR 的 REST 寫法；同步指令改用 `docs_check.py sync`；lessons 拆長行、刪一次性證據。
-- 2026-12-24（RewriteDocs）：推送目的地改成與 `README.md` 一致（雲端推工作分支＋PR，本機推 `master`）；補 Claude Code 雲端 `gh` 只能用 REST、草稿 PR 也會被自動合併；`git add -A` 帶明確路徑可用（與 `hkexnews` §1 一致）。

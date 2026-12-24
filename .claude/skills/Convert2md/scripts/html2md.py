@@ -141,9 +141,8 @@ class H2M(HTMLParser):
                 self._flush()
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag.lower() in VOID:
-            self.handle_starttag(tag, attrs)
-        # 自閉合的非 void 元素（如 <div/>）不影響結構
+        self.handle_starttag(tag, attrs)
+        self.handle_endtag(tag)  # XHTML 的 <td/>、<p/>：空格子要占一欄，否則後面的數字會錯欄；void 元素會被忽略
 
     def _close_cell(self) -> None:
         if self.cell_stack:
@@ -193,6 +192,8 @@ class H2M(HTMLParser):
         self._emit_text(re.sub(r"\s+", " ", data))
 
     def result(self) -> str:
+        while self.tables:  # 檔案沒有 </table>（被截斷）：把已讀到的表格輸出，不可默默丟掉
+            self._end_struct("table", inside_hidden=False)
         self._flush()
         lines = []
         for blk in self.out:

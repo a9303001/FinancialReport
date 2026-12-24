@@ -68,11 +68,11 @@ MCP 分兩類，故障原因與修法不同：
 | 1 | 建立／確認公司資料夾，跑 `inventory.py` 盤點；讀該市場的 `references/` 檔 | §6、§7.1 |
 | 2 | 下載最新財報（日股 edinet、港股 hkexnews、美股 edgar、台股 mops） | §7 |
 | 3 | 收集近三個月輿情與新聞 | §8 |
-| 4 | 呼叫 `Convert2md` 轉 Markdown，跑 `check_md.py` 驗證 | §9 |
+| 4 | 呼叫 `Convert2md` 轉 Markdown，跑下載 skill 的 `verify` 或 `check_md.py` 驗證 | §9 |
 | 5 | 自我檢查並修正 Skill／腳本（`selfcheck.py --fix` + 修 issues 清單） | §10 |
 | 6 | 寫執行報告、commit、push | §11 |
 
-多家公司同日執行：每家一個子代理人做 Phase 1～4，主代理人統一做 Phase 0、5、6。
+多家公司同日執行：每家一個子代理人做 Phase 1～4，主代理人統一做 Phase 0、5、6；沒有子代理工具時依序一家一家做。
 
 - 子代理人呼叫 `Convert2md` 時照該 skill 步驟 1 改用自己的 `<SCRATCH>/c2m_{TICKER}/`，否則共用的 `convert_tasks.json` 會被另一家覆寫、刪錯公司的 PDF [2026-12]。
 - `Log/conversion_summary.md` 只會留下最後一家，所以報告 §6 以各子代理人的回報為準。
@@ -106,7 +106,7 @@ MCP 分兩類，故障原因與修法不同：
 | `needs you to sign in again`、`Customer is not active`、401 | 連接器授權過期或帳號停用 | 停用，報告請使用者重新登入／檢查帳號 |
 | Firecrawl `HTTP 402`、`Insufficient credits` | 額度用盡 | 停用 Firecrawl |
 | Apify `Monthly usage hard limit exceeded` | 月額度用盡 | 停用所有 Actor |
-| Bright Data `Residential Failed (bad_endpoint)` | 帳號未完成 KYC | 只停用需要 residential 的站（雪球、LIHKG），其他照用 |
+| Bright Data `Residential Failed (bad_endpoint)` | 帳號未完成 KYC | 只停用需要 residential 的站（雪球單篇，改走 `references/sites_hk_cn.md` §5.6 第 2 步），其他照用 |
 | Bright Data `502 origin_bad_gateway` | 閘道暫時故障，不算帳號級 | 照 §3.1 試 2 次即換，不空等 `retry_after` |
 | Bright Data 預檢 `Page timed out ... did not load within 45 s`（連 `example.com` 也逾時） | 暫時性逾時，不是帳號級（2026-12-05 預檢逾時後，同輪仍成功抓到雪球單篇） | 列為「可用（預檢逾時）」，本輪照用；個別站點再失敗才照 §3.1 換工具 [2026-12] |
 | 雲端代理回 `connect_rejected`（`curl` rc=56，host 未放行） | 環境網路政策擋直連，不是網站封鎖 | 本輪該 host 改走 MCP；新聞與公告頁用 `firecrawl_scrape` 的 `query` 格式只取正文（§3.1）；財報 PDF 無法落地時，報告列檔名與網址供下次補抓 |
@@ -250,7 +250,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 | PDF 開頭不是 `%PDF`（封鎖頁 HTML） | 刪除，照 §3 換工具或來源 |
 | 網路錯誤 | 照 §3.3 |
 
-- PDF 階段用 `pdfinfo` 看頁數與 Producer；轉 md 後統一用 `check_md.py`（§9）做名稱與 CID 檢查。日文 PDF 的好壞也用這兩步判斷，因為 `pdftotext` 常因缺 Adobe-Japan1 字型而失敗。
+- PDF 階段用 `pdfinfo` 看頁數與 Producer；轉 md 後用下載 skill 的 `verify` 或 `check_md.py`（怎麼分見 §9）做名稱與 CID 檢查。日文 PDF 的好壞也用這兩步判斷，因為 `pdftotext` 常因缺 Adobe-Japan1 字型而失敗。
 - **語言版本**：港股英文版優先，因為 `_c.pdf` 常有 `(cid:` 亂碼、英文版通常乾淨。台股由 mops skill 決定（中文優先、英文備援；TWSE 中文 PDF 2026-11 實測 0 個 `(cid:`）。日股 EDINET 的日文 PDF（Producer = EDINET）實測 0 個 `(cid:`，直接用。
 - 保留原始副檔名（`.pdf`／`.html`），轉檔交給 Convert2md，不手動改成 `.md`。
 
@@ -273,7 +273,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 2. **預覽**：`E list --code {TICKER}`，確認公司、期別、預定檔名。一般日股預設 2 份有報 + 1 份半期報；J-REIT 自動 3 份有報、0 份半期報，不用加參數。公司資料夾不是唯一以代碼開頭時，下一步加 `--out "<資料夾>"`。
 3. **下載**：`E download --code {TICKER}`（既有檔判定與 `_EDINET` 並存見 edinet §5）。
    - 有新 PDF 時最後印 `CONVERT2MD_SCOPE=<資料夾>`；沒印就跳過第 5 步轉檔。
-   - 份數不足（新上市、變更決算期、延期提出）→ 加 `--full-scan` 再跑；還不足就寫進報告 §3。
+   - 份數不足 → 加大 `--days`（例：`--days 1200`）再跑；份數夠但最新一期沒出現 → 加 `--full-scan` 再跑（原因見 edinet §1 步驟 4）；還缺就寫進報告 §3。
 4. **補最新一期速報**：EDINET 自 2024/4 起沒有第 1、第 3 四半期報告書，所以查株探開示清單（`references/sites_jp.md` §4.4 株探條）有沒有比 EDINET 最新一份更新的決算短信（Q1/Q3、有報出來前的通期決算、J-REIT 有報出來前的決算短信）。
    - 有就下載：一般日股命名 `{TICKER}_Quarter_{FY}Q{N}`（通期決算短信 = `Q4`），J-REIT `{TICKER}_Quarter_{YYYY}{Mon}`。
    - 已存在就跳過。
@@ -317,7 +317,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 
 ### 8.2 來源（依市場；抓不到照 §3 處理並照 §8.5 記錄，不當成「沒資料」略過）
 
-- **台股**：鉅亨網（§5.1）、MoneyDJ、經濟日報、PTT 股市板、Dcard、Mobile01、股市爆料同學會（§5.2）、財報狗、HiStock。
+- **台股**：鉅亨網（§5.1）、MoneyDJ、經濟日報、PTT 股市板、Dcard、Mobile01、股市爆料同學會（§5.2）、財報狗；HiStock 只用來取股數與 PE／PB，沒有可用的討論區（§4.2）。
 - **美股**：Yahoo Finance（§4.1）、Reuters、Bloomberg、Seeking Alpha、Reddit（§5.3）、X、分析師評級（§4.1）。ADR 另查母國公告（SEC 6-K）與母國媒體／社群。
 - **港股／中國**：富途、AAStocks、新浪港股新聞、HKEX 權益披露、雪球（§5.6）、東方財富股吧（§5.5）、moomoo、LIHKG、香港經濟日報。
 - **日股**：日經、Yahoo JP 掲示板／株つぶやき／ニュース、株探、みんかぶ、5ch、note、Shared Research、東洋経済；J-REIT 加 JAPAN-REIT.COM。
@@ -381,13 +381,13 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
    - `edgar.py` 另印 `CONVERT2MD_HTML=1` 時，`scan_pending.py` 加 `--html`。
 2. 呼叫 `Convert2md` Skill，並給 `<SCOPE>` = `<資料夾>`，因為不給會掃整個 repo，連 `History/`、`Prompt/` 等不相干資料夾的 PDF 也轉掉並刪除。
    - `save_path` 填完整 `.md` 檔案路徑（如 `<資料夾>/{TICKER}_Quarter_2026Q3.md`）；150 頁以上逾時不重送，細節見 `.claude/skills/Convert2md/SKILL.md` 步驟 3b 與錯誤處理表 [2026-11]。
-3. 對每個新 `.md` 跑驗證（同時清掉指向暫存 `pdf_images/` 的圖片連結、補來源標頭）：
+3. 株探決算短信、官網 IR、富途等**不是下載 skill 抓的**新 `.md`，跑 `check_md.py`（同時清掉指向暫存 `pdf_images/` 的圖片連結、補來源標頭）：
    ```bash
-   python <SK>/scripts/check_md.py --names "{公司名},{英文名},{TICKER}" --source "{原始網址或 EDINET docID}" "<資料夾>/{檔名}.md"
+   python <SK>/scripts/check_md.py --names "{公司名},{英文名},{TICKER}" --source "{原始網址}" "<資料夾>/{檔名}.md"
    ```
    `FAIL` → 依 §7.2 處置（刪 md 與 PDF、換英文版或換來源），寫進報告 §4。CID 亂碼的 md 已被 `Convert2md` 刪掉、PDF 保留 → 換來源後刪該 PDF。
-4. 例外：
-   - 台股 mops 落地的檔改跑 `mops.py verify`（§7.7）。
+4. 其他檔：
+   - 下載 skill 抓的檔跑各自的 `verify`：`edinet.py`（§7.4）、`hkexnews.py`（§7.5）、`edgar.py`（§7.6）、`mops.py`（§7.7）。
    - SEC 的 HTML／iXBRL 一律用 `Convert2md --html`（`.claude/skills/Convert2md/scripts/html2md.py`）轉、再跑 `edgar.py verify`，不自己手轉。
    - 其他不經 Convert2md 的 Markdown 同樣要跑第 3 步。
 
@@ -414,7 +414,7 @@ Phase 0 開 `<SCRATCH>/collectStk_issues.md`，每遇到下列狀況就立刻記
 2. 逐條處理 issues 清單與 selfcheck 的 ERROR：
    - **找根因**：哪個檔哪一段錯？（站點知識 → `references/`；流程 → `SKILL.md`；程式 → 腳本）
    - **直接改**：用 `Edit` 改正確的位置（規則見 §10.4）。
-   - **驗證**：用本輪的真實資料把受影響的步驟重跑一次（腳本：重跑原指令或 `--dry-run`；網址：`curl`／MCP 試 1 次）。通過才算修好；無法驗證（如需要使用者帳號）→ 該列寫 `[未驗證]` 並在報告說明。
+   - **驗證**：用本輪的真實資料把受影響的步驟重跑一次（腳本：先跑該腳本的 `selftest`，再重跑原指令或 `--dry-run`；網址：`curl`／MCP 試 1 次）。通過才算修好；無法驗證（如需要使用者帳號）→ 該列寫 `[未驗證]` 並在報告說明。
 3. 再跑一次 `selfcheck.py --fix`，直到 `0 error`。WARN 可留，但要列進報告。只寫有證據的修正，因為沒有證據的推測會誤導下一輪。
 
 ### 10.3 可以改／不可以改

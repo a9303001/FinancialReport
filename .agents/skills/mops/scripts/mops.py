@@ -54,7 +54,7 @@ for _s in (sys.stdout, sys.stderr):  # Windows 主控台 cp950 印不出部分�
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/125.0 Safari/537.36")
 DOC = "https://doc.twse.com.tw/server-java/t57sb01"
-PDF_URL_RE = re.compile(r"https?://doc\.twse\.com\.tw/pdf/[\w.-]+?\.pdf", re.I)
+PDF_URL_RE = re.compile(r"(?:https?://doc\.twse\.com\.tw)?(/pdf/[\w.-]+?\.pdf)", re.I)
 OPENAPI = [  # (url, 市場, 欄位對照)
     ("https://openapi.twse.com.tw/v1/opendata/t187ap03_L", "上市",
      {"code": "公司代號", "name": "公司名稱", "abbr": "公司簡稱", "en": "英文簡稱",
@@ -409,6 +409,17 @@ def existing_cover(folder: Path, row: dict, ticker: str, market: str) -> tuple[P
     return None, weak
 
 
+def target_cover(folder: Path, target: str) -> tuple[Path | None, Path | None]:
+    """ingest --target（不在清單裡、沒有期別）用：同名檔合格 → 已有；不合格 → 佔名檔。"""
+    weak = None
+    for p in (folder / f"{target}.md", folder / f"{target}.pdf"):
+        if p.is_file():
+            if is_strong_md(p) if p.suffix == ".md" else p.stat().st_size >= MIN_REPORT_BYTES:
+                return p, None
+            weak = weak or p
+    return None, weak
+
+
 def find_company_folder(c: dict) -> list[Path]:
     code, abbr = c["code"], re.sub(r"[*＊]", "", c.get("abbr") or "")
     out = []
@@ -560,12 +571,24 @@ def refresh_cover(plan: dict) -> None:
         it["status"] = "covered" if cov else "pending"
 
 
+def needs_fetch(it: dict, force: bool) -> bool:
+    """要不要下載：資料夾沒有合格檔才抓。本次已落地（saved）的檔也算已有，重跑 download 不重抓。"""
+    return force or not it.get("cover")
+
+
+def unconverted(plan: dict) -> list[str]:
+    """已有、但還是 PDF（上次下載後沒轉檔）的檔名。"""
+    folder = Path(plan["folder"])
+    return [it["cover"] for it in plan["selected"] if (it.get("cover") or "").lower().endswith(".pdf")
+            and not (folder / it["cover"]).with_suffix(".md").is_file()]
+
+
 # ---------------------------------------------------------------- Log
 ERROR_HEADER = """# MOPS 錯誤報告
 
 > 由 `.claude/skills/mops/scripts/mops.py` 自動寫入，最新在最上面（最多 50 筆）。不含任何 token。
 > 種類：`NETWORK`、`NOT_FOUND`、`AMBIGUOUS`、`PARSE_ERROR`（清單解析不到檔案）、`SIZE_MISMATCH`（落地檔大小與清單不同）、
-> `APIFY_AUTH`／`APIFY_ERROR`、`NO_PLAN`、`LEARNED_CORRUPT`、`SCRIPT_BUG`／`SELFTEST_FAIL`（→ AI 依 SKILL.md §9 自我修正）。
+> `APIFY_AUTH`／`APIFY_ERROR`、`NO_PLAN`、`BAD_ARGS`、`LEARNED_CORRUPT`、`SCRIPT_BUG`／`SELFTEST_FAIL`（→ AI 依 SKILL.md §9 自我修正）。
 
 <!-- entries -->
 """
@@ -616,6 +639,8 @@ def _detect_env(code: str, force: str | None) -> tuple[str, bytes | None, str]:
 
 
 def _cmd_plan(a) -> int:
+    if miss := [f for f in a.html or [] if not Path(f).is_file()]:
+        raise MopsError("BAD_ARGS", f"--html 的檔案不存在：{'、'.join(miss)}")
     c = resolve_company(a.code, a.name)
     code = c["code"]
     folder, will_create = resolve_folder(c, a.out)
@@ -737,6 +762,9 @@ def _cmd_plan(a) -> int:
     write_summary(L)
     print(f"[mops] 計畫已存：{plan_path(code)}")
     print(f"[mops] NEXT → `mops.py download --code {code}`" if pend else "[mops] 全部已有，免下載")
+    if not pend and (left := unconverted(plan)):
+        print(f"[mops] 但 {'、'.join(left)} 還沒轉檔 → 跑 Convert2md skill，<SCOPE>：")
+        print(f"CONVERT2MD_SCOPE={folder}")
     return 0
 
 
@@ -748,6 +776,12 @@ def _self_rel() -> str:
 
 
 # ---------------------------------------------------------------- download
+def find_pdf_url(page: str) -> str | None:
+    """step=9 頁面的 PDF 連結。TWSE 原始頁是相對路徑（href='/pdf/…'），Firecrawl 會補成完整網址，兩種都認。"""
+    m = PDF_URL_RE.search(page)
+    return f"https://doc.twse.com.tw{m.group(1)}" if m else None
+
+
 def _write_atomic(dest: Path, data: bytes) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=".mops_", suffix=".part")
@@ -778,21 +812,21 @@ def _try_direct(plan: dict, it: dict) -> bytes:
     st, page, ct = http_req(it["step9"], timeout=45)
     if st != 200 or is_block_page(page):
         raise MopsError("BLOCKED", "step=9 被封鎖")
-    m = PDF_URL_RE.search(decode_html(page, ct))
-    if not m:
+    link = find_pdf_url(decode_html(page, ct))
+    if not link:
         raise MopsError("PARSE_ERROR", "step=9 頁面找不到 doc.twse.com.tw/pdf/ 連結", url=it["step9"])
-    it["pdf_url"] = m.group(0)
-    st, data, _ = http_req(m.group(0), headers={"Referer": DOC}, timeout=180)
+    it["pdf_url"] = link
+    st, data, _ = http_req(link, headers={"Referer": DOC}, timeout=180)
     return data
 
 
 def _try_apify_rest(plan: dict, it: dict, tok: str) -> bytes:
     page, _ = apify_fetch(it["step9"], "html", tok)
-    m = PDF_URL_RE.search(str(page))
-    if not m:
+    link = find_pdf_url(str(page))
+    if not link:
         raise MopsError("PARSE_ERROR", "Apify 取回的 step=9 頁面沒有 PDF 連結", url=it["step9"])
-    it["pdf_url"] = m.group(0)
-    data, _ = apify_fetch(m.group(0), "raw", tok)
+    it["pdf_url"] = link
+    data, _ = apify_fetch(link, "raw", tok)
     return data if isinstance(data, bytes) else b""
 
 
@@ -809,7 +843,7 @@ def _cmd_download(a) -> int:
     tok = apify_token()
     done, need = [], []
     for it in plan["selected"]:
-        if it["status"] == "covered" and not a.force:
+        if not needs_fetch(it, a.force):
             print(f"  [skip] {it['target']}：已有 {it['cover']}")
             continue
         ok = False
@@ -862,7 +896,7 @@ def _cmd_download(a) -> int:
         print("\nNEED_MCP=pdf")
     sp = write_summary(L)
     print(f"[mops] 執行報告：{sp}")
-    if done:
+    if done or unconverted(plan):
         print("[mops] NEXT → 跑 Convert2md skill，<SCOPE> 用下面這個資料夾，轉完再 `mops.py verify`：")
         print(f"CONVERT2MD_SCOPE={folder}")
     return 4 if need else 0
@@ -875,7 +909,10 @@ def read_payload(src: Path) -> tuple[str, bytes | str, dict]:
     if data.startswith(b"%PDF"):
         return "pdf", data, {}
     if data.lstrip()[:1] in (b"{", b"["):
-        j = json.loads(data.decode("utf-8", errors="replace"))
+        try:
+            j = json.loads(data.decode("utf-8", errors="replace"))
+        except json.JSONDecodeError as e:
+            raise MopsError("PARSE_ERROR", f"{src} 不是完整的 JSON（{e}）→ 可能沒下載完，重新取回 Apify 結果") from None
         items = j.get("items", j) if isinstance(j, dict) else j
         if isinstance(items, dict):
             items = [items]
@@ -893,6 +930,8 @@ def read_payload(src: Path) -> tuple[str, bytes | str, dict]:
 
 
 def _cmd_ingest(a) -> int:
+    if not Path(a.src).is_file():
+        raise MopsError("BAD_ARGS", f"--from 的檔案不存在：{a.src}")
     plan = load_plan(a.code)
     it = None
     if a.file:
@@ -902,12 +941,13 @@ def _cmd_ingest(a) -> int:
         if it is None:
             raise MopsError("NOT_FOUND", f"{a.file} 不在 {plan['code']} 的清單裡（先重跑 plan，或改用 --target）")
     elif a.target:
-        it = {"target": a.target, "file": "", "size": None}
+        it = {"target": re.sub(r"\.(pdf|md)$", "", a.target, flags=re.I), "file": "", "size": None}
     else:
         raise MopsError("BAD_ARGS", "要給 --file（清單上的原始檔名）或 --target（自訂目標檔名，如官網 IR 下載）")
     folder = Path(plan["folder"])
     folder.mkdir(parents=True, exist_ok=True)
-    cov, weak = existing_cover(folder, it, plan["code"], plan["company"]["market"]) if it.get("fy") else (None, None)
+    cov, weak = existing_cover(folder, it, plan["code"], plan["company"]["market"]) if it.get("fy") else \
+        target_cover(folder, it["target"])
     it["weak"] = weak.name if weak else None
     if cov and not a.force:
         print(f"[mops] {it['target']} 已有 {cov.name}，不覆蓋（要覆蓋加 --force）")
@@ -1067,7 +1107,8 @@ def _cmd_lessons(a) -> int:
         if a.code and code != a.code:
             continue
         c = comps[code]
-        print(f"## {code} {c.get('name', '')}（{c.get('market', '')}）IR：{c.get('ir', '-')}；英文版晚 {c.get('en_lag_days', '?')} 天")
+        print(f"## {code} {c.get('name', '')}（{c.get('market', '')}）IR：{c.get('ir', '-')}；英文版晚 {c.get('en_lag_days', '?')} 天"
+              + (f"（只算財報 {c['en_lag_days_fin']} 天）" if "en_lag_days_fin" in c else ""))
         for n in c.get("notes", []):
             print(f"  - {n}")
     return 0
@@ -1117,6 +1158,10 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     check("亂碼文字版仍可解析檔名／大小／日期", len(tr) == 2 and tr[1]["kind"] == "annual" and tr[1]["lang"] == "en",
           str(tr))
     check("FE6（KY 英文年報）代碼推定", (classify_file("2024_6781_20250528FE6.pdf") or {}).get("lang") == "en")
+    pdf = "https://doc.twse.com.tw/pdf/2024_6279_20250626F04_20261224_194901.pdf"
+    check("step=9 連結：原始頁相對路徑與 Firecrawl 完整網址都認得",
+          find_pdf_url("<a href='/pdf/2024_6279_20250626F04_20261224_194901.pdf'>") == pdf == find_pdf_url(f'<a href="{pdf}">')
+          and find_pdf_url("FOR SECURITY REASONS") is None)
     check("封鎖頁偵測", is_block_page("因為安全性考量，您所執行的頁面無法呈現。FOR SECURITY REASONS".encode("utf-8")))
     check("Big5 解碼", "胡連" in decode_html("公司名稱：胡連".encode("cp950"), "text/html;charset=big5"))
     check("財報清單網址帶 check2858=Y（金控才列財報，2881 實例）",
@@ -1168,6 +1213,20 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
             cov, _ = existing_cover(tdp, r, t, mk)
             check(f"{t} {r} → {'已有' if want else '沒有'}", (cov is not None) == want, str(cov))
         _, weak = existing_cover(tdp, {"kind": "fin", "fy": 2026, "q": 3}, "1264", "上櫃")
+        cov, weak2 = target_cover(tdp, "8433_annual_2025")
+        check("ingest --target 同名檔已合格 → 不覆蓋", cov is not None and weak2 is None)
+        cov, weak2 = target_cover(tdp, "1264_Quarter_2026Q3")
+        check("ingest --target 同名檔不合格 → 另存 _MOPS", cov is None and weak2 is not None)
+        (tdp / "6279_Quarter_2026Q3.pdf").write_bytes(b"%PDF" + b"0" * MIN_REPORT_BYTES)
+        pl = {"folder": str(tdp), "code": "6279", "company": {"market": "上櫃"}, "selected": [
+            {"kind": "fin", "fy": 2026, "q": 3, "target": "6279_Quarter_2026Q3", "status": "ingested", "saved": "6279_Quarter_2026Q3.pdf"},
+            {"kind": "fin", "fy": 2026, "q": 4, "target": "6279_Quarter_2026Q4"}]}
+        refresh_cover(pl)
+        check("重跑 download：已落地的不重抓、缺的才抓、--force 全抓", [needs_fetch(x, False) for x in pl["selected"]] == [False, True]
+              and needs_fetch(pl["selected"][0], True))
+        check("已落地但沒轉檔的 PDF → 仍要 Convert2md", unconverted(pl) == ["6279_Quarter_2026Q3.pdf"])
+        (tdp / "6279_Quarter_2026Q3.md").write_text("x", encoding="utf-8")
+        check("已有 .md → 不必轉檔", unconverted(pl) == [])
         check("小檔佔名 → 新檔另存 _MOPS", weak is not None and weak.stem == "1264_Quarter_2026Q3")
 
     print("[selftest] ingest 解析 Apify 結果檔")
@@ -1180,6 +1239,15 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         check("raw base64 → PDF", k == "pdf" and payload == pdf and meta["contentLength"] == len(pdf))
         jp.write_text(json.dumps([{"markdown": "# 胡連 合併財務報告", "url": "u"}]), encoding="utf-8")
         check("markdown 欄位 → md", read_payload(jp)[0] == "md")
+        jp.write_text('{"items": [{"raw": "JVBE', encoding="utf-8")
+        for label, fn, want in (("沒下載完的 JSON → PARSE_ERROR", lambda: read_payload(jp), "PARSE_ERROR"),
+                                ("--from 檔案不存在 → BAD_ARGS", lambda: _cmd_ingest(argparse.Namespace(src=str(jp) + ".x")), "BAD_ARGS"),
+                                ("--html 檔案不存在 → BAD_ARGS", lambda: _cmd_plan(argparse.Namespace(html=[str(jp) + ".x"])), "BAD_ARGS")):
+            try:
+                fn()
+                check(label, False, "沒有報錯")
+            except MopsError as e:
+                check(label, e.kind == want, e.kind)
         check("validate_pdf 大小不符會擋", validate_pdf(pdf, len(pdf) + 1) is not None and validate_pdf(pdf, len(pdf)) is None)
 
     print("[selftest] 路徑排序（經驗庫）")
@@ -1238,7 +1306,7 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         except MopsError as e:
             check("OpenAPI 公司資料", False, str(e))
         env, _, _ = _detect_env("6279", None)
-        print(f"  INFO  doc.twse 直連：{'可（台灣 IP）' if env == 'open_ip' else '被 IP 封鎖 → 走 MCP 路徑（雲端正常現象）'}")
+        print(f"  INFO  doc.twse 直連：{'可（台灣 IP，或雲端這次沒被擋）' if env == 'open_ip' else '被 IP 封鎖 → 重跑一次，仍被擋就走 MCP 路徑（雲端常見）'}")
         print(f"  INFO  Apify token：{'有（script 可自己跑 apify_rest）' if apify_token() else '無（apify 改由 AI 用 MCP 跑）'}")
 
     print(f"[selftest] {'全部通過' if not fails else f'{len(fails)} 項失敗'}")
