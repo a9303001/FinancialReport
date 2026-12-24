@@ -1,6 +1,6 @@
 # collectStk 參考：港股 / 中國
 
-> collectStk 站點知識庫（§4）／API SOP（§5）／官網 IR 路徑（§7.3）／財報下載流程（§7.5）的「港股 / 中國」部分，只在處理該市場公司時讀。抓取規則（§3）、存檔與過濾（§8）在 `../SKILL.md`。
+> collectStk 站點知識庫（§4）／API SOP（§5）／官網 IR 路徑（§7.3）的「港股 / 中國」部分，只在處理該市場公司時讀。抓取規則（§3）、存檔與過濾（§8）在 `../SKILL.md`。
 > 每站一條，子項依序是：**做法**（先照這個做）→ **限制**（會踩的坑）→ **備援**（做法失敗時）。`[yyyy-mm]` = 最後一次用到或驗證的月份；沒在用的條目直接刪，維護規則見 `../SKILL.md` §10。
 
 ## §4.3 港股 / 中國
@@ -95,14 +95,3 @@
 ## §7.3-HK 港股財報來源
 
 - **港股**：① `hkexnews` skill（collectStk §7.5）② 富途 `{5碼}-HK/announcement` ③ 官網 IR。
-
-## §7.5 港股：hkexnews skill → Convert2md（固定流程）
-
-年報、中期報告與最新業績公告一律先走 HKEXnews；指令、命名、既有檔判定（業績公告不能頂替完整報告）、錯誤與經驗回寫全在 `hkexnews` skill。`H` = `python <REPO>/.claude/skills/hkexnews/scripts/hkexnews.py`：
-
-1. 讀 hkexnews §8 經驗庫 → `H selftest --offline`（FAIL → 照 hkexnews §9 修）→ `H list --code {5碼代號}` 核對決算月、期別、檔名 → `H download --code {5碼代號}`。
-   - 預設 2 年報 + 1 中報 + 1 份比報告新的業績公告；公司資料夾不唯一時加 `--out "<資料夾>"`。
-   - `PROXY_BLOCKED`／`NETWORK` → 改走 §7.3 港股 ②③。
-2. 印出 `CONVERT2MD_SCOPE=` → 照 §9 呼叫 `Convert2md` → `H verify --code {5碼代號} --prune-zh` → 照 hkexnews §9.1 處理 `LEARN?`（改腳本＋selftest，或 `H learn --note "..."`）。
-   - 英文版優先：只有中文版的期別會補抓英文版，驗證通過後刪中文重複檔。
-3. 報告 §1 引用 `Log/hkexnews_Summary_{yyyyMMdd}.md`。Phase 3 查公告（回購、增發、月報表股數）用 `H search --code {代號} --from {起日} --type all`，單份 PDF 用 `H fetch`。

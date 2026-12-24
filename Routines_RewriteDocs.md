@@ -260,9 +260,9 @@ grep -h '^description:' .claude/skills/*/SKILL.md | wc -c       # 和改前比�
    - `hkexnews/SKILL.md` 的 `LEARN:START`／`LEARN:END` 標記；§10 要有目前的 `VERSION`。
    - `stateAnalysis/SKILL.md` ≤ 25,000 字元；§4.1 行數預算與 `references/output_template.md` 骨架要和 `state_analysis_tools.py` 一致。
    - `collectStk/SKILL.md` ≤ 450 行，`collectStk/references/*.md` 每檔 ≤ 150 行；參考檔的章節標題寫成 `## §4.3 名稱`。
-   - `StockAnalysis` 的 §3.3.2 固定句（`references/fcf.md`）、§4 段落標題（`SKILL.md`）、§6.5 條號（`references/readability.md`）、§8.3.1 預算（`references/rewrite.md`）要和 `check_result.py` 一致。
+   - `StockAnalysis/SKILL.md` §3.3.2 固定句、§4 段落標題、§6.5 條號、§8.3.1 預算要和 `check_result.py` 一致。
    - `github/SKILL.md`＋`lessons.md` 合計 ≤ 1000 行（兩檔各自仍要 ≤ 800 行）。
-   - 各公司的 `AnalysisResult.md` 也是 ≤ 800 行，由 `StockAnalysis/references/rewrite.md` §8.3 與 `check_result.py` 的 `MAX_LINES` 把關；這兩處數字要一致。
+   - 各公司的 `AnalysisResult.md` 也是 ≤ 800 行，由 `StockAnalysis/SKILL.md` §8.3 與 `check_result.py` 的 `MAX_LINES` 把關；這兩處數字要一致。
 5. **輪替表一致**：`Routines_collectStk.md`、`Routines_StockAnalysis.md`、`index.md` §4.1 的「日期 × 公司資料夾」相同。這裡只整理文字，不增刪公司。
 6. **檔名與網址規則照舊**：分支 `master`、raw／API 網址格式、中文資料夾 percent-encoding、`{YYYY}_PublicOpinion.md`、`AnalysisResult.md`。
 7. **`Routines_*.md` 第一行的 `/goal` 保留**：Claude Code 與 Antigravity 都用它持續執行到完成。
