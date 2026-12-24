@@ -153,9 +153,16 @@ def selftest():
         subprocess.run([sys.executable, os.path.join(here, "html2md.py"), md[:-3] + ".htm", md], capture_output=True)
         if not os.path.exists(md) or "| A |  | 7 |" not in read(md):
             bad.append("html2md：未關閉的表格或 <td/> 處理不對")
+        # html2md：rowspan 要在下一列占欄；宣告 iso-8859-1 的檔其實是 cp1252
+        with open(md[:-3] + ".htm", "wb") as f:
+            f.write(b'<meta charset="iso-8859-1"><p>Company\x92s</p><table><tr><td rowspan="2">Item</td><td>2026</td></tr>'
+                    b'<tr><td>USD</td></tr><tr><td>Debt</td><td>7</td></tr></table>')
+        subprocess.run([sys.executable, os.path.join(here, "html2md.py"), md[:-3] + ".htm", md], capture_output=True)
+        if "|  | USD |" not in read(md) or "Company’s" not in read(md):
+            bad.append("html2md：rowspan 沒占欄，或 iso-8859-1 沒當成 cp1252")
     for b in bad:
         print("FAIL", b)
-    print(f"selftest：{'FAIL' if bad else 'OK'}（{len(cases) + 2} 個案例）")
+    print(f"selftest：{'FAIL' if bad else 'OK'}（{len(cases) + 3} 個案例）")
     return 1 if bad else 0
 
 

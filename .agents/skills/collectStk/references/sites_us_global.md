@@ -1,6 +1,6 @@
 # collectStk 參考：美股 / 英文圈通用
 
-> collectStk 站點知識庫（§4）／API SOP（§5）／官網 IR 備援（§7.3）／財報下載流程（§7.6）的「美股 / 英文圈通用」部分，只在處理該市場公司時讀。SEC EDGAR 在 `edgar` skill。抓取規則（§3）、存檔與過濾（§8）在 `../SKILL.md`。
+> collectStk 站點知識庫（§4）／API SOP（§5）／官網 IR 備援（§7.3）／財報下載流程（§7.6）的「美股 / 英文圈通用」部分。美股公司必讀；其他市場要查 Reddit、X、Reuters 等英文來源時加讀。SEC EDGAR 在 `edgar` skill。抓取規則（§3）、存檔與過濾（§8）在 `../SKILL.md`。
 > 每站一條，子項依序是：**做法**（先照這個做）→ **限制**（會踩的坑）→ **備援**（做法失敗時）。`[yyyy-mm]` = 最後一次用到或驗證的月份；沒在用的條目直接刪，維護規則見 `../SKILL.md` §10。
 
 ## §4.1 通用 / 英文圈
@@ -20,7 +20,7 @@
   - 做法：`firecrawl_search` + `site:seekingalpha.com` + `tbs: qdr:m` 找文章，再用 Bright Data `web_fetch` 取標題/日期/摘要（第一次常空白，重試 1 次）。
   - 備援（搜尋）：`WebSearch` 搭 `allowed_domains: ["seekingalpha.com"]`；一定要加這個限制，否則會混入被入侵的 `.gov.my`、`.ca.gov`、`.edu.tw` 仿冒頁。
   - 備援（讀文章）：Apify `apify/rag-web-browser`（`query` 填文章網址），`markdown` 含發布時間、作者、Summary 與 Quick Insights。
-  - 無效路徑：`firecrawl_scrape` 全引擎失敗；`WebFetch` 回 403；Bright Data `search_engine` 選 `bing` 會回原始 HTML、無法解析，所以不選 `bing`。
+  - 無效路徑：`firecrawl_scrape` 全引擎失敗；`WebFetch` 回 403；Bright Data `search_engine` 用 `bing`（預設值）曾回無法解析的原始 HTML，所以要寫 `engine: "google"`。
 
 ### 新聞與公告
 

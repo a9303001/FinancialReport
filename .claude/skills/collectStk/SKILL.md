@@ -71,7 +71,7 @@ MCP 分「本機 MCP」（repo `.mcp.json` 啟動）與「claude.ai 連接器」
 | 5 | 自我檢查並修正 Skill／腳本（`selfcheck.py --fix` + 修 issues 清單） | §10 |
 | 6 | 寫執行報告、commit、push | §11 |
 
-多家公司同日執行：每家一個子代理人做 Phase 1～4，主代理人統一做 Phase 0、5、6；沒有子代理工具時依序一家一家做。
+多家公司同日執行：每家一個子代理人做 Phase 1～4，主代理人統一做 Phase 0、5、6，並把可用工具表（§3.0）交給每個子代理人；沒有子代理工具時依序一家一家做。
 
 - 子代理人呼叫 `Convert2md` 時照該 skill 步驟 1 改用自己的 `<SCRATCH>/c2m_{TICKER}/`，否則共用的 `convert_tasks.json` 會被另一家覆寫、刪錯公司的 PDF [2026-12]。
 - `Log/conversion_summary.md` 只會留下最後一家，所以報告 §6 以各子代理人的回報為準。
@@ -90,10 +90,12 @@ MCP 分「本機 MCP」（repo `.mcp.json` 啟動）與「claude.ai 連接器」
 
 1. **先查 §4 站點知識庫**：該站有已驗證的免 MCP 捷徑（官方 API、SSR 頁、替代站）就直接用，成功即止。
 2. **內建工具**：`curl`／`WebFetch`。
-3. **MCP 鏈**：`firecrawl_scrape` → Bright Data `web_fetch` → Apify → Playwright，依序遞補，任一成功即止；預檢停用的直接略過。
+3. **MCP 鏈**：`firecrawl_scrape` → Bright Data `web_fetch` → Apify → Playwright，依序遞補，成功即止；預檢停用的略過。
    - Apify 抓一般網頁用 `apify--web-fetch` 或 `apify/rag-web-browser`（`query` 填網址、`maxResults: 1`，一次約 0.01 CU）。
-   - `firecrawl_scrape` 只要指定段落的原文時，用 `formats: ["query"]` 搭 `queryOptions: {"prompt": "<要取的內容>", "mode": "directQuote"}`（約 5 credits，`prompt` 必填）[2026-12]；失敗或回空就改 `formats: ["markdown"]`。
+   - `firecrawl_scrape` 只要指定段落的原文時，用 `formats: ["markdown"]`、`onlyMainContent: true`，再挑要的段落 [2026-12]。
 4. **索引**：整條鏈失敗，或 §4 註明「只能取索引」時，用 `firecrawl_search`／Bright Data `search_engine`／Exa `web_search_exa`／`WebSearch`（搭 `site:` 或 `allowed_domains`），依 §3.6 標註。
+   - Bright Data `search_engine` 要寫 `engine: "google"`，預設是 `bing`。
+   - `firecrawl_scrape`、`firecrawl_search`、`web_search_exa` 必填 `objective`：一句話寫查詢目的，不放個人資料。
 
 執行規則：
 - **次數上限**：每個工具最多 2 次（失敗只重試 1 次），然後換下一個。
@@ -179,7 +181,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 
 | 市場 | 順序 | 細節 |
 | :--- | :--- | :--- |
-| 台股 | mops skill（§7.7）：TWSE 電子書 → 官網 IR，路徑順序由 mops 經驗庫決定；「是否已公告」用 §5.1 鉅亨確認，鉅亨索引落後時改查 MoneyDJ（`references/sites_tw.md` §4.2）。興櫃只有半年報與年報 | `references/sites_tw.md` §7.7；`.claude/skills/mops/SKILL.md` |
+| 台股 | mops skill（§7.7）：TWSE 電子書 → 官網 IR，路徑順序由 mops 經驗庫決定；「是否已公告」用 §5.1 鉅亨確認，索引落後時改查 MoneyDJ（§4.2）。興櫃只有半年報與年報 | `references/sites_tw.md` §7.7；`.claude/skills/mops/SKILL.md` |
 | 美股 | ① SEC EDGAR（§7.6，edgar skill：10-K／10-Q；ADR 20-F／6-K）② 官網 IR（SEC Filings 頁）③ 財報狗 ④ 富途 `{代號}-US/announcement`；未在 SEC 註冊的 ADR（如 HEGIY）走母國市場 | `references/sites_us_global.md` §7.6、§7.3-US |
 | 港股 | ① hkexnews skill（§7.5，年報、中期報告與最新業績公告）② 富途 `{5碼}-HK/announcement` ③ 官網 IR | `references/sites_hk_cn.md` §7.5、§7.3-HK |
 | 日股 | ① EDINET（§7.4，年報與半期報的詳細版）② 株探開示清單（決算短信：EDINET 沒有的 Q1/Q3 與最新一期速報）③ 官網 IR ④ IR Bank `irbank.net/{代碼}/ir` ⑤ 富途 `{代碼}-JP/announcement` | `references/sites_jp.md` §7.4、§4.4、§7.3-JP |
@@ -224,7 +226,7 @@ python <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 4. 平台 AI 生成的內容（如 CMoney Readmo、新浪 `/aiassist/`）標明「AI 生成」，不當網友輿情。
 5. 明顯誇大或與官方資料矛盾的說法，註明「與 {官方來源} 不符」，原文照引、不自行改寫。
 6. **具體財務事件要回查本機財報**：網友或媒體提到可驗證的事件（貸款到期、回購、增發、收購、管理費），先用內建 Grep 工具（沒有時用 `rg` 或 `grep -rn`）搜尋公司資料夾內的年報／季報 md。
-   - 查得到就註明「已證實（{報告} {段落/附註}）」，查不到才寫「尚待公告確認」；債務到期日的推算法見 `references/opinion_template.md` §8.3。
+   - 查得到就註明「已證實（{報告} {段落/附註}）」，查不到才寫「尚待公告確認」；債務到期日推算見 `references/opinion_template.md`。
 7. **新聞日期要核對**：頁面標示當天、內容卻是舊公告（新聞農場重貼）→ 註明「假時效，與 {官方來源} 不符」，不當新事件。
 
 ### 8.4 範本

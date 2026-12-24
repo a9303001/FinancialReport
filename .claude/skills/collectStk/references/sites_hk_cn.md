@@ -18,6 +18,7 @@
   - 代碼 1201「sale」搭代價 3102「Assets other than cash」：要看大股東 Form 2 第 27 欄 Supplementary information（例：春泉管理人以基金單位派實物股息）；新浪／智通自動快訊一律寫成「減持」，不可直接當市場拋售。
 - **東方財富公告 API** `np-anotice-stock.eastmoney.com/api/security/ann?sr=-1&page_size=40&page_index=1&ann_type=A&client_source=web&stock_list={A股代碼}` [2026-12]
   - 做法：**A 股公告／季報第一站**（子公司為 A 股時也適用，如 3445 ↔ 688432），JSON，`curl` 可讀；取 `list[].notice_date`、`art_code`、`title`。
+  - 限制：帶其他網域的 `Referer`（例：`finance.sina.com.cn`）會回 HTTP 567，所以不加 `Referer`。
   - PDF：`https://pdf.dfcfw.com/pdf/H2_{art_code}_1.pdf`，`curl` 可直接下載、`pdftotext` 0 個 `(cid:`。
 
 ### 新聞與報價
@@ -41,7 +42,7 @@
   - 做法：先 `curl -m 10` 試 1 次；正文在 `id="artibody"` 之後、時間在 `span.date`。可讀的路徑：`/stock/relnews/`、`/stock/aiassist/`（平台 AI 稿）、`/jjxw/` 與研報頁。
   - 限制：`/stock/hkstock/marketalerts/`、`/stock/hkstock/hkstocknews/`、`/stock/aigc/`、`/roll/` 與 `cj.sina.cn/articles/view/*` 常回 curl rc=35（SSL connect error／agent-proxy `ws_closed_mid_exchange`）。
   - 備援（rc=35 時依序）：
-    1. `firecrawl_scrape`（basic，`query` 格式，參數見 `../SKILL.md` §3.1），可取正文與 `publishedTime`。
+    1. `firecrawl_scrape`（basic、markdown），可取正文與 `publishedTime`。
     2. 轉載全文：智通「港股異動」稿在富途 `news.futunn.com/hk/post/*`；A+H 股的上證報／證券時報轉載稿常在東方財富股吧單篇（§5.5）。
     3. Exa `web_search_exa`（依 §3.6 標註為索引）。
     4. 都沒有才只引用列表標題。
@@ -82,7 +83,7 @@
 1. **單篇長文** `xueqiu.com/{用戶id}/{貼文id}`：用 Bright Data `web_fetch`（`text` 格式；可跳過內建工具），第一次常回空白，重試 1 次即可取得全文與「发布于」時間 [2026-12]。個股頁不用 Bright Data，因為只會逾時或回行情框、沒有討論流。
 2. **個股頁討論流** `https://xueqiu.com/S/{代號}`（單篇的 Bright Data 失敗或回 `bad_endpoint`（KYC）時也走這步）[2026-12]：
    - 用 `firecrawl_scrape`，`proxy: stealth`、`formats: ["markdown"]`、`waitFor: 5000`（必須帶：不帶時只回行情頁框、沒有討論流），可取作者、相對時間（「N小时前」或 `MM-DD HH:MM`）、單篇網址與摘要。
-   - 不用 `formats: ["query"]`（會回空）；Apify 與 Playwright 略過（見 §4.3 雪球條）。
+   - Apify 與 Playwright 略過（見 §4.3 雪球條）。
 3. **第 1、2 步的工具不可用**（預檢停用或失敗）→ 直接用 Exa `web_search_exa`（query 寫「雪球 {公司名} {代號} 讨论 {年月}」）[2026-11]：
    - 會回傳雪球單篇頁的索引全文，含「发布于 YYYY-MM-DD HH:MM」、回覆數與部分留言（Exa `Published` 欄位標 `Z` 但實為北京時間，以「发布于」為準）。
    - 也常回傳個股的 `/S/{代號}/hots?page=N` 與 `/S/{代號}/time?page=1` 索引頁，列出最近十幾則討論的作者、`MM-DD HH:MM` 與摘要，可用來確認「最新一則是哪天」；索引可能落後數天，查不到新貼文時寫「索引內無新貼文，不能排除漏抓」。

@@ -23,7 +23,8 @@ KIND_PATTERNS = [
     ("有価証券報告書", re.compile(r"有価証券報告書|Annual Securities Report")),
     ("四半期報告書", re.compile(r"四半期報告書")),
     ("半期報告書", re.compile(r"(?<!四)半期報告書(?!提出)")),
-    ("決算短信", re.compile(r"決算短信|Summary of (?:Consolidated )?Financial Results", re.I)),
+    ("決算短信", re.compile(r"決算短信|Summary of (?:Consolidated )?Financial Results"
+                           r"|(?:FY\d{4}|Quarter|Semi-Annual)\s+Consolidated Financial Results", re.I)),
     ("資産運用報告", re.compile(r"資産運用報告|Asset Management Report|Semi-Annual Report", re.I)),  # J-REIT 英文版資産運用報告封面是「Semi-Annual Report」，不可被下面的 Annual Report 當成年報（2971 2026-11）
     ("10-K", re.compile(r"FORM\s+10-K\b|Form 10-K\b")),
     ("10-Q", re.compile(r"FORM\s+10-Q\b|Form 10-Q\b")),
@@ -31,9 +32,10 @@ KIND_PATTERNS = [
     ("40-F", re.compile(r"FORM\s+40-F\b")),
     ("6-K", re.compile(r"FORM\s+6-K\b", re.I)),
     ("港股業績公告", re.compile(r"contents of this announcement|本公告(?:的|之)?內容", re.I)),
-    ("中期報告", re.compile(r"interim report|中期報告", re.I)),
+    ("中期報告", re.compile(r"interim report|中期報告|半年度报告", re.I)),
+    ("季度報告", re.compile(r"季度报告")),  # A 股（688432）
     ("合併財務報告", re.compile(r"合併財務報告|Consolidated Financial Statements", re.I)),
-    ("年報", re.compile(r"(?<!半)年報|(?<!Semi-)Annual Report", re.I)),  # 「半年報」不是年報（00941 2026-12）
+    ("年報", re.compile(r"(?<!半)(?:年報|年度报告)|(?<!Semi-)Annual Report", re.I)),  # 「半年報」不是年報（00941 2026-12）
 ]
 
 RULES = [  # (regex on file stem, category, period-group builder)
@@ -55,6 +57,8 @@ RULES = [  # (regex on file stem, category, period-group builder)
     (r"^(?P<p>\d{6})_(?P<t>[0-9A-Za-z]+?)_AI[1-3A-C](?:_\d{8}_\d{6})?$", "季報(TWSE原名)"),
     (r"^(?P<t>[\w-]+?)_(?P<p>\d{4})_annual_report$", "年報(舊名)"),
     (r"^(?P<t>[\w-]+?)_(?P<p>\d{4}Q[1-4])_quarterly_report$", "季報(舊名)"),
+    (r"^(?P<t>[\w-]+?)_FY(?P<p>\d{4})_annual_results$", "決算短信(舊名)"),
+    (r"^(?P<t>[\w-]+?)_FY(?P<p>\d{4}_Q[1-4])_results$", "決算短信(舊名)"),
     (r"^(?P<t>[\w-]+?)_10K_(?P<p>[\d-]+)$", "年報(10-K)"),
     (r"^(?P<t>[\w-]+?)_10Q_(?P<p>[\d-]+)$", "季報(10-Q)"),
     (r"^(?P<t>[a-z][a-z0-9.]*)-(?P<p>20\d{6})$", "SEC原檔名(看檔頭)"),
@@ -133,12 +137,15 @@ def selftest() -> int:
         "20260428_2025年年報": ("年報(中文原名)", "2025"), "20250828_2025年中期報告": ("半年報(中文原名)", "2025"),
         "2022年報2022_2245_20230601F04": ("年報(TWSE原名)", "2022"), "202603_2881_AI1": ("季報(TWSE原名)", "202603"),
         "evtc-20260630": ("SEC原檔名(看檔頭)", "20260630"), "UHS_10Q_2026-03-31": ("季報(10-Q)", "2026-03-31"),
+        "7203_FY2026_annual_results": ("決算短信(舊名)", "2026"), "7203_FY2026_Q3_results": ("決算短信(舊名)", "2026_Q3"),
         "202612_輿情新聞": ("輿情(當月)", "202612"), "2025_PublicOpinion": ("輿情(年度合併)", "2025"),
         "sector": ("其他", ""),
     }
     heads = {
         "決算短信\n半期報告書提出予定日 2026年11月14日": "決算短信", "半期報告書\n第38期": "半期報告書",
         "Semi-Annual Report\nAnnual Report": "資産運用報告", "2026 年半年報": "?", "2025 年報": "年報",
+        "FINANCIAL SUMMARY\nFY2025 Consolidated Financial Results": "決算短信",
+        "2025 年年度报告": "年報", "2026 年半年度报告": "中期報告", "2026 年第三季度报告": "季度報告",
         "<!-- AI-META\nkind: interim_report 中期報告\n-->\n2025 Annual Report": "年報",
     }
     bad = [f"{n}：{got}，應為 {want}" for n, want in names.items()

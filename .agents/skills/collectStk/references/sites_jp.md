@@ -10,7 +10,7 @@
 ### 財報與開示
 
 - **EDINET API v2** `api.edinet-fsa.go.jp/api/v2` [2026-11]
-  - 做法：**日股年報／半期報第一站**，一律用 `edinet` skill 的 `edinet.py`（申報窗口掃描、全域節流與退避、檔頭內容去重、`verify`、`selftest`），流程見 `../SKILL.md` §7.4。
+  - 做法：**日股年報／半期報第一站**，一律用 `edinet` skill 的 `edinet.py`（申報窗口掃描、全域節流與退避、檔頭內容去重、`verify`、`selftest`），流程見本檔 §7.4。
   - 限制：要 key（雲端以網路密鑰注入 header `Ocp-Apim-Subscription-Key`）；限流時 HTTP 200 但 JSON 內是 `StatusCode 429`；2024/4 起沒有第 1、3 四半期報告書 → Q1/Q3 用株探決算短信補。
   - 轉檔：EDINET 的 PDF（Producer = EDINET）經 `convert_pdf_to_markdown` 實測 0 個 `(cid:`（4979 半期報 25 頁、9435 半期報）。
 - **株探** `kabutan.jp` [2026-12]
@@ -19,6 +19,7 @@
   - 個股頁：有股價、PER／PBR／利回り。
   - 新聞翻頁：第 1 頁約 1 個月，加 `&page=2`、`&page=3` 往前；大量保有報告多的公司（如 9435）與大型股決算日（如 7203，含大量市況與技術面列名稿）每頁只涵蓋數天～1 週。
   - 限制：列表 `<time>` 有時只顯示收盤時間 15:30，真實發布時間看內文開頭「yyyy年mm月dd日HH時MM分」；列表偶爾混入申報人不是該公司的報告（如 9435 頁出現 TYK／大同特鋼的申報），要核對申報人。
+
 ### 新聞與研究
 
 - **Yahoo JP ニュース** `finance.yahoo.co.jp/quote/{代碼}.T/news` [2026-12]
@@ -53,7 +54,7 @@
   - 限制：`?page=N` 不會翻頁；熱門大型股只涵蓋約 11 小時、冷門股可涵蓋數月 → 報告註明涵蓋區間，用 5ch／株つぶやき 補足。
   - 備援：雲端 IP 時常被擋（HTTP 500、約 4.8KB 錯誤頁），此時 `firecrawl_scrape` 也回 500 → **改用 Bright Data `web_fetch`（`format: text`）**。
 - **みんかぶ** `minkabu.jp/stock/{代碼}` [2026-12]
-  - 做法：用 `firecrawl_scrape`；`query` 格式（參數見 `../SKILL.md` §3.1）可直接取「目標株価／株価診断／個人予想／アナリスト」一行摘要。目標株価／株価診断常與掲示板情緒相反，可當空方對照。
+  - 做法：用 `firecrawl_scrape`（markdown），取「目標株価／株価診断／個人予想／アナリスト」一行摘要。目標株価／株価診断常與掲示板情緒相反，可當空方對照。
   - 限制：`curl` 405、Apify `rag-web-browser` 405「Human Verification」（AWS WAF）、Playwright 403；J-REIT 顯示「対象外」不可用。
 - **5ch** `find.5ch.io` [2026-12]
   - 做法：`curl -L "https://find.5ch.io/search?q={公司名}"`，公司名先做 UTF-8 percent-encoding；結果連結是協定相對網址（`//xxx.5ch.io/test/read.cgi/...`），要補 `https:`；討論串內文是 Shift_JIS，用 `decode('cp932')`。
@@ -75,7 +76,7 @@
 - **MIRARTH（3492）** [2026-12]
   - 日文：`mirarth-reit.com/ja/ir/library.html`（`/ir/library.html` 回 403）列「決算短信／決算説明会資料／資産運用報告／有価証券報告書」四欄，PDF `/file/ir_library_term-{hash}.pdf`，`curl` 可下載、0 個 `(cid:`。
   - 時差：資産運用報告約決算發表後 2.5 週上架；英文 `/en/ir/library.html` 晚一期以上。
-- **光通信（9435）** [2026-12]：決算短信 PDF 固定為 `hikari.co.jp/assets/pdf/ir/{期}th/{1st|2nd|3rd|4th}_zaimu.pdf`（第 40 期＝2027 年 3 月期），`curl` 可下載。
+- **光通信（9435）** [2026-12]：決算短信 PDF 固定為 `www.hikari.co.jp/assets/pdf/ir/{期}th/{1st|2nd|3rd|4th}_zaimu.pdf`（第 40 期＝2027 年 3 月期），`curl` 可下載；網址少了 `www.` 會連線失敗（rc=35）。
 
 ## §7.4 日股：edinet skill → Convert2md（固定流程）
 
@@ -88,7 +89,7 @@
 3. **下載**：`E download --code {TICKER}`（既有檔判定與 `_EDINET` 並存見 edinet §5）。
    - 有新 PDF 時最後印 `CONVERT2MD_SCOPE=<資料夾>`；沒印就跳過第 5 步轉檔。
    - 份數不足 → 加大 `--days`（例：`--days 1200`）再跑；份數夠但最新一期沒出現 → 加 `--full-scan` 再跑（原因見 edinet §1 步驟 4）；還缺就寫進報告 §3。
-4. **補最新一期速報**：EDINET 自 2024/4 起沒有第 1、第 3 四半期報告書，所以查株探開示清單（`references/sites_jp.md` §4.4 株探條）有沒有比 EDINET 最新一份更新的決算短信（Q1/Q3、有報出來前的通期決算、J-REIT 有報出來前的決算短信）。
+4. **補最新一期速報**：EDINET 自 2024/4 起沒有第 1、第 3 四半期報告書，所以查株探開示清單（本檔 §4.4 株探條）有沒有比 EDINET 最新一份更新的決算短信（Q1/Q3、有報出來前的通期決算、J-REIT 有報出來前的決算短信）。
    - 有就下載：一般日股命名 `{TICKER}_Quarter_{FY}Q{N}`（通期決算短信 = `Q4`），J-REIT `{TICKER}_Quarter_{YYYY}{Mon}`。
    - 已存在就跳過。
 5. **轉檔與驗證**：照 §9 呼叫 `Convert2md`（`<SCOPE>` = 第 3 步印出的資料夾）→ EDINET 的檔跑 `E verify --code {TICKER}`；株探決算短信跑 `check_md.py`（§9 第 3 步）。報告 §1 引用 `Log/edinet_Summary_{yyyyMMdd}.md`。

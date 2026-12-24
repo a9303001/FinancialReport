@@ -34,7 +34,7 @@
 - **股市爆料同學會** `cmoney.tw/forum/stock/{代號}` [2026-12]
   - 做法：頁面是空殼，**直接打官方 API**，照 §5.2。
   - 限制：大型權值股貼文量大（2881：100 則只涵蓋 7 天，且多為線型／分點自動稿），三個月輿情要靠鉅亨、PTT 補，CMoney 只當最近一週的情緒樣本。
-  - 備援（`curl` 無法出站時）[2026-11]：`firecrawl_scrape`（`waitFor: 4000`、`query` 格式，參數見 `../SKILL.md` §3.1）取首屏約 8 則（作者、時間、內文、`forum/article/{id}` 網址），無法翻頁；確切時間取單篇頁 meta `publishedTime`（+08:00）。
+  - 備援（`curl` 無法出站時）[2026-11]：`firecrawl_scrape`（`waitFor: 4000`、markdown）取首屏約 8 則（作者、時間、內文、`forum/article/{id}` 網址），無法翻頁；確切時間取單篇頁 meta `publishedTime`（+08:00）。
 - **CMoney Readmo** `cmoney.tw/forum/readmo/{uuid}` [2026-10]：SSR，`curl` 可讀，正文在 Nuxt state `content`，JSON-LD 有 `datePublished`。**屬平台 AI 自動生成文章**，引用時標為 AI 內容，不可當網友輿情。
 - **PTT** `ptt.cc/bbs/{板名}/search?q={關鍵字}` [2026-12]：SSR，`curl` 帶 cookie `over18=1` 可讀；列表含標題、`M.{秒}.A.xxx.html` 網址與月/日（不含年份，從網址內 Unix 秒數換算）。冷門股多年無新文是常態；Stock 板查完可再查產業板（如 `Bicycle`）。
 - **Dcard** [2026-11]
@@ -50,7 +50,7 @@
   - 做法：只有 `firecrawl_scrape`（basic proxy）可取得頁面。
   - 財報頁 `/e-report`：穩定，能列出 `doc.twse.com.tw` 原始檔名以核對年度/季別（用法見 `.claude/skills/mops/references/sources.md` §S3）。
   - 法說會頁 `/earnings-calls/{id}`：回 200 且含逐字稿摘要，可當法說會內容來源。
-  - 個股首頁 `/analysis/{代號}` 時好時壞，用 basic + `query` 格式（參數見 `../SKILL.md` §3.1）可取得市場共識 EPS 與本益比／殖利率，失敗 2 次即記 ❌。
+  - 個股首頁 `/analysis/{代號}` 時好時壞，用 basic（markdown）可取得市場共識 EPS 與本益比／殖利率，失敗 2 次即記 ❌。
   - 限制：`curl`、Apify、Playwright、Bright Data 都讀不到（AWS WAF）；亮點／風險內文是會員牆，社群討論抓不到。
   - 沒有替代路徑：Firecrawl 沒額度時就記 ❌；Exa 索引的 e-report 版本落後，不可用來判斷是否有新財報。
 - **HiStock** `histock.tw/stock/{代號}` [2026-12]：個股頁 `curl` 可讀，只用來取已發行股數與 PE/PB。沒有可用的討論區；新聞/重訊區更新時好時壞，判斷近期公告以 §5.1 鉅亨為準。
