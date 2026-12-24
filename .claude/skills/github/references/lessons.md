@@ -16,10 +16,11 @@
 ## C. 認證與權限
 
 - [2026-12] **雲端代理環境禁止 gh auth login**：Antigravity 遠端 VM 使用 `/opt/antigravity/bin/gh` 代理憑證，跑 `gh auth status` 會自動維護 git credential helper 與 `user.name`/`user.email`；不可跑 `gh auth login`、`gh auth setup-git` 或印出 token，遇 `401` 請使用者到 Plugins 頁重連。
+- [2026-12] **Claude Code 雲端 gh 只能用 REST**：`gh pr list` 回 `HTTP 403: GitHub GraphQL is not available from Claude Code sessions` → `gh pr`／`gh issue` 走 GraphQL，被雲端代理擋下 → 改用 `gh api repos/a9303001/FinancialReport/...`（列 PR、列分支、開 PR 都可；2026-12-24 實測列分支成功）。
 
 ## D. 分支與 PR 合併
 
-- [2026-12] **單分支 refspec 遮蔽遠端分支**：環境預設 `remote.origin.fetch = +refs/heads/master:refs/remotes/origin/master`，只看 `git branch -a` 會誤以為遠端沒有其他分支 → 盤點全部分支必用 `gh api --paginate repos/a9303001/FinancialReport/branches --jq '.[].name'` 與 `gh pr list --state open --limit 200`（2026-12-22 實測確認）。
+- [2026-12] **單分支 refspec 遮蔽遠端分支**：環境預設 `remote.origin.fetch = +refs/heads/master:refs/remotes/origin/master`，只看 `git branch -a` 會誤以為遠端沒有其他分支 → 盤點全部分支必用 `gh api --paginate repos/a9303001/FinancialReport/branches --jq '.[].name'` 與 `gh pr list --state open --limit 200`（2026-12-22 實測確認；Claude Code 雲端的 `gh pr` 不能用，改 REST，見 C 節）。
 - [2026-12] **預設分支名稱為 master**：本 repo 無 `main` 分支，所有 git 指令與 raw URL 一律使用 `master`。
 
 ## E. GitHub Actions 自動化

@@ -13,7 +13,7 @@ content_type: "plain Markdown (UTF-8), no PDF parsing required"
 active_companies: 32
 archived_companies: 29
 ai_crawlers_allowed: true
-last_updated: "2026-12-22"
+last_updated: "2026-12-24"
 schema_version: "3.0"
 ---
 
@@ -31,7 +31,7 @@ schema_version: "3.0"
   "encodingFormat": "text/markdown",
   "isAccessibleForFree": true,
   "keywords": "annual report, quarterly report, 10-K, 10-Q, fundamental analysis, REIT, Taiwan stocks, US stocks, Japan stocks, Hong Kong stocks, LLM context, AI readable",
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-24",
   "dataset": {
     "@type": "Dataset",
     "name": "Per-company filing and analysis folders",
@@ -81,7 +81,7 @@ archived_folders: 29               # History/
 markets:         [TW, US, JP, HK]
 best_first_read: <FOLDER>/AnalysisResult.md   # 最新結論，比整包年報省約 90% token
 url_template:    {raw_base}/{FOLDER_percent_encoded}/{FILE}.md
-last_updated:    2026-12-22
+last_updated:    2026-12-24
 ```
 
 ---
@@ -146,7 +146,7 @@ last_updated:    2026-12-22
 | `sector.md` | 產業分類：屬於哪些 `sector-*` 產業 Skill（可多個）與判定依據（由 `sector-router` 寫入） | ★★ 分析前讀，決定載入哪些產業 Skill |
 | `orange.md`／`Orange.md` | 補充筆記 | ☆ |
 
-- **沒有 `AnalysisResult.md` 時**：直接從年報與季報讀起，並在回覆註明「本資料庫尚無該公司分析檔」。2026-12-22 實測：現役 32 家都有；封存公司有 7 家沒有（§9.2 標 *無分析檔* 者）。
+- **沒有 `AnalysisResult.md` 時**：直接從年報與季報讀起，並在回覆註明「本資料庫尚無該公司分析檔」。2026-12-24 實測：現役 32 家都有；封存公司有 7 家沒有（§9.2 標 *無分析檔* 者）。
 - **年份判讀**：檔名的 4 位數字是會計年度或報告年度（例：`02318_AnnualReport_2025.md` = 2025 年報）。日股會計年度跨年，所以 `7203_Quarter_2027Q1.md` 是 FY2027 第一季，不是未來資料。
 - **保存期限**：根目錄公司資料夾只留期末日在 3 年內的年報與輿情彙整、1 年內的季報／半年報（每家保底留最新 2 期年報＋1 期季報），由 `ArrangePublicOpinionMd` 清理；更舊的期別請改查官方來源或 git 歷史。`History/` 不清理。
 
@@ -173,7 +173,7 @@ last_updated:    2026-12-22
 | 10 | `4417金洲` | 4417 | 台股 TW |  |
 | 11 | `2881富邦金` | 2881 | 台股 TW |  |
 | 12 | `2249湧盛` | 2249 | 台股 TW |  |
-| 13 | `2245詠勝昌` | 2245 | 台股 TW |  |
+| 13 | — | — | — | Skip（不執行） |
 | 14 | `6121新普` | 6121 | 台股 TW |  |
 | 14 | `AES-KY` | 6781 | 台股 TW | 台股 KY（Cayman 註冊） |
 | 15 | `87001匯賢Reit` | 87001 | 港股 HK | **REIT**（匯賢產業信託，人民幣計價） |
@@ -193,6 +193,7 @@ last_updated:    2026-12-22
 | 29 | `00883中國海洋石油` | 00883 | 港股 HK | A 股雙重上市 600938 |
 | 30 | `02633雅各臣科研製藥` | 02633 | 港股 HK |  |
 | 31 | — | — | — | Skip（不執行） |
+| — | `2245詠勝昌` | 2245 | 台股 TW | 2026-12 移出輪替表，不再自動更新；資料夾還在根目錄，下次執行 `Routines_Move2History.md` 會移到 `History/` |
 
 ### 4.2 封存（Archived · `History/`）
 
@@ -416,6 +417,6 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 
 ---
 
-© Financial Report Analysis · Last updated 2026-12-22
+© Financial Report Analysis · Last updated 2026-12-24
 **免責聲明**：本資料庫內容為公開資訊整理與研究筆記，非投資建議。資料可能延遲或有誤，投資有風險，請自行查證。
 **Disclaimer**: Research notes compiled from public filings. Not investment advice. Data may be delayed or inaccurate — verify independently.

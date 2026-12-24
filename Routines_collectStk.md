@@ -17,7 +17,7 @@
    - Windows PowerShell：`[TimeZoneInfo]::ConvertTimeBySystemTimeZoneId((Get-Date),'Taipei Standard Time').Day`
 2. **找出當日的列**：對照每日輪替表的「執行日期」欄，取出**所有**符合的列（同一天可能有多列，例如 1 日、14 日，全部都要做）。
 3. **逐列執行**：每一列呼叫一次 `collectStk` Skill，傳入該列的 `COMPANY_TICKER` 與 `COMPANY_NAME`；公司資料夾以「本地資料夾名稱」欄為準。
-4. **31 日**：表上是「無/不執行 (Skip)」→ 不做任何事，直接結束。
+4. **Skip 日**：如果當日的列是「無/不執行 (Skip)」（目前是 13、31 日），就不做任何事，直接結束。
 
 ## 每日輪替表 (Rotation Table)
 
