@@ -78,12 +78,14 @@
 1. **章節編號不改號**：所有已經編號的章節（`§1`、`§3.3.2`、`### 5.1` 等）保留原編號和原本的意思。可以改標題文字、可以重寫內容、可以在最後加新編號；不可以重新編號、合併或刪除有編號的章節。
    - 原因：其他 Skill、`Analysis/` 的提示詞、甚至腳本印出的訊息都寫死了編號（例：`edgar.py` 印「依 SKILL.md §9 自我修正」，`state_tools.py` 寫「改這裡要同步改 SKILL.md §1」）。
    - `AGENTS.md`「二、個股分析規則」的 §1～§8（含 §3.1～§3.3、§4.1～§4.4）特別重要，被大量引用。
-   - 目前被跨檔引用最多的編號（開工時用 §5 步驟 1 的指令重新產生一份）：`sector-router` §2、§3、§3.2、§3.4、§5、§5.5、§6；`collectStk` §3.0、§4.4、§5.1、§7.1～§7.7、§10、§10.4；`StockAnalysis` §3.3.1～§3.3.3、§3.4、§3.5、§6；`collectState` §3、§4.2；`edinet`／`edgar`／`hkexnews`／`mops` §5、§8、§9；`index.md` §3、§4、§9；`ArrangePublicOpinionMd` §7；`stateAnalysis` §4.1。
+   - 目前被跨檔引用最多的編號（開工時用 §5 步驟 1 的指令重新產生一份）：`sector-router` §2、§3、§3.2、§3.4、§5、§5.5、§6；`collectStk` §3.0、§4.4、§5.1、§7.1～§7.7、§10、§10.4；`StockAnalysis` §3.3.1～§3.3.3、§3.4、§3.5、§6；`collectState` §3、§4.2；`edinet`／`edgar`／`hkexnews`／`mops` §5、§8、§9；`index.md` §3、§4、§9；`ArrangePublicOpinionMd` §7；`stateAnalysis` §4.1；`github` §3、§5（經驗庫與腳本引用）。
 2. **`CLAUDE.md` 內容固定是一行 `@AGENTS.md`**，不改。它的作用是讓 Claude Code 自動載入 `AGENTS.md`。
 3. **`AGENTS.md` 的規則內容**是使用者本人的偏好（翻譯規則、必備數據、自定義公式、輿情平台清單、搜尋順序），只能改寫得更清楚，不能增刪規則或改公式。`AGENTS.md` 開頭的優先順序說明也要保留。
 4. **檔名、資料夾名、Skill 名、指令名、腳本參數**：一律不改。文件裡的子指令和參數必須與腳本的 `--help` 一致；`edgar.py`、`edinet.py`、`hkexnews.py`、`mops.py` 的 selftest 會檢查「SKILL.md 有寫到每個子指令、提到的參數都存在」。
 5. **腳本會檢查的文件結構**：
    - `edgar/references/lessons.md` 必須保留 A～D 四節的標題。
+   - `github/references/lessons.md` 必須保留 A～E 五節的標題；`github/SKILL.md`＋`lessons.md` 合計 ≤ 1000 行（`github_ops.py selftest` 檢查）。
+   - `StockAnalysis/SKILL.md` §4 的段落標題、§8.3.1 的行數預算要和 `check_result.py` 一致。
    - `stateAnalysis/SKILL.md` §4.1 的行數預算、`references/output_template.md` 的章節骨架要和 `state_analysis_tools.py` 一致；`SKILL.md` ≤ 25,000 字元。
    - `collectStk/SKILL.md` ≤ 450 行、`collectStk/references/*.md` 每檔 ≤ 150 行（`selfcheck.py` W2）。
 6. **兩張輪替表**：`Routines_collectStk.md` 和 `Routines_StockAnalysis.md` 的「執行日期 × 公司資料夾」必須完全相同、順序相同。這次只整理文字，不增刪公司。
