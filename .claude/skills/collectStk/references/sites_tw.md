@@ -58,6 +58,9 @@
 - **ToAlpha** `toalpha.tw` [2026-12]
   - 做法：全站對 `curl` 回 403 Cloudflare → 用 Exa `web_search_exa` 取索引，依 §3.6 加註。
   - 法說 memo `/memo/{代號}/{yyyy-MM-dd}`：有管理層語氣與一句話指引摘要（Q&A 需登入）；重訊頁 `/stock/{代號}/material`：有全文、發言時間。
+- **法說會整理網站**（富果 `blog.fugle.tw/post/earnings-call-{代號}-{yyyy-MM-dd}`、富程環球 `richjourney.com.tw/earnings/{yyyy}q{N}/{代號}`）[2026-12]
+  - 做法：用 Exa `web_search_exa` 查「{公司名} {代號} 法說會」取內容，含 Q&A 整理，依 §3.6 加註。
+  - 限制：二手整理會寫錯（1264 Q3 毛利率年增幅，富程寫約 280bp、財報為 184bp）→ 數字一律用本機財報核對。
 - **yfinance 台股報價**（`{代號}.TW` / `.TWO`）[2026-12]：`Date` 欄是前一天 UTC 16:00 → 加 8 小時（即日期 +1）才是台北交易日。
 - **Goodinfo** `goodinfo.tw` [2026-12]：`curl` 403 Cloudflare、Bright Data 60 秒逾時 → 用 `firecrawl_search` 取索引，備援 Exa `web_search_exa`，依 §3.6 加註。
 
