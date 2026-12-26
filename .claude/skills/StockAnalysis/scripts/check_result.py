@@ -5,10 +5,11 @@
 §8.3（全檔 ≤ 800 行、各段行數預算）、§3.3.3／§3.3.4（F10：第 4 段有「FCF 判讀」一行，金融業可寫 FCF 不適用；全檔不寫每股 FCF 中位數與常態 FCF Yield）、
 §3.2（F11：不做技術分析，擋線型、指標、量價、52 週高低、短線籌碼用語；可能是基本面的「量能」「距高點」只提醒 W05）、
 §4.4／§5.1.1（F12：口徑聲明給 AI 看，只能放第 12 段）、
-§3.3.4／§4.3（F13：計算過程給 AI 看，FCF 算式只能放第 4 段最下面的 AI 區）、
-§4.3（F14：4.2 必備數據只放結果與判讀，不寫公式與代入算式）、
-§4（F15：每段給人看的在上、給 AI 看的在下，AI 區標題 `### 🤖 給 AI 看：⋯` 是該段最後一個 ### 小節；第 4–11 段必有，第 1–3 段不可有；第 5 段來源欄與第 5、9、10 段本機檔名只能放 AI 區）、
-§4.3（F16：第 4 段依序是 4.1 每股化總覽、4.2 必備數據）。
+§3.3.4／§4.3（F13：FCF 還原算式給 AI 看，只能放第 12 段的「第 4 段：計算過程」）、
+§4.3（F14：4.1 只放結果與判讀，不寫公式與代入算式）、
+§4（F15：第 1–11 段只給人看；給 AI 看的全部放第 12 段，每塊有錨點 `<a id="ai-N"></a>`；第 4–11 段最後一行是連結，第 1–3 段沒有連結；
+第 5 段來源欄、第 1–11 段的本機檔名與 Skill 名稱都只能放第 12 段）、
+§4.3（F16：第 4 段第一個小節是合併後的「4.1 每股數據與必備數據」，底下依序分四組，REIT 多一組）。
 只檢查「看得到的版面」，不檢查數字對不對。
 
 用法：
@@ -37,14 +38,16 @@ TABLE_ROW_RE = re.compile(r"^\s*\|.*\|\s*$")
 FCF_READ_RE = re.compile(r"^- \*\*FCF 判讀[^*]*\*\*：\s*\S")
 # SKILL.md §3.3：已移除的指標（每股／每口／每單位 FCF 中位數，以及用它算的常態 FCF Yield）；「FCF Margin 中位數」不受影響
 FCF_MEDIAN_RE = re.compile(r"(每股|每口|每單位) ?FCF ?(的 ?)?([（(]?近? ?[5五] ?年[）)]? ?(的 ?)?)?中位|常態 ?FCF ?Yield")
-# SKILL.md §3.3.4：FCF 算式（FCF 還原小標，或「FY20XX：OCF … − CapEx …」逐年算式）只放第 4 段 AI 區
+# SKILL.md §3.3.4：FCF 算式（FCF 還原小標，或「FY20XX：OCF … − CapEx …」逐年算式）只放第 12 段的「第 4 段：計算過程」
 FCF_CALC_RE = re.compile(r"^- \*\*[^*]*FCF[^*]*(還原|OCF − CapEx，)|^\s+- (FY\d{4}|TTM)[^：]*：.*OCF.*−.*(CapEx|CAPEX)")
-# SKILL.md §4.3：4.2 必備數據不寫計算過程。先拿掉每股口徑（每股 ÷ 15.20 億股），再找公式字樣、代入算式、CAGR 次方式；
+# SKILL.md §4.3：4.1 不寫計算過程。先拿掉每股口徑（每股 ÷ 15.20 億股），再找公式字樣、代入算式、CAGR 次方式；
 # 沒有代入數字的比率名稱（DPU ÷ EPU、NOI ÷ 取得價 5.6%）不算。
-SEC42_RE = re.compile(r"^### 4\.2 必備數據")
-SEC41_RE = re.compile(r"^### 4\.1 每股化總覽")
+SEC41_RE = re.compile(r"^### 4\.1 每股數據與必備數據")
+OLD4_RE = re.compile(r"^### 4\.\d (每股化總覽|必備數據)")  # 合併前的舊小節
+GROUPS4 = ["#### 現在貴不貴", "#### 賺多少、長多快", "#### 財務體質", "#### 真現金"]  # 必有且順序固定；REIT 最後多一組
+GROUP_REIT = "#### REIT 配息與物業"
 PER_SHARE_RE = re.compile(r"(?:每(?:股|口|單位)|統一)[^｜（）]{0,6}÷ ?[\d,.]+ ?(?:億|萬|千|百萬)?(?:股|口|單位|基金單位)")
-CALC42_RE = re.compile(
+CALC41_RE = re.compile(
     r"公式[^：｜，）]{0,4}：|營業利益率 ?÷ ?稅前淨利率|÷ ?[\d(（]|\)\^\(|"
     r"\d[\d,.]*[%倍]?(?: ?(?:兆|億|百萬|萬|千))?(?: ?(?:HKD|RMB|TWD|USD|JPY|元))?[）)]? ?÷"
 )
@@ -68,7 +71,7 @@ TECH_RE = re.compile(
 TECH_WARN_RE = re.compile(r"量能(?!源)|[距離](?:歷史|歷年|前波|波段|近期|年內|今年|\d+ ?月)?[高低]點")
 TECH_OK = "不做技術分析"  # §3.2：回答 EXTRA_ANALYSIS 技術面提問的固定句型
 
-# SKILL.md §4 段落標題（照抄）；第 9 段可省略；第 7 段（公式還原）與第 13 段（計算過程）都已併入第 4 段 AI 區，段號不再使用
+# SKILL.md §4 段落標題（照抄）；第 9 段可省略；第 7 段（公式還原）與第 13 段（計算過程）都已併入第 12 段，段號不再使用
 TITLES = {
     1: "投資結論（30 秒）",
     2: "本輪新事與你問的問題",
@@ -80,21 +83,36 @@ TITLES = {
     9: "流通股數變化",
     10: "輿情彙整",
     11: "變更摘要與資料缺口",
-    12: "口徑聲明（給 AI 看）",
+    12: "給 AI 看（投資人可以略過）",
 }
-MERGED = {7, 13}  # 已併入第 4 段 AI 區的舊段號
-# SKILL.md §4：每段給人看的在上，給 AI 看的集中在該段最後一個 ### 小節
-AI_H3 = "### 🤖 給 AI 看："
+MERGED = {7, 13}  # 已併入第 12 段的舊段號
+# SKILL.md §4：第 1–11 段只給人看，給 AI 看的集中在第 12 段，用錨點連過去
+AI_SECTION = 12
 AI_GUIDE = "> 以下給 AI 重算、核對與下一輪更新用，投資人可以略過。"
-AI_REQUIRED = (4, 5, 6, 8, 9, 10, 11)  # 第 9 段可整段省略，只檢查有寫的
-AI_FORBIDDEN = (1, 2, 3)  # 決策區只給人看
+AI_TITLES = {4: "計算過程", 5: "逐則來源", 6: "推導算式與產業 Skill", 8: "搜尋過程與來源",
+             9: "股數序列與換算", 10: "貼文編號與搜尋紀錄", 11: "資料缺口與下一輪待補"}  # 第 9 段可整段省略，只檢查有寫的
+AI_ANCHOR_RE = re.compile(r'^<a id="ai-(\d+)"></a>$')
+AI_HREF_RE = re.compile(r"\]\(#ai-(\d+)\)")
+AI_OLD_H3 = "### 🤖 給 AI 看"  # 舊版放在各段最下面的 AI 區
+
+
+def ai_link(n: int) -> str:
+    """第 n 段最後一行的連結。"""
+    return f"> 🤖 給 AI 看：[{AI_TITLES[n]}](#ai-{n})" + ("｜[口徑聲明](#ai-12)" if n == 4 else "")
+
+
+def ai_heading(n: int) -> str:
+    """第 12 段裡第 n 段那一塊的標題；12 是口徑聲明。"""
+    return "### 口徑聲明" if n == AI_SECTION else f"### 第 {n} 段：{AI_TITLES[n]}"
+
+
 # 只能放 AI 區的條目：標籤 → 段號
 AI_ONLY = {"載入 Skill": 6, "資料缺口與待補": 11}
 # 第 5 段的來源欄（含「性質／重要性／日期／來源」這種合併欄）只能放 AI 區
 SOURCE_FIELD = re.compile(r"^\s*- \*\*(?:[^*]*／)?來源\*\*")
-# 第 5、9、10 段給人看的部分不寫本機檔名
-NO_FILE_SECTIONS = (5, 9, 10)
+# 第 1–11 段不寫本機檔名、Skill 名稱與參數名稱，因為投資人用不到
 LOCAL_FILE = re.compile(r"`[^`]+\.(?:md|pdf|html?)`")
+AI_WORD = re.compile(r"EXTRA_ANALYSIS|sector\.md|sector-[a-z]+|SKILL|[Ss]kill §|`StockAnalysis`")
 OPTIONAL = {9}
 # SKILL.md §4.2 第 1 段十欄（順序固定）
 CARD_FIELDS = [
@@ -106,8 +124,7 @@ VAGUE = ("持續觀察", "審慎樂觀", "有待觀察", "值得關注")
 NEWS_H3 = "### 本輪最重要的 3 件新事"
 ASK_H3 = "### 你問的問題"
 # SKILL.md §8.3.1 行數預算（建議值，超過只 WARN）；1 含時間戳與主標題（第 0–1 段合計）
-BUDGET = {1: 20, 2: 30, 3: 30, 4: 90, 5: 125, 6: 220, 8: 25, 9: 20, 10: 70, 11: 35, 12: 15}
-BUDGET_AI4 = 90  # 第 4 段的 AI 區另計，BUDGET[4] 只算給人看的部分
+BUDGET = {1: 20, 2: 30, 3: 30, 4: 90, 5: 100, 6: 180, 8: 10, 9: 12, 10: 65, 11: 15, 12: 218}
 MAX_LINES = 800
 DECISION_MAX = 120
 OTHER_MAX = 200
@@ -173,7 +190,7 @@ def check_text(text: str, extra: int = 0) -> tuple[list[str], list[str], str]:
         if n in TITLES and title != TITLES[n]:
             fails.append(f"F03 L{i+1} 第 {n} 段標題應為「{TITLES[n]}」，實際「{title}」")
         if n not in TITLES:
-            fails.append(f"F03 L{i+1} 未定義的段號 {n}" + ("：計算過程已併入第 4 段最下面的 AI 區（§4）" if n in MERGED else ""))
+            fails.append(f"F03 L{i+1} 未定義的段號 {n}" + ("：計算過程已併入第 12 段（§4）" if n in MERGED else ""))
 
     def section(n: int) -> tuple[int, int] | None:
         for k, (i, num, _) in enumerate(h2):
@@ -182,50 +199,73 @@ def check_text(text: str, extra: int = 0) -> tuple[list[str], list[str], str]:
                 return i, end
         return None
 
-    def ai_starts(n: int) -> list[int]:
-        """第 n 段內所有 AI 區標題的行 index。"""
-        s = section(n)
-        return [i for i in range(s[0] + 1, s[1]) if not fence[i] and lines[i].startswith(AI_H3)] if s else []
+    # 第 12 段拆成錨點區塊：段號 → [(錨點行, 結束行)]
+    s12 = section(AI_SECTION)
+    anchors = [(i, int(m.group(1))) for i in range(s12[0] + 1, s12[1]) if not fence[i]
+               for m in [AI_ANCHOR_RE.match(lines[i])] if m] if s12 else []
+    blocks: dict[int, tuple[int, int]] = {}
+    for k, (i, n) in enumerate(anchors):
+        blocks.setdefault(n, (i, anchors[k + 1][0] if k + 1 < len(anchors) else s12[1]))
 
     def in_ai(n: int, i: int) -> bool:
-        s, a = section(n), ai_starts(n)
-        return bool(s and a and a[0] < i < s[1])
+        return n in blocks and blocks[n][0] < i < blocks[n][1]
 
-    # F15 每段給人看的在上、給 AI 看的在下
-    for n in sorted(set(nums)):
+    # F15 第 1–11 段只給人看，給 AI 看的集中在第 12 段
+    want = [AI_SECTION] + [n for n in AI_TITLES if n in nums]
+    if s12:
+        body12 = [lines[i] for i in range(s12[0] + 1, s12[1]) if lines[i].strip()]
+        if not body12 or body12[0] != AI_GUIDE:
+            fails.append(f"F15 L{s12[0]+1} 第 12 段標題下缺固定導讀 `{AI_GUIDE}`（§4）")
+        got = [n for _, n in anchors]
+        for n in want:
+            if n not in got:
+                fails.append(f'F15 第 12 段缺 `<a id="ai-{n}"></a>`＋`{ai_heading(n)}`（§4）')
+        for n in sorted(set(got)):
+            if got.count(n) > 1:
+                fails.append(f"F15 第 12 段錨點 ai-{n} 出現 {got.count(n)} 次（§4）")
+            if n not in want:
+                fails.append(f"F15 第 12 段錨點 ai-{n} 沒有對應的段落（§4）")
+        if [n for n in got if n in want] != [n for n in want if n in got]:
+            fails.append(f"F15 第 12 段順序應為口徑聲明 → 第 4–11 段，實際 {got}（§4）")
+        for n, (a, b) in blocks.items():
+            if n not in want:
+                continue
+            body = [lines[i] for i in range(a + 1, b) if lines[i].strip()]
+            if not body or body[0] != ai_heading(n):
+                fails.append(f"F15 L{a+1} 錨點 ai-{n} 下一行應為 `{ai_heading(n)}`（§4）")
+            if not any(not x.startswith("#") for x in body):
+                fails.append(f"F15 L{a+1} `{ai_heading(n)}` 沒有內容；沒有就寫一行「無」（§4）")
+    for n in sorted(set(nums) & set(AI_TITLES)):
         s = section(n)
-        a = ai_starts(n)
-        if n in AI_FORBIDDEN and a:
-            fails.append(f"F15 L{a[0]+1} 第 {n} 段是決策區，不放 AI 區（§4）")
-            continue
-        if n in AI_REQUIRED and not a:
-            fails.append(f"F15 第 {n} 段最下面缺 `{AI_H3}⋯` 小節（§4）")
-        if not a:
-            continue
-        if len(a) > 1:
-            fails.append(f"F15 第 {n} 段有 {len(a)} 個 AI 區，每段只能 1 個（§4）")
-        after = [i for i in range(a[0] + 1, s[1]) if not fence[i] and lines[i].startswith("### ") and i not in a]
-        if after:
-            fails.append(f"F15 L{after[0]+1} 「{lines[after[0]][4:30]}」排在 AI 區後面：給人看的要移到 AI 區上面（§4）")
-        body_ai = [lines[i] for i in range(a[0] + 1, s[1]) if lines[i].strip()]
-        if not body_ai or body_ai[0] != AI_GUIDE:
-            fails.append(f"F15 L{a[0]+1} AI 區標題下缺固定導讀 `{AI_GUIDE}`（§4）")
-        if not any(lines[i].strip() and not lines[i].startswith("#") for i in range(s[0] + 1, a[0])):
-            fails.append(f"F15 第 {n} 段 AI 區上面沒有給人看的內容（§4）")
+        idx = [i for i in range(s[0] + 1, s[1]) if lines[i].strip()]
+        if not idx or lines[idx[-1]] != ai_link(n):
+            fails.append(f"F15 第 {n} 段最後一行應為連結 `{ai_link(n)}`（§4）")
+        elif not any(not lines[i].startswith("#") for i in idx[:-1]):
+            fails.append(f"F15 第 {n} 段連結上面沒有給人看的內容（§4）")
+    ai_from = s12[0] if s12 else len(lines)
+    dz = section(4)
     for i, ln in enumerate(lines):
         if fence[i]:
             continue
+        for n in {int(x) for x in AI_HREF_RE.findall(ln)}:
+            if s12 and n not in blocks:
+                fails.append(f"F15 L{i+1} 連結 #ai-{n} 在第 12 段找不到錨點（§4）")
         for lab, n in AI_ONLY.items():
             if ln.startswith(f"- **{lab}") and not in_ai(n, i):
-                fails.append(f"F15 L{i+1} 「{lab}」要放在第 {n} 段的 AI 區（§4.4）")
-        for n in NO_FILE_SECTIONS:
-            s = section(n)
-            if not s or not s[0] < i < s[1] or in_ai(n, i):
-                continue
-            if n == 5 and SOURCE_FIELD.match(ln):
-                fails.append(f"F15 L{i+1} 「來源」欄要放在第 5 段的 AI 區（§4.3）")
-            elif LOCAL_FILE.search(ln):
-                fails.append(f"F15 L{i+1} 第 {n} 段給人看的部分有本機檔名，移到該段 AI 區（§4）")
+                fails.append(f"F15 L{i+1} 「{lab}」要放在第 12 段的「{ai_heading(n)[4:]}」（§4.4）")
+        if i >= ai_from:
+            continue
+        if ln.startswith(AI_OLD_H3):
+            fails.append(f"F15 L{i+1} 給 AI 看的內容要移到第 12 段，本段只留連結（§4）")
+        if dz and i < dz[0] and AI_HREF_RE.search(ln):
+            fails.append(f"F15 L{i+1} 第 1–3 段是決策區，不放給 AI 看的連結（§4）")
+        s5 = section(5)
+        if s5 and s5[0] < i < s5[1] and SOURCE_FIELD.match(ln):
+            fails.append(f"F15 L{i+1} 「來源」欄要放在第 12 段的「{ai_heading(5)[4:]}」（§4.3）")
+        elif LOCAL_FILE.search(ln):
+            fails.append(f"F15 L{i+1} 給人看的部分有本機檔名「{LOCAL_FILE.search(ln).group(0)[:40]}」，移到第 12 段（§4）")
+        elif AI_WORD.search(ln):
+            fails.append(f"F15 L{i+1} 給人看的部分出現「{AI_WORD.search(ln).group(0)}」：改寫成白話或移到第 12 段（§4）")
 
     # F04 第 1 段十欄
     s1 = section(1)
@@ -274,48 +314,51 @@ def check_text(text: str, extra: int = 0) -> tuple[list[str], list[str], str]:
     s4 = section(4)
     fcf_na = False
     if s4:
-        a4 = ai_starts(4)
-        body4 = [lines[i] for i in range(s4[0] + 1, a4[0] if a4 else s4[1]) if not fence[i]]
+        body4 = [lines[i] for i in range(s4[0] + 1, s4[1]) if not fence[i]]
         fcf_na = any(FCF_NA_RE.match(b) for b in body4)
         if not fcf_na and not any(FCF_READ_RE.match(b) for b in body4):
-            fails.append("F10 第 4 段給人看的部分缺 `- **FCF 判讀**：` 一行（§3.3.4）；"
+            fails.append("F10 第 4 段缺 `- **FCF 判讀**：` 一行（§3.3.4）；"
                          "金融業改寫 `- **FCF Margin／每股 FCF**：不適用 —— ⋯`（§3.3.2）")
     for i, ln in enumerate(lines):
         if not fence[i] and FCF_MEDIAN_RE.search(ln):
             fails.append(f"F10 L{i+1} 出現每股 FCF 中位數或常態 FCF Yield：已移除，不再顯示（§3.3）")
 
-    # F16 第 4 段：4.1 每股化總覽 → 4.2 必備數據
+    # F16 第 4 段：每股化與必備數據合成一個 4.1，底下依序分組
     if s4:
         h3 = [b for b in body4 if b.startswith("### ")]
-        if len(h3) < 2 or not SEC41_RE.match(h3[0]) or not SEC42_RE.match(h3[1]):
-            fails.append("F16 第 4 段前兩個小節必須依序是 `### 4.1 每股化總覽（⋯）`、`### 4.2 必備數據`（§4.3）")
+        if not h3 or not SEC41_RE.match(h3[0]):
+            fails.append("F16 第 4 段第一個小節必須是 `### 4.1 每股數據與必備數據（⋯）`（§4.3）")
+        for b in h3:
+            if OLD4_RE.match(b):
+                fails.append(f"F16 `{b[:20]}` 是合併前的小節，內容併進 4.1（§4.3）")
+        g = [b.rstrip() for b in body4 if b.startswith("#### ")]
+        if [b for b in g if b in GROUPS4 + [GROUP_REIT]] not in (GROUPS4, GROUPS4 + [GROUP_REIT]):
+            fails.append("F16 4.1 底下要依序分組：" + " → ".join(x[5:] for x in GROUPS4) + "（REIT 最後加「REIT 配息與物業」）（§4.3）")
 
-    # F13 FCF 算式只在第 4 段 AI 區（缺 AI 區由 F15 報）
-    if s4 and ai_starts(4) and not fcf_na and not any(
-            FCF_CALC_RE.match(lines[i]) for i in range(ai_starts(4)[0], s4[1]) if not fence[i]):
-        fails.append("F13 第 4 段 AI 區沒有 FCF 還原算式（§4.3）")
+    # F13 FCF 算式只在第 12 段的「第 4 段：計算過程」（缺區塊由 F15 報）
+    if 4 in blocks and not fcf_na and not any(FCF_CALC_RE.match(lines[i]) for i in range(*blocks[4]) if not fence[i]):
+        fails.append("F13 第 12 段「第 4 段：計算過程」沒有 FCF 還原算式（§4.3）")
     for i, ln in enumerate(lines):
         if not fence[i] and FCF_CALC_RE.match(ln) and not in_ai(4, i):
-            fails.append(f"F13 L{i+1} FCF 算式要移到第 4 段 AI 區：{ln.strip()[:36]}⋯（§3.3.4）")
+            fails.append(f"F13 L{i+1} FCF 算式要移到第 12 段「第 4 段：計算過程」：{ln.strip()[:36]}⋯（§3.3.4）")
 
-    # F14 4.2 必備數據不寫計算過程
-    in42 = False
+    # F14 4.1 不寫計算過程
+    in41 = False
     for i in range(s4[0] + 1, s4[1]) if s4 else ():
         if fence[i]:
             continue
         if lines[i].startswith("### "):
-            in42 = bool(SEC42_RE.match(lines[i]))
-        elif in42:
-            m = CALC42_RE.search(PER_SHARE_RE.sub("", lines[i]))
+            in41 = bool(SEC41_RE.match(lines[i]))
+        elif in41:
+            m = CALC41_RE.search(PER_SHARE_RE.sub("", lines[i]))
             if m:
-                fails.append(f"F14 L{i+1} 4.2 出現計算過程「{m.group(0)}」：只留結果與判讀，算式移到第 4 段 AI 區（§4.3）")
+                fails.append(f"F14 L{i+1} 4.1 出現計算過程「{m.group(0)}」：只留結果與判讀，算式移到第 12 段（§4.3）")
 
     # F12 口徑聲明只在第 12 段
-    s12 = section(12)
-    if s12 and not any(CALIBER_SHARES_RE.match(lines[i]) for i in range(s12[0] + 1, s12[1]) if not fence[i]):
-        fails.append("F12 第 12 段缺 `- **股數數值**：` 一行（§5.1.1）")
+    if AI_SECTION in blocks and not any(CALIBER_SHARES_RE.match(lines[i]) for i in range(*blocks[AI_SECTION]) if not fence[i]):
+        fails.append("F12 第 12 段口徑聲明缺 `- **股數數值**：` 一行（§5.1.1）")
     for i, ln in enumerate(lines):
-        if not fence[i] and CALIBER_H_RE.match(ln):
+        if not fence[i] and CALIBER_H_RE.match(ln) and not in_ai(AI_SECTION, i):
             fails.append(f"F12 L{i+1} 口徑聲明小標「{ln.strip()}」要移到第 12 段（§4.4）")
 
     # 決策區＝主標題（或第 2 行）到第 4 段之前
@@ -359,16 +402,9 @@ def check_text(text: str, extra: int = 0) -> tuple[list[str], list[str], str]:
     for k, (i, num, _) in enumerate(h2):
         end = h2[k + 1][0] if k + 1 < len(h2) else len(lines)
         used = end - i + (first_h2 if num == 1 else 0)
-        if num == 4 and ai_starts(4):
-            ai_used = end - ai_starts(4)[0]
-            used -= ai_used
-            if ai_used > BUDGET_AI4:
-                warns.append(f"W04 第 4 段 AI 區 {ai_used} 行 > 預算 {BUDGET_AI4}（§8.3.1，可向別段借）")
         b = BUDGET.get(num)
         label = "0–1" if num == 1 else str(num)
         parts.append(f"{label}={used}/{b}" if b else f"{label}={used}")
-        if num == 4 and ai_starts(4):
-            parts.append(f"4AI={ai_used}/{BUDGET_AI4}")
         if b and used > b:
             warns.append(f"W04 第 {label} 段 {used} 行 > 預算 {b}（§8.3.1，可向別段借）")
     summary = f"行數 {nr}（上限 {MAX_LINES}）｜各段：" + " ".join(parts)
@@ -449,21 +485,76 @@ GOOD = """> **更新時間（Last Updated）：2026/12/02 09:15:00 (UTC+8)**
 
 ## 4. 關鍵數字
 
-### 4.1 每股化總覽（全部 ÷ 1,000 萬股）
+### 4.1 每股數據與必備數據（全部 ÷ 1,000 萬股）
 
-- **淨利（EPS）**：10 億 JPY｜每股 100 JPY｜年增 +10%｜判讀：穩定成長（2026-11-10）
+- 每股賺 100、淨值 1,000 JPY；用現價 1,000 JPY 買，等於用 10 倍 PE 在買
 
-### 4.2 必備數據
+#### 現在貴不貴
 
 - **PE**：10 倍（股價 1,000 JPY）　判讀：便宜　資料日期：2026-12-01
+
+#### 賺多少、長多快
+
+- **最新 EPS**：100 JPY　判讀：穩定成長　資料日期：2026-11-10
+  - 淨利：10 億 JPY｜每股 100 JPY｜年增 +10%（2026-11-10）
+
+#### 財務體質
+
+- **負債比率**：40%　判讀：健康　資料日期：2026-09-30
+
+#### 真現金
+
 - **FCF Margin 與每股 FCF（近 5 年，每股 ÷ 1,000 萬股）**
   - FY2025：FCF 9.5 億 JPY（每股 95 JPY）｜營收 95 億 JPY（每股 950 JPY）｜FCF Margin 10.0%
 - **FCF 判讀**：⚪ 合格，配息有現金撐
   - FCF Margin 中位數 10.0%｜達標 3/5｜負值 0 年
 
-### 🤖 給 AI 看：計算過程
+> 🤖 給 AI 看：[計算過程](#ai-4)｜[口徑聲明](#ai-12)
+
+## 5. 多空詳細
+
+內容
+
+> 🤖 給 AI 看：[逐則來源](#ai-5)
+
+## 6. 深入分析
+
+內容
+
+> 🤖 給 AI 看：[推導算式與產業 Skill](#ai-6)
+
+## 8. 財報搜尋狀態
+
+內容
+
+> 🤖 給 AI 看：[搜尋過程與來源](#ai-8)
+
+## 10. 輿情彙整
+
+內容
+
+> 🤖 給 AI 看：[貼文編號與搜尋紀錄](#ai-10)
+
+## 11. 變更摘要與資料缺口
+
+- **本輪變更摘要**：首輪
+
+> 🤖 給 AI 看：[資料缺口與下一輪待補](#ai-11)
+
+## 12. 給 AI 看（投資人可以略過）
 
 > 以下給 AI 重算、核對與下一輪更新用，投資人可以略過。
+
+<a id="ai-12"></a>
+
+### 口徑聲明
+
+- **股數數值**：1,000 萬股
+- **口徑種類**：期末流通在外（扣庫藏股）
+
+<a id="ai-4"></a>
+
+### 第 4 段：計算過程
 
 #### 必備數據與估值
 
@@ -474,62 +565,35 @@ GOOD = """> **更新時間（Last Updated）：2026/12/02 09:15:00 (UTC+8)**
 - **FCF 還原（OCF − CapEx，億 JPY）**
   - FY2025：OCF 15.0 − CapEx 5.5 ＝ FCF 9.5（每股 95）；÷ 營收 95 ＝ 10.0%
 
-## 5. 多空詳細
+<a id="ai-5"></a>
 
-內容
-
-### 🤖 給 AI 看：逐則來源
-
-> 以下給 AI 重算、核對與下一輪更新用，投資人可以略過。
+### 第 5 段：逐則來源
 
 - **🟢 1. 新訂單**：`9999_Quarter_2026Q3.md` p.3
 
-## 6. 深入分析
+<a id="ai-6"></a>
 
-內容
-
-### 🤖 給 AI 看：推導算式與產業 Skill
-
-> 以下給 AI 重算、核對與下一輪更新用，投資人可以略過。
+### 第 6 段：推導算式與產業 Skill
 
 - **載入 Skill**：`sector-autos`
 
-## 8. 財報搜尋狀態
+<a id="ai-8"></a>
 
-內容
-
-### 🤖 給 AI 看：搜尋過程與來源
-
-> 以下給 AI 重算、核對與下一輪更新用，投資人可以略過。
+### 第 8 段：搜尋過程與來源
 
 - **本機檔案**：`9999測試/`
 
-## 10. 輿情彙整
+<a id="ai-10"></a>
 
-內容
-
-### 🤖 給 AI 看：貼文編號與搜尋紀錄
-
-> 以下給 AI 重算、核對與下一輪更新用，投資人可以略過。
+### 第 10 段：貼文編號與搜尋紀錄
 
 - **資料夾內的輿情檔**：`2026_PublicOpinion.md`
 
-## 11. 變更摘要與資料缺口
+<a id="ai-11"></a>
 
-- **本輪變更摘要**：首輪
-
-### 🤖 給 AI 看：資料缺口與下一輪待補
-
-> 以下給 AI 重算、核對與下一輪更新用，投資人可以略過。
+### 第 11 段：資料缺口與下一輪待補
 
 - **資料缺口與待補**：無
-
-## 12. 口徑聲明（給 AI 看）
-
-> 這段給 AI 重算與核對每股數字用，投資人可以略過。
-
-- **股數數值**：1,000 萬股
-- **口徑種類**：期末流通在外（扣庫藏股）
 """
 
 
@@ -565,55 +629,69 @@ def selftest() -> int:
     expect("出現 5 年每股 FCF 中位數", GOOD.replace(read_line, read_line + "- **5 年每股 FCF 中位數**：80 JPY\n"), "F10")
     expect("中位數寫成另一種語序", GOOD.replace(read_line, read_line + "- **每股 FCF（近 5 年）中位數**：80 JPY\n"), "F10")
     expect("出現常態 FCF Yield", GOOD.replace("可續抱", "常態 FCF Yield 8%"), "F10")
-    calc = GOOD[GOOD.index("- **FCF 還原"):GOOD.index("## 5. ")]
-    ai4 = GOOD[GOOD.index(AI_H3 + "計算過程"):GOOD.index("## 5. ")]
-    expect("第 4 段 AI 區沒有 FCF 算式", GOOD.replace(calc, "內容\n\n"), "F13")
+    calc = GOOD[GOOD.index("- **FCF 還原"):GOOD.index('<a id="ai-5">')]
+    ai4 = GOOD[GOOD.index('<a id="ai-4">'):GOOD.index('<a id="ai-5">')]
+    expect("第 12 段沒有 FCF 算式", GOOD.replace(calc, "內容\n\n"), "F13")
     expect("FCF 算式放第 6 段", GOOD.replace("## 6. 深入分析\n\n內容", "## 6. 深入分析\n\n" + calc), "F13")
-    expect("FCF 算式放第 4 段給人看的部分", GOOD.replace(read_line, read_line + calc), "F13")
-    expect("FCF 判讀只寫在 AI 區", GOOD.replace(read_line, "").replace(calc, read_line + calc), "F10")
+    expect("FCF 算式放第 4 段", GOOD.replace(read_line, read_line + calc), "F13")
+    expect("FCF 判讀只寫在第 12 段", GOOD.replace(read_line, "").replace(calc, read_line + calc), "F10")
     expect("仍有第 7 段公式還原", GOOD.replace("## 8. 財報", "## 7. 公式還原\n\n內容\n\n## 8. 財報"), "F03")
     expect("仍有第 13 段計算過程", GOOD + "\n## 13. 計算過程（給 AI 看）\n\n內容\n", "F03")
-    expect("第 4 段缺 AI 區", GOOD.replace(ai4, ""), "F15")
-    for t in ("逐則來源", "推導算式與產業 Skill", "搜尋過程與來源", "貼文編號與搜尋紀錄", "資料缺口與下一輪待補"):
-        expect(f"缺 AI 區標題「{t}」", GOOD.replace(AI_H3 + t, "### " + t), "F15")
-    expect("AI 區後面還有給人看的小節", GOOD.replace("## 5. 多空詳細", "### 4.3 同業比較\n\n內容\n\n## 5. 多空詳細"), "F15")
-    expect("AI 區放在最上面", GOOD.replace(ai4, "").replace("### 4.1 每股化", ai4 + "### 4.1 每股化"), "F15")
-    expect("同一段兩個 AI 區", GOOD.replace("## 5. 多空詳細", ai4 + "## 5. 多空詳細"), "F15")
-    expect("決策區放 AI 區", GOOD.replace("## 4. 關鍵數字", AI_H3 + "x\n\n" + AI_GUIDE + "\n\n## 4. 關鍵數字"), "F15")
-    expect("AI 區缺固定導讀", GOOD.replace(AI_GUIDE, "內容", 1), "F15")
-    expect("AI 區上面沒有給人看的內容", GOOD.replace("## 8. 財報搜尋狀態\n\n內容", "## 8. 財報搜尋狀態"), "F15")
-    expect("載入 Skill 放在給人看的部分", GOOD.replace("## 6. 深入分析\n\n內容", "## 6. 深入分析\n\n- **載入 Skill**：`sector-autos`"), "F15")
+    for n in (4, 5, 6, 8, 10, 11):
+        expect(f"第 {n} 段最後一行沒有連結", GOOD.replace(ai_link(n) + "\n", ""), "F15")
+        expect(f"第 12 段缺第 {n} 段的錨點", GOOD.replace(f'<a id="ai-{n}"></a>', ""), "F15")
+        expect(f"第 12 段第 {n} 段標題改字", GOOD.replace(ai_heading(n), "### 其他"), "F15")
+    expect("第 4 段連結漏口徑聲明", GOOD.replace("｜[口徑聲明](#ai-12)", ""), "F15")
+    expect("AI 區還留在該段最下面", GOOD.replace(ai_link(5), AI_OLD_H3 + "：逐則來源\n\n- 甲\n\n" + ai_link(5)), "F15")
+    expect("連結後面還有內容", GOOD.replace(ai_link(4) + "\n", ai_link(4) + "\n\n### 4.2 同業比較\n\n內容\n"), "F15")
+    expect("決策區放連結", GOOD.replace("- **所以呢**：可續抱", "- **所以呢**：可續抱\n\n" + ai_link(5)), "F15")
+    expect("連結沒有對應錨點", GOOD.replace("## 5. 多空詳細\n\n內容", "## 5. 多空詳細\n\n內容，見[第 9 段 AI 區](#ai-9)"), "F15")
+    expect("錨點重複", GOOD.replace(ai4, ai4 + ai4), "F15")
+    expect("錨點沒有對應段落", GOOD + '\n<a id="ai-9"></a>\n\n### 第 9 段：股數序列與換算\n\n- 無\n', "F15")
+    expect("第 12 段順序錯", GOOD.replace(ai4, "") + "\n" + ai4, "F15")
+    expect("第 12 段某塊沒有內容", GOOD.replace("- **載入 Skill**：`sector-autos`\n", ""), "F15")
+    expect("第 12 段缺固定導讀", GOOD.replace(AI_GUIDE, "內容", 1), "F15")
+    expect("連結上面沒有給人看的內容", GOOD.replace("## 8. 財報搜尋狀態\n\n內容", "## 8. 財報搜尋狀態"), "F15")
+    expect("載入 Skill 放在給人看的部分", GOOD.replace("## 6. 深入分析\n\n內容", "## 6. 深入分析\n\n- **載入 Skill**：汽車"), "F15")
     expect("資料缺口放在給人看的部分", GOOD.replace("- **本輪變更摘要**：首輪", "- **本輪變更摘要**：首輪\n- **資料缺口與待補**：無"), "F15")
     for t in ("- **來源**：季報 p.3", "- **性質／重要性／日期／來源**：一次性｜低｜2026-11-20｜Reuters"):
         expect(f"第 5 段來源放在給人看的部分「{t}」", GOOD.replace("## 5. 多空詳細\n\n內容", "## 5. 多空詳細\n\n" + t), "F15")
-    expect("第 10 段給人看的部分有本機檔名", GOOD.replace("## 10. 輿情彙整\n\n內容", "## 10. 輿情彙整\n\n內容（`202612_輿情新聞.md`）"), "F15")
+    for h in ("5. 多空詳細", "6. 深入分析", "8. 財報搜尋狀態", "10. 輿情彙整"):
+        for t in ("（`202612_輿情新聞.md`）", "（依 `sector-router`）", "（EXTRA_ANALYSIS 第 1 題）"):
+            expect(f"「{h}」給人看的部分出現{t}", GOOD.replace(f"## {h}\n\n內容", f"## {h}\n\n內容{t}"), "F15")
     fs, _, _ = check_text(GOOD.replace("## 10. 輿情彙整\n\n內容", "## 10. 輿情彙整\n\n- **來源與時間**：PTT，2026-12-01"), 0)
     cases.append(("第 10 段「來源與時間」可放給人看的部分", not fs, fs))
     sec9 = "## 9. 流通股數變化\n\n- **變動**：+12%\n\n"
-    expect("第 9 段缺 AI 區", GOOD.replace("## 10. 輿情彙整", sec9 + "## 10. 輿情彙整"), "F15")
-    fs, _, _ = check_text(GOOD.replace("## 10. 輿情彙整", sec9 + AI_H3 + "股數序列與換算\n\n" + AI_GUIDE + "\n\n- 甲\n\n## 10. 輿情彙整"), 0)
-    cases.append(("第 9 段有 AI 區可過", not fs, fs))
-    expect("必備數據排在每股化總覽前", GOOD.replace("### 4.1 每股化總覽", "### 4.1 必備數據表").replace("### 4.2 必備數據\n", "### 4.2 每股化總覽\n"), "F16")
-    fs, _, _ = check_text(GOOD.replace(ai4, "### 4.3 同業比較\n\n內容\n\n" + ai4), 0)
-    cases.append(("4.2 之後、AI 區之前可加 4.3", not fs, fs))
+    expect("第 9 段缺連結與錨點", GOOD.replace("## 10. 輿情彙整", sec9 + "## 10. 輿情彙整"), "F15")
+    fs, _, _ = check_text(GOOD.replace("## 10. 輿情彙整", sec9 + ai_link(9) + "\n\n## 10. 輿情彙整")
+                          .replace('<a id="ai-10">', '<a id="ai-9"></a>\n\n' + ai_heading(9) + '\n\n- 甲\n\n<a id="ai-10">'), 0)
+    cases.append(("第 9 段有連結與錨點可過", not fs, fs))
+    expect("第 4 段仍是舊的兩個小節", GOOD.replace("### 4.1 每股數據與必備數據", "### 4.1 每股化總覽").replace("#### 現在貴不貴", "### 4.2 必備數據\n\n#### 現在貴不貴"), "F16")
+    expect("合併後又另開必備數據", GOOD.replace(ai_link(4), "### 4.2 必備數據\n\n- 甲\n\n" + ai_link(4)), "F16")
+    expect("4.1 缺分組", GOOD.replace("#### 財務體質\n\n", ""), "F16")
+    expect("4.1 分組順序錯", GOOD.replace("#### 財務體質", "#### x").replace("#### 真現金", "#### 財務體質").replace("#### x", "#### 真現金"), "F16")
+    fs, _, _ = check_text(GOOD.replace(ai_link(4), "### 4.2 同業比較\n\n內容\n\n" + ai_link(4)), 0)
+    cases.append(("4.1 之後、連結之前可加 4.2", not fs, fs))
+    fs, _, _ = check_text(GOOD.replace(ai_link(4), GROUP_REIT + "\n\n- **空租率**：3%\n\n" + ai_link(4)), 0)
+    cases.append(("REIT 多一組可過", not fs, fs))
     row = "- **FCF Margin 與每股 FCF（近 5 年"
     for t in ("**PE**：6.50 倍（57.90 ÷ 8.91）", "**PB**：0.75 倍（÷ 97,863）", "**PB**：1.05 倍（57.90 ÷ BPS 55.20）",
               "**OPM**：91.9%　公式：12.4% ÷ 13.5%", "**OPM（營業利益率 ÷ 稅前淨利率）**：91.9%",
               "**負債比率**：55%（總負債 94.44 億 ÷ 總資產 171.86 億 USD）", "**淨利 CAGR**：(77.8 ÷ 52.0)^(1/5) − 1 ＝ 8.4%"):
-        expect(f"4.2 出現算式「{t[:16]}」", GOOD.replace(row, f"- {t}\n{row}"), "F14")
-    for t in ("**DPU ÷ AFFO（§3.4）**：第 17 期 90.3%", "**租金報酬率**：NOI ÷ 取得價 4.94%｜NOI ÷ 鑑定價 4.49%",
+        expect(f"4.1 出現算式「{t[:16]}」", GOOD.replace(row, f"- {t}\n{row}"), "F14")
+    for t in ("**DPU ÷ AFFO**：第 17 期 90.3%", "**租金報酬率**：NOI ÷ 取得價 4.94%｜NOI ÷ 鑑定價 4.49%",
               "**負債比率**：54.95%　判讀：淨負債 ÷ EBITDA 約 2.1 倍", "**Forward EPU（每口 ÷ 457,000 口）**：3,556 JPY", "**配息（統一 ÷ 217.08 億股）**：5.42 HKD"):
         fs, _, _ = check_text(GOOD.replace(row, f"- {t}\n{row}"), 0)
-        cases.append((f"4.2 比率名稱「{t[:16]}」可過", not fs, fs))
-    fs, _, _ = check_text(GOOD.replace("- **淨利（EPS）**", "- 用 1,000 ÷ 100 ＝ 10 倍 PE 在買\n- **淨利（EPS）**"), 0)
-    cases.append(("F14 只管 4.2，不管 4.1", not fs, fs))
-    expect("缺第 12 段口徑聲明", GOOD.split("## 12. ")[0], "F03")
+        cases.append((f"4.1 比率名稱「{t[:16]}」可過", not fs, fs))
+    fs, _, _ = check_text(GOOD.replace(ai_link(4), "### 4.2 SOTP\n\n- 1,000 ÷ 100 ＝ 10 倍\n\n" + ai_link(4)), 0)
+    cases.append(("F14 只管 4.1，不管後面的補充小節", not fs, fs))
+    expect("缺第 12 段", GOOD.split("## 12. ")[0], "F03")
     expect("第 12 段缺股數數值", GOOD.replace("- **股數數值**", "- **數值**"), "F12")
-    expect("口徑聲明仍放第 4 段", GOOD.replace(ai4, "### 4.3 口徑聲明\n\n- **股數數值**：1,000 萬股\n\n" + ai4), "F12")
+    expect("口徑聲明仍放第 4 段", GOOD.replace(ai_link(4), "### 4.2 口徑聲明\n\n- **股數數值**：1,000 萬股\n\n" + ai_link(4)), "F12")
     na = GOOD.replace("#### FCF\n\n" + calc, "").replace(read_line, "- **FCF Margin／每股 FCF**：不適用 —— 銀行業\n")
     fs, _, _ = check_text(na, 0)
-    cases.append(("金融業寫 FCF 不適用、省略 AI 區 FCF 小節可過", not fs, fs))
-    fs, _, _ = check_text(GOOD.replace("## 6. 深入分析", "```\n| a | b |\n```\n\n## 6. 深入分析"), 0)
+    cases.append(("金融業寫 FCF 不適用、省略第 12 段 FCF 小節可過", not fs, fs))
+    fs, _, _ = check_text(GOOD.replace("## 5. 多空詳細\n\n內容", "## 5. 多空詳細\n\n內容\n\n```\n| a | b |\n```"), 0)
     cases.append(("code block 內的 | 不算表格", not fs, fs))
     cases.append(("行數算法同 awk", count_lines("a\nb") == 2 and count_lines("a\nb\n") == 2, []))
     for term in ("站上季線", "MACD 翻多", "52 週低點", "外資買超 3,000 張", "爆量長紅", "跌破支撐位", "RSI 70", "週K線", "出現W底",
