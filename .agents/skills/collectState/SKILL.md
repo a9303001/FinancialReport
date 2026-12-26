@@ -49,7 +49,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 2. **窗口與清理**（必須在收集前做，因為窗口外的檔不該被拿來去重或盤點）：
    - `python3 <TOOLS> window --folder <FOLDER> --scratch <SCRATCH>` → 印出窗口與月檔檔名，並輸出 `<SCRATCH>/state_known_urls.txt`。
    - `python3 <TOOLS> purge --folder <FOLDER>`（預設 dry-run，只列出）→ 確認清單都是窗口外的檔 → 加 `--apply` 實際刪除。判斷依據是檔名日期前綴；沒有前綴的檔改看 git 首次加入日，再沒有才看 mtime，所以看到「無日期前綴」警告要先改檔名。`0.Index.md`、`AnalysisResult.md` 受保護。
-3. **盤點**（決定這次補什麼）：已收 URL 清單；`AnalysisResult.md` 第十四章「資料缺口、待辦與行事曆」（優先補）；當月（或上月）月檔中每個來源最後收到的日期；REIT 市場口徑見 §4 與 `stateAnalysis/references/{cc}.md`。
+3. **盤點**（決定這次補什麼）：已收 URL 清單；`AnalysisResult.md` 第十五章「第十四章：待辦與本次清償」的 P0～P2（優先補）與第十四章的 30 天行事曆；當月（或上月）月檔中每個來源最後收到的日期；REIT 市場口徑見 §4 與 `stateAnalysis/references/{cc}.md`。
 4. **收集**（§3、§4、§5）：可分 2～3 個子代理人平行：A＝官方＋報告、B＝新聞＋REIT、C＝輿情。這裡的 A、B、C 只用來區分檔名，與 §3.2 的資料類別 A～F 無關。各子代理人寫單篇檔、manifest 與 `<SCRATCH>/digest_{A|B|C}.md`；月檔只由主代理人寫，避免互相覆蓋。
 5. **轉 Markdown**：
    - PDF → 呼叫 `Convert2md` Skill：`python3 <REPO>/.claude/skills/Convert2md/scripts/scan_pending.py <REPO> <SCRATCH> <FOLDER>`。

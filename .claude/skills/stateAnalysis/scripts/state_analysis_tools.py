@@ -11,10 +11,11 @@
             樣板殘留、一般人區（〇～四章：大小、單行、禁用詞、⚠️／(舊)／(種子)、個股代號、NT$10 萬、
             「上次：」、好壞消息小標、3 件事）、五個強制輸出行（且放章首）、「白話重點」零術語且在章首、
             名詞小辭典涵蓋佐證區（五～十四章）術語、一行數字過多、第十章 REIT 市場必備欄位、
-            〇章與第十章市場燈號一致、不得有個股燈號或逐檔區塊、長序列格式與長度、連續空行、逐章行數預算
+            〇章與第十章市場燈號一致、不得有個股燈號或逐檔區塊、長序列格式與長度、連續空行、逐章行數預算、
+            給 AI 看的只能在最後的第十五章（第七、八、十、十一、十三、十四章最後一行放連結、錨點與小標對得上）
             --draft：寫作中使用，時間戳與樣板殘留降為 WARN
   selftest  維護自檢：SKILL.md §4.1 預算＝BUDGET、樣板骨架＝TITLES／ZERO_FIELDS／FORCED、
-            樣板第十章含 MARKET_FIELDS、序列計算與個股代號比對、國家模組與 COUNTRY_JARGON 對得上、.claude／.agents 兩份相同
+            樣板第十章含 MARKET_FIELDS、樣板第十五章區塊與連結、序列計算與個股代號比對、國家模組與 COUNTRY_JARGON 對得上、.claude／.agents 兩份相同
 
 用法（路徑用絕對路徑）：
   python state_analysis_tools.py skeleton --cc jp > <SCRATCH>/draft.md   # 不可直接導向 AnalysisResult.md，會清掉長期記憶
@@ -44,7 +45,7 @@ MAX_LINES, SOFT_LINES = 800, 650
 MAX_CHARS = 50_000
 MAX_LINE, SOFT_LINE = 200, 120
 PLAIN_MAX_CHARS, PLAIN_MAX_LINE = 8_000, 120  # 一般人區（〇～四章）合計字元、單行上限
-MAX_PCT_PER_LINE = 3  # 佐證區一行最多幾個百分比數字（序列月份行、十三、十四章除外）
+MAX_PCT_PER_LINE = 3  # 佐證區一行最多幾個百分比數字（序列月份行、十三、十四、十五章除外）
 SKILL_MAX_CHARS = 25_000
 THRESHOLD = -0.10  # 達標月：MoM ≥ −0.10%（＝ Idx(t) ≥ Idx(t−1) × 0.999）
 EPS = 1e-9
@@ -55,12 +56,25 @@ SERIES_LEN = {"40 個月": 40, "60 個月": 60}
 STAMP_RE = re.compile(r"^> \*\*更新時間（Last Updated）：(\d{4})/(\d{2})/(\d{2}) "
                       r"([01]\d|2[0-3]):([0-5]\d):([0-5]\d) \(UTC\+8\)\*\*\s*$")
 PRE = "前置"
-CHAPTERS = ["〇", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "附"]
+CHAPTERS = ["〇", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "附", "十五"]
 PLAIN = ["〇", "一", "二", "三", "四"]  # 一般人區：零術語
 BODY = ["五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四"]  # 佐證區：術語須進辭典
 GLOSSARY = "附"
 THERMO_CH, BUY_CH, NEWS_CH, WATCH_CH = "一", "二", "三", "四"
 PRICE_CH, RENT_CH, MARKET_CH = "七", "八", "十"
+AI_CH = "十五"  # 給 AI 看的全部集中在最後一章；前面各章只給人看，章末留一行連結
+AI_GUIDE = "> 以下給 AI 重算、核對與下一輪更新用，投資人可以略過。"
+AI_BLOCKS = {  # 來源章 → （錨點, 小標）；第十五章依這個順序寫
+    "七": ("ai-7", "房價 40 個月 MoM 序列與口徑"), "八": ("ai-8", "租金 60 個月 MoM 序列與口徑"),
+    "十": ("ai-10", "REIT 市場 12 個月紀錄與口徑"), "十一": ("ai-11", "法規錨點"),
+    "十三": ("ai-13", "搜尋過程與來源"), "十四": ("ai-14", "待辦與本次清償"),
+}
+AI_ONLY = [  # 只能寫在第十五章的條目：（名稱, 規則）
+    ("長序列", re.compile(r"^\s*[-*]\s.*MoM\s*序列|^\s+[-*]\s*\d{4}-\d{2}\s*[：:]")), ("口徑", re.compile(r"^\s*[-*]\s*\*\*口徑")),
+    ("12 個月紀錄", re.compile(r"^\s*[-*]\s.*12 個月紀錄")), ("法規錨點", re.compile(r"^\s*[-*]\s*\*\*(?:法規錨點|L\d)")),
+    ("待辦", re.compile(r"^\s*[-*]\s*P[0-2]｜")), ("本次清償", re.compile(r"^\s*[-*]\s*\*\*本次清償")),
+    ("collectState／一手來源／深挖焦點", re.compile(r"^\s*[-*]\s*\*\*(?:collectState|一手|本輪深挖焦點|\(種子\))")),
+]
 TITLES = {
     "〇": "30 秒看結論", "一": "房市景氣溫度計", "二": "房地產信託整體適合買嗎",
     "三": "最重要的好消息與壞消息", "四": "接下來盯這 3 件事",
@@ -68,7 +82,7 @@ TITLES = {
     "七": "房價走勢：40 個月紀錄與 4 個月規則", "八": "租金走勢：60 個月紀錄與 5 個月規則",
     "九": "利率、物價與資金", "十": "REIT 市場整體體檢", "十一": "政策與制度會怎麼影響",
     "十二": "網路上大家怎麼說（輿情）", "十三": "資料來源與搜尋狀態", "十四": "資料缺口、待辦與行事曆",
-    "附": "名詞小辭典",
+    "附": "名詞小辭典", "十五": "給 AI 看（投資人可以略過）",
 }
 COUNTRY_NAME = {"jp": "日本", "hk": "香港", "tw": "台灣", "us": "美國", "sg": "新加坡", "cn": "中國"}
 PRE_MUST = [("資料截至", "「資料截至 yyyy-MM-dd」"), ("台幣", "「1 台幣 = X 當地幣」匯率"),
@@ -88,7 +102,7 @@ NEED_CONCLUSION = BODY
 MARKET_FIELDS = {
     "市場燈號": ["**市場燈號**"], "殖利率": ["殖利率"], "利差": ["利差"],
     "股價淨值比": ["股價淨值比", "P/NAV"], "租金報酬率": ["租金報酬率"], "空租率": ["空租率", "空置率"],
-    "負債比率": ["負債比率", "LTV"], "市場配息成長": ["配息成長"], "12 個月紀錄": ["12 個月紀錄"],
+    "負債比率": ["負債比率", "LTV"], "市場配息成長": ["配息成長"],
 }
 LIGHT_RE = re.compile(r"[🟢🟡🔴]")
 # 個股代號：括號內 4～5 碼數字（2971、00823）、東證新式代號（401A）或 .T／.HK 後綴；燈號與代號同一行＝個股燈號（不允許）
@@ -97,13 +111,13 @@ TICKER_SOFT = 8  # 全檔個股代號超過這個數就 WARN（個股只當市�
 BANNED = ["持續觀察", "審慎樂觀", "有待觀察", "值得關注",
           "徹底崩跌", "末日毀滅", "泡沫幻滅", "徹底粉碎", "殘酷死鎖", "致命地雷", "殘酷出清"]
 DECOR_HEADING = ["本輪全新增量", "深度穿透", "穿透備忘", "⭐ 新增"]
-PLACEHOLDER_RE = re.compile(r"<(?![!/\s]|table|br)[^<>\n]{1,40}>")
+PLACEHOLDER_RE = re.compile(r"<(?![!/\s]|table|br|a id=)[^<>\n]{1,40}>")
 
 # 逐章行數上限（SKILL.md §4.1；空行也算）。PRE＝第一個 `##` 之前的前置行。
 BUDGET = {
     PRE: 7, "〇": 10, "一": 28, "二": 24, "三": 24, "四": 6,
-    "五": 45, "六": 55, "七": 52, "八": 78, "九": 26, "十": 40,
-    "十一": 32, "十二": 28, "十三": 14, "十四": 24, "附": 30,
+    "五": 45, "六": 55, "七": 14, "八": 18, "九": 26, "十": 30,
+    "十一": 30, "十二": 28, "十三": 8, "十四": 14, "附": 31, "十五": 190,
 }
 CUT_HINT = {  # 超預算時的建議砍法（SKILL.md §7 刪減順序的章別版）
     PRE: "時間戳、主標題、兩行資訊條，中間各 1 個空行",
@@ -114,15 +128,16 @@ CUT_HINT = {  # 超預算時的建議砍法（SKILL.md §7 刪減順序的章別
     "四": "只留 3 件，各一行",
     "五": "機構預測與提早／再等理由改比較式一行",
     "六": "每卡寫到階段＋2～3 個數字＋新供給就停；深挖小節先刪",
-    "七": "序列只留 40 個月；摘要一行一區",
-    "八": "序列只留 60 個月；摘要一行一區",
+    "七": "摘要一行一區；序列與口徑放第十五章",
+    "八": "摘要一行一區；序列、口徑與回核放第十五章",
     "九": "只留會改變便宜度／借錢成本判定的指標",
-    "十": "用途類別併一行；12 個月紀錄不可刪，市場事件只留會改變燈號的",
+    "十": "用途類別併一行；市場事件只留會改變燈號的；算法與 12 個月紀錄放第十五章",
     "十一": "非焦點 A 輪且里程碑無變化 → 全章標＝、壓到 15 行",
     "十二": "一則一行；刪低可信度且無法量化的",
-    "十三": "成功來源合併一行",
-    "十四": "已清償的刪，只留未結待辦與 30 天行事曆",
+    "十三": "只留白話重點與資料新鮮度；其餘放第十五章",
+    "十四": "只留白話重點與 30 天行事曆；待辦放第十五章",
     "附": "只留第五～十四章真的用到的詞，一詞一行",
+    "十五": "已清償的待辦刪；來源合併一行；序列與紀錄只留規定月數（40／60／12 個月），不可再少",
 }
 
 # ───────────────────────── 一般人區禁用詞（SKILL.md §5.8 共通＋references/{cc}.md 加碼） ─────────────────────────
@@ -204,11 +219,11 @@ def report(title: str, fails: list[str], warns: list[str], extra: list[str] | No
 
 # ───────────────────────── 章節切分 ─────────────────────────
 H2_RE = re.compile(r"^##(?!#)\s*(.+?)\s*$")
-NUM_RE = re.compile(r"^(十四|十三|十二|十一|十|〇|一|二|三|四|五|六|七|八|九|附)、\s*(.*)$")
+NUM_RE = re.compile(r"^(十五|十四|十三|十二|十一|十|〇|一|二|三|四|五|六|七|八|九|附)、\s*(.*)$")
 
 
 def sections(lines: list[str]):
-    """回傳 [(key, title, start, end)]；key＝'〇'…'十四'、'附'，非骨架標題為 None。"""
+    """回傳 [(key, title, start, end)]；key＝'〇'…'十四'、'附'、'十五'，非骨架標題為 None。"""
     heads = []
     for i, line in enumerate(lines):
         m = H2_RE.match(line)
@@ -316,6 +331,47 @@ def check_market(lines: list[str], sec: dict, fails: list[str], warns: list[str]
         fails.append(brief(block, "疑似逐檔區塊（`### <燈號> …`）；刪掉，改寫成市場整體或用途類別一行"))
     if len(tickers) > TICKER_SOFT:
         warns.append(brief(tickers, f"個股代號出現 {len(tickers)} 次 > {TICKER_SOFT}（個股只能當市場事件一行）"))
+
+
+# ───────────────────────── 給 AI 看的區塊 ─────────────────────────
+def ai_link(ch: str) -> str:
+    """第 ch 章最後一行的連結。"""
+    return f"> 🤖 給 AI 看：[{AI_BLOCKS[ch][1]}](#{AI_BLOCKS[ch][0]})"
+
+
+def ai_heading(ch: str) -> str:
+    return f"### 第{ch}章：{AI_BLOCKS[ch][1]}"
+
+
+def check_ai(lines: list[str], sec: dict, fails: list[str]) -> None:
+    """給 AI 看的只能在第十五章；來源章最後一行是連結；錨點、小標各一次且順序正確。"""
+    for ch in AI_BLOCKS:
+        if ch in sec:
+            body = [x for x in lines[sec[ch][0]:sec[ch][1]] if x.strip()]
+            if body[-1].strip() != ai_link(ch):
+                fails.append(f"第{ch}章最後一行要是連結：{ai_link(ch)}")
+    leak = [f"{i + 1}:{name}" for k in CHAPTERS if k in sec and k != AI_CH
+            for i in range(*sec[k]) for name, pat in AI_ONLY if pat.search(lines[i])]
+    if leak:
+        fails.append(brief(leak, f"只給 AI 看的內容寫在前面的章（移到第{AI_CH}章，原章只留連結）"))
+    if AI_CH not in sec:
+        return  # 缺章由 check_skeleton 報
+    s, e = sec[AI_CH]
+    if AI_GUIDE not in lines[s:s + 4]:
+        fails.append(f"第{AI_CH}章標題下要有引言：{AI_GUIDE}")
+    last = s
+    for ch, (anchor, _title) in AI_BLOCKS.items():
+        tag = f'<a id="{anchor}"></a>'
+        at = [i for i, x in enumerate(lines) if x.strip() == tag]
+        if len(at) != 1 or not last < at[0] < e:
+            fails.append(f"第{AI_CH}章的錨點 `{tag}` 要剛好 1 個、依章序排（目前 {len(at)} 個）")
+            continue
+        last = at[0]
+        nxt = next((x for x in lines[last + 1:e] if x.strip()), "")
+        if nxt != ai_heading(ch):
+            fails.append(f"第 {last + 1} 行錨點下一個小標應為「{ai_heading(ch)}」")
+    if "12 個月紀錄（" not in "\n".join(lines[s:e]):
+        fails.append(f"第{AI_CH}章缺「REIT 市場 12 個月紀錄」（查不到寫 N/A（原因））")
 
 
 # ───────────────────────── 行數預算 ─────────────────────────
@@ -744,6 +800,9 @@ def cmd_check(a) -> int:
     # 9. 第十章 REIT 市場整體、燈號一致、不得有個股燈號
     check_market(lines, sec, fails, warns)
 
+    # 9b. 給 AI 看的集中在第十五章
+    check_ai(lines, sec, fails)
+
     # 10. 長序列格式與長度
     blocks, errs = parse_series(lines)
     fails += errs
@@ -751,14 +810,14 @@ def cmd_check(a) -> int:
         want = series_len(b["title"])
         n_m = len(b["months"])
         if want and n_m < want:
-            warns.append(f"第 {b['line']} 行序列只有 {n_m} 個月（應 {want}）→ 缺口寫進第十四章")
+            warns.append(f"第 {b['line']} 行序列只有 {n_m} 個月（應 {want}）→ 缺口寫進第十五章的待辦")
         elif want and n_m > want:
             warns.append(brief(b["months"][:n_m - want], f"第 {b['line']} 行序列 {n_m} 個月 > {want}，刪最舊 {n_m - want} 個月"))
         if b["gaps"]:
             warns.append(brief(b["gaps"], f"第 {b['line']} 行序列缺月份（補 N/A 列）"))
-    for key, label in ((PRICE_CH, "房價"), (RENT_CH, "租金")):
-        if key in sec and not any(sec[key][0] < b["line"] <= sec[key][1] for b in blocks):
-            warns.append(f"第{key}章找不到「{label} … MoM 序列」區塊（SKILL.md §5.4 格式），series 算不到")
+    for label in ("房價", "租金"):
+        if AI_CH in sec and not any(label in b["title"] and sec[AI_CH][0] < b["line"] <= sec[AI_CH][1] for b in blocks):
+            warns.append(f"第{AI_CH}章找不到「{label} … MoM 序列」區塊（SKILL.md §5.4 格式），series 算不到")
 
     # 輸出
     longest = max((len(x) for x in lines), default=0)
@@ -847,7 +906,7 @@ def cmd_series(a) -> int:
 
 
 # ───────────────────────── selftest ─────────────────────────
-BUDGET_LINE_RE = re.compile(r"^- (前置|(十四|十三|十二|十一|十|〇|一|二|三|四|五|六|七|八|九|附)、(.+?))：≤ (\d+) 行\s*$")
+BUDGET_LINE_RE = re.compile(r"^- (前置|(十五|十四|十三|十二|十一|十|〇|一|二|三|四|五|六|七|八|九|附)、(.+?))：≤ (\d+) 行\s*$")
 
 
 def cmd_selftest(_a) -> int:
@@ -895,6 +954,15 @@ def cmd_selftest(_a) -> int:
         rf: list[str] = []
         check_market(body, sec, rf, [])
         fails += [f"樣板第{MARKET_CH}章：{x}" for x in rf]
+        af: list[str] = []
+        check_ai(body, sec, af)
+        fails += [f"樣板：{x}" for x in af]
+        cut = next(i for i, x in enumerate(body) if x == ai_link(PRICE_CH))
+        broken = body[:cut] + ["- **口徑**：x"] + body[cut + 1:]
+        af = []
+        check_ai(broken, section_map(broken), af)
+        if len(af) != 2:
+            fails.append("check_ai：第七章缺連結、又寫了口徑時，要各報 1 個 FAIL")
         over = [f"{label} {used}/{cap}" for _k, label, used, cap in chapter_usage(body) if used > cap]
         if over:
             fails.append("樣板本身就超出行數預算：" + "、".join(over))
