@@ -1,8 +1,8 @@
 ---
 company_folder: 2881富邦金
 business: 富邦金（台股 2881）：金控，含富邦人壽、富邦產險、台北富邦銀行、富邦證券
-updated: 2026-12-11
-basis_period: 2026 Q3 合併財報＋法說會
+updated: 2026-12-26
+basis_period: 2026 Q3 合併財報＋法說會＋11 月自結
 special: [financial-holding]
 sectors:
   - skill: sector-insurance

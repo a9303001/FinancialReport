@@ -107,7 +107,7 @@ FinancialReport/
 - **取檔順序**（本機 → GitHub MCP → Contents API → raw → 網頁）：見 [`index.md`](index.md) §2；API 回 `403` 就改用 raw 網址。
 - **檢索與分析流程**（找公司資料夾 → 讀分析檔 → 讀年報季報 → 讀輿情 → deep research → 判定產業並載入 `sector-*` Skill → 產出分析 → 回報資料狀態）：見 [`index.md`](index.md) §5。
 - **分析必備項目與公式**：見 [`AGENTS.md`](AGENTS.md)「二、個股分析規則」與「三、REIT 分析規則」；摘要在 [`index.md`](index.md) §7。
-- **`AnalysisResult.md` 多出來的內容**：近五年營業利益率中位數、近 5 年逐年 FCF Margin 與每股 FCF（含判讀）；計算過程在檔案最後的第 13 段。
+- **`AnalysisResult.md` 多出來的內容**：近五年營業利益率中位數、近 5 年逐年 FCF Margin 與每股 FCF（含判讀）；每段給人看的在上面、給 AI 看的（計算過程等）在該段最下面並標明「🤖 給 AI 看」。
 - **共通守則**（幣別、期別、語言、時效、不編造）：見 [`index.md`](index.md) §6。
 
 ---
