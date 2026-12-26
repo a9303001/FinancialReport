@@ -307,6 +307,20 @@ def read_holding(ws_v, ws_f):
     return out
 
 
+def is_ref_error(v):
+    """Arr 參照的個股表被刪掉時，整列快取值會變成 #REF!。"""
+    return norm(v).startswith("#REF!")
+
+
+def fill_weights(arr):
+    """Arr I 欄（買進%）是 #REF! 時讀到 None，改用台幣成本自己算占比。"""
+    tot = sum(a["twd_cost"] or 0 for a in arr)
+    for a in arr:
+        if a["weight"] is None and a["twd_cost"] is not None and tot:
+            a["weight"] = a["twd_cost"] / tot
+    return arr
+
+
 def read_arr(ws_v, ws_f):
     rows = []
     for r in range(2, ws_v.max_row + 1):
@@ -412,6 +426,11 @@ def analyse(path: Path, year: int, repo: Path, asof: dt.date | None = None, sinc
         an = types[TYPE_ARR][0]
         hdr_check(an, ARR_HEADERS)
         arr = read_arr(wb_v[an], wb_f[an])
+        broken = [a["row"] for a in arr if is_ref_error(a["name"])]
+        if broken:
+            rep.add("WARN", f"Arr 第 {broken} 列整列是 #REF!（個股表已刪除，多半是已出清），不計入目前持股；"
+                            f"H26 總成本與整欄「買進%」會跟著變 #REF!，請使用者刪掉該列（SKILL.md §9）")
+        arr = fill_weights([a for a in arr if a["row"] not in broken])
     data["arr"] = arr
 
     # 個股表
@@ -617,6 +636,10 @@ def selftest() -> int:
         (classify_row(None, None, None, None, -9000, "sell"), ["sell"]),
         (classify_row(-1000, 30880, None, None, None, 1.0), ["sell"]),
         (classify_row(None, None, None, None, None, None), []),
+        (is_ref_error("#REF!"), True), (is_ref_error("台產"), False), (is_ref_error(None), False),
+        ([a["weight"] for a in fill_weights([{"twd_cost": 30.0, "weight": None}, {"twd_cost": 10.0, "weight": None}])],
+         [0.75, 0.25]),
+        (fill_weights([{"twd_cost": 30.0, "weight": 0.4}])[0]["weight"], 0.4),
     ]
     rows = [{"row": 2, "date": "2024-01-10", "shares": 1000, "amount": -10000, "cash_div": None, "stock_div": None,
              "sold_shares": None, "k": 1, "kind": ["buy"]},
