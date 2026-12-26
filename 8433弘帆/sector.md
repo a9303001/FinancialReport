@@ -1,7 +1,7 @@
 ---
 company_folder: 8433弘帆
 business: 弘帆（台股 8433）：髮飾、梳鏡、個人護理小家電 OEM／ODM 外銷，另有東莞與越南廠房收租
-updated: 2026-12-24
+updated: 2026-12-26
 basis_period: FY2025 年報＋2026 Q3 季報
 special: []
 sectors:
