@@ -54,8 +54,8 @@
   - 垃圾帳號：「爆上げ／ストップ高／四季報上修」導流帳號（附 `kubu.luhu.jp`、`naturori.com` 等短網址）一律排除；其「自社株買い／増配／優待拡充」說法要對照株探開示清單。
 - **Yahoo JP 掲示板** `finance.yahoo.co.jp/quote/{代碼}.T/forum` [2026-12]
   - 做法：SSR，`curl` 通常可讀，一次約 50~80 則，每則有 `/forum/{No}` 網址與分鐘級時間。去標籤後用直線符號串接各欄，再用 regex `\|(\d{4}/\d+/\d+ \d+:\d+)\|No\.\|(\d+)\|(.*?)\|返信\|` 切出每則。
-  - 解析陷阱：順序是「時間 → No. → 正文」，正文到 `|返信|` 為止；編號可能只有 4 碼，不可寫死 `\d{5}`；被刪的編號會跳號。
-  - 限制：`?page=N` 不會翻頁；熱門大型股只涵蓋約 11 小時、冷門股可涵蓋數月 → 報告註明涵蓋區間，用 5ch／株つぶやき 補足。
+  - 解析陷阱：去標籤時不要保留 `<a href>` 網址，否則上面的 regex 會 0 筆（誤判成改版）；順序是「時間 → No. → 正文」，正文到 `|返信|` 為止；編號可能只有 4 碼，不可寫死 `\d{5}`；被刪的編號會跳號。
+  - 限制：`?page=N` 不會翻頁；熱門大型股只涵蓋約 11 小時、冷門股可涵蓋數月（3455 在 2026-12 急跌時約 90 則只涵蓋 18 天，掉出頁面的單篇網址回 404，補不回來）→ 報告註明涵蓋區間，用 5ch／株つぶやき 補足。
   - 備援：雲端 IP 時常被擋（HTTP 500、約 4.8KB 錯誤頁），此時 `firecrawl_scrape` 也回 500 → **改用 Bright Data `web_fetch`（`format: text`）**。
 - **みんかぶ** `minkabu.jp/stock/{代碼}` [2026-12]
   - 做法：用 `firecrawl_scrape`（markdown），取「目標株価／株価診断／個人予想／アナリスト」一行摘要。目標株価／株価診断常與掲示板情緒相反，可當空方對照。
@@ -75,6 +75,7 @@
 - **ES-CON（2971）** [2026-12]：英文 `escon-reit.jp/en/ir/library.html`「Asset Management Reports」欄；日文 `escon-reit.jp/ja/ir/library.html`（`/ir/library.html` 只是殼或回 S3 403）。
 - **HCM（3455）** [2026-12]
   - 英文：`hcm3455.co.jp/en/ir/library.html`「Semi-annual report」欄。
+  - 借款現況（財報之間的更新）：`/ja/finance/index.html`（固定比率、平均殘存年數）與 `/ja/finance/loans.html`（逐筆利率與到期日），SSR，`curl` 可讀（2026-12-27 看到的是 12-01 現況）；用來抓即將到期的低利借款。決算與付息日看 `/ja/ir/schedule.html`。
   - 日文：`hcm3455.co.jp/ja/ir/library.html`（SSR，`curl` 可讀），每期依序列「決算短信／決算説明資料／資産運用報告（HTML+PDF）／有価証券報告書」，PDF `/file/term-{hash}.pdf` 可直接 `curl`。
   - **EDINET key 失效時，有価証券報告書從此下載**（決算後約 2.5 個月上架），存 `{TICKER}_AnnualReport_{YYYY}{Mon}_EDINET.pdf`，pymupdf4llm 轉檔 0 個 `(cid:`。
 - **MIRARTH（3492）** [2026-12]
