@@ -8,7 +8,7 @@
   python3 .claude/skills/sector-router/scripts/sector_md.py selftest
 
 資料夾可寫 `UHS`、`History/1878大東建托` 或絕對路徑；check 不帶參數＝掃全部。
-只用標準函式庫（不需 PyYAML），front matter 依 sector-router §3.2 的固定格式解析。
+只用標準函式庫（不需 PyYAML），front matter 依 sector-router §3.2 的固定格式解析；全檔只有 front matter、≤ 20 行。
 結束碼：全部通過 0；有錯誤 1；參數錯誤 2。
 """
 from __future__ import annotations
@@ -29,7 +29,8 @@ EXCLUDE_DIRS = {".git", ".github", ".claude", ".agents", "Log", "Prompt", "StkSc
                 "HkReitScreenerResult", "JpReitScreenerResult", "discard", "History", "Analysis", "Invest"}
 SPECIAL_CODES = {"financial-holding", "reit", "property-developer", "holding-company",
                  "captive-finance", "conglomerate", "no-exact-fit"}
-BODY_FIELDS = ["主產業", "副產業", "特殊結構", "未載入業務", "判定依據", "資料來源", "與上次差異"]
+MAX_LINES = 20        # 全檔行數上限（只給 AI 辨識公司與產業，不寫正文）
+MAX_LINE_CHARS = 120  # 單行字數上限，避免把長段落擠進一行來躲行數限制
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -115,17 +116,27 @@ def check_one(folder: Path, skills: set[str]) -> list[str]:
         return [f"找不到 {FILENAME}（依 sector-router §3.2 建立）"]
     errs: list[str] = []
     try:
-        meta, sectors, body = parse(f.read_text(encoding="utf-8"))
+        text = f.read_text(encoding="utf-8")
+        meta, sectors, body = parse(text)
     except (ValueError, UnicodeDecodeError) as e:
         return [str(e)]
+    lines = text.splitlines()
+    if len(lines) > MAX_LINES:
+        errs.append(f"全檔 {len(lines)} 行，超過上限 {MAX_LINES} 行")
+    for i, line in enumerate(lines, 1):
+        if len(line) > MAX_LINE_CHARS:
+            errs.append(f"第 {i} 行 {len(line)} 字，超過單行上限 {MAX_LINE_CHARS} 字")
+    if body.strip():
+        errs.append("front matter 之後不可有正文（sector.md 只給 AI 讀，說明寫進 AnalysisResult.md）")
     if meta.get("company_folder") != folder.name:
         errs.append(f"company_folder={meta.get('company_folder')!r} 與資料夾名 {folder.name!r} 不一致")
     if not valid_date(meta.get("updated", "")):
         errs.append("updated 必須是存在的日期，格式 yyyy-MM-dd")
     elif date.fromisoformat(meta["updated"]) > taipei_today():
         errs.append(f"updated={meta['updated']} 晚於台北今天 {taipei_today()}（判定當日日期，不可填未來）")
-    if not meta.get("basis_period"):
-        errs.append("basis_period 不可空白")
+    for key in ("business", "basis_period"):
+        if not meta.get(key):
+            errs.append(f"{key} 不可空白")
     special = meta.get("special", "")
     if not re.match(r"^\[.*\]$", special):
         errs.append("special 必須是清單格式，例如 [] 或 [reit]")
@@ -150,15 +161,6 @@ def check_one(folder: Path, skills: set[str]) -> list[str]:
     n_primary = sum(1 for s in sectors if s.get("role") == "primary")
     if not 1 <= n_primary <= 2:
         errs.append(f"primary 必須 1–2 筆，目前 {n_primary} 筆")
-    for field in BODY_FIELDS:
-        if f"**{field}**" not in body:
-            errs.append(f"正文缺欄位「{field}」")
-    for name in names:
-        if name and f"`{name}`" not in body:
-            errs.append(f"正文沒有提到 `{name}`（front matter 與正文不一致）")
-    # 兩種表格寫法都擋：整行以 | 包住，或省略外框、只有 `--- | ---` 分隔列
-    if re.search(r"^\s*\|.*\|\s*$|^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)+\|?[ \t]*$", body, re.M):
-        errs.append("正文不可使用表格")
     return errs
 
 
@@ -218,6 +220,7 @@ def cmd_missing(_args) -> int:
 def cmd_selftest(_args) -> int:
     good = """---
 company_folder: 9999範例
+business: 範例公司（台股 9999）：汽車零組件
 updated: 2026-01-01
 basis_period: FY2025 年報
 special: []
@@ -227,8 +230,10 @@ sectors:
     share: 營業利益 82.0%
     scope: 全部
 ---
-
-""" + "".join(f"- **{f}**：`sector-autos`\n" for f in BODY_FIELDS)
+"""
+    sector = good[good.index("  - skill"):good.rindex("---")]
+    three = good.replace(sector, sector + sector.replace("autos", "banks").replace("primary", "secondary")
+                         + sector.replace("autos", "software").replace("primary", "secondary"))
     cases = [  # (名稱, 內容, 預期錯誤含的字；None＝應通過)
         ("正確格式", good, None),
         ("不存在的日期", good.replace("2026-01-01", "2026-13-45"), "updated"),
@@ -237,8 +242,11 @@ sectors:
         ("Skill 不存在", good.replace("sector-autos", "sector-nope"), "不存在於"),
         ("未知 special", good.replace("special: []", "special: [foo]"), "special 未知代碼"),
         ("沒有 primary", good.replace("role: primary", "role: secondary"), "primary 必須 1–2 筆"),
-        ("正文有表格", good + "| a | b |\n", "不可使用表格"),
-        ("正文有省略外框的表格", good + "a | b\n--- | ---\n1 | 2\n", "不可使用表格"),
+        ("3 個產業剛好 20 行", three, None),
+        ("超過 20 行", three.replace("special: []", "special: []\nnote: x"), "超過上限 20 行"),
+        ("單行過長", good.replace("全部", "全" * 121), "超過單行上限"),
+        ("有正文", good + "\n- **主產業**：`sector-autos`\n", "不可有正文"),
+        ("缺 business", good.replace("business: ", "note: "), "business 不可空白"),
         ("缺 front matter", "# 標題\n", "front matter"),
     ]
     failed = 0

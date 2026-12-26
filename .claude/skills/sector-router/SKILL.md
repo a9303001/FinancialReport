@@ -7,7 +7,7 @@ description: 個股分析的產業分流 Skill。分析任何個股（StockAnaly
 
 > **目的與時機**：分析任何個股前，先判斷公司屬於哪一種生意，再載入對應產業 Skill 檢查財報，因為錯用產業指標（例：拿自由現金流利潤率（FCF Margin）評銀行、拿景氣高峰低本益比（PE）買循環股）是最常見的分析失誤。
 > **輸入與產出**：輸入為公司資料夾（可能尚無）與最新年報／季報部門資訊；產出為 `<COMPANY_FOLDER>/sector.md`，以及分析報告或對話回覆中的「產業檢核」段落（§6）。
-> **版面限制**：本檔、各 `sector-*` 與 `sector.md` 一律使用條列、不使用表格，因為 `AnalysisResult.md` 採零表格版面，且 `sector.md` 的無表格規則由 `scripts/sector_md.py` 檢查。
+> **版面限制**：本檔、各 `sector-*` 與 `sector.md` 一律使用條列、不使用表格，因為 `AnalysisResult.md` 採零表格版面；`sector.md` 另有更嚴的格式（只有 front matter、≤ 20 行，§3）。
 
 ---
 
@@ -19,7 +19,7 @@ description: 個股分析的產業分流 Skill。分析任何個股（StockAnaly
 
 ## 1. 工作流程（5 步，每次分析依序執行）
 
-1. **讀線索**：如果公司資料夾已有 `sector.md`，就先讀上次判定的產業與依據；否則視為首次判定。
+1. **讀線索**：如果公司資料夾已有 `sector.md`，就先讀公司簡介與上次判定的產業；否則視為首次判定。
 2. **重新判定**：依 §2 用最新年報／季報的部門資訊重新判定主、副產業（可多個，上限 3 個 Skill）。
 3. **載入 Skill**：讀取 `.claude/skills/<skill>/SKILL.md`（`.agents/skills/` 內容相同）；副產業只讀 `scope` 指定的段落。
 4. **執行分析**：先過 §5 共通框架，再用載入之產業 Skill 的必看 KPI、財報科目、附註必讀、紅旗與評價方法做加碼檢查，依 §6 輸出。
@@ -44,7 +44,7 @@ description: 個股分析的產業分流 Skill。分析任何個股（StockAnaly
 - **比重口徑**：優先採用**營業利益**佔比；如果不揭露部門利益或有部門虧損導致比例失真，就改用營收佔比，並在 `share` 註明口徑。
 - **主產業（`primary`）**：比重最大的業務。如果前兩大業務差距 < 10 個百分點且各自 ≥ 35%，就將兩個都列為 `primary`（雙主業）。
 - **副產業（`secondary`）**：其他比重 ≥ 20% 的業務，或比重雖未達 20% 但可能讓每股盈餘（EPS）變動 > 10% 的業務（例：大額投資部位、專屬融資子公司）。
-- **數量上限**：主＋副合計最多 3 個 Skill；如果超過 3 個，就只留比重前 3 大，其餘寫在 `sector.md` 正文的「未載入業務」。
+- **數量上限**：主＋副合計最多 3 個 Skill；如果超過 3 個，就只留比重前 3 大，其餘寫進 `AnalysisResult.md` 產業檢核的「載入 Skill」欄（§6.1）。
 - **同 Skill 合併**：如果兩個營運部門屬於同一個 `sector-*` Skill，就合併計算比重，不重複列出。
 
 ### 2.3 特殊結構（命中時寫進 `special`）
@@ -55,22 +55,25 @@ description: 個股分析的產業分流 Skill。分析任何個股（StockAnaly
 - **`holding-company`（投資控股）**：市值大部分來自轉投資持股時，依本業選 Skill，評價另做加總估值法（SOTP）：`上市持股市值 × (1 − 控股折價 20–40%) ＋ 本業估值 ＋ 淨現金`。
 - **`captive-finance`（專屬融資）**：本業 Skill 為 `primary`，加載 `sector-banks`（`scope` 填 `§10 專屬融資三項 KPI`）。
 - **`conglomerate`（綜合商社／多元集團）**：載入 `sector-industrials`（商社段落），資源部門另加載 `sector-energy` 或 `sector-materials`。
-- **`no-exact-fit`（無完全對應 Skill）**：選最接近的 1–2 個 Skill，`special` 填 `[no-exact-fit]`，並在「判定依據」說明商業模式差異；如果同類公司常出現，依 §7 新增 Skill。
+- **`no-exact-fit`（無完全對應 Skill）**：選最接近的 1–2 個 Skill，`special` 填 `[no-exact-fit]`，並在 `business` 用一句話寫出商業模式差異；如果同類公司常出現，依 §7 新增 Skill。
 
 ## 3. `sector.md` 規格
 
 ### 3.1 位置與原則
 
 - 路徑：`<COMPANY_FOLDER>/sector.md`（檔名全小寫；`History/` 內的封存公司資料夾同樣適用），隨公司資料夾搬移。
-- **每次分析都更新**：如果產業沒變，就更新 `updated`、`basis_period`、比重與依據；如果產業變了，就改寫 `sectors`，並在「與上次差異」寫「從 X 改成 Y（原因）」。全檔只留最新一次判定，不累積歷史版本（歷史看 `git log`）。
-- **只寫產業判定**：不寫股價、估值或買賣結論（那些屬於 `AnalysisResult.md`）。
-- **比重來源**：必須來自財報並寫明出處；如果財報未揭露部門比重，`share` 填 `不揭露`，並在「判定依據」說明判斷方式。
+- **只給 AI 讀**：用途只有一個——讓 AI 一眼知道這是哪家公司、屬於什麼產業。不必顧慮人看不看得懂，不寫解說。
+- **全檔 ≤ 20 行、單行 ≤ 120 字**，只有 front matter、沒有正文；3 個產業剛好 20 行，所以不可加空行或其他欄位。
+- **每次分析都更新**：產業沒變就更新 `updated`、`basis_period` 與比重；產業變了就改寫 `sectors`。只留最新一次判定（歷史看 `git log`）。
+- **不寫**：判定過程、資料來源路徑、與上次差異、股價、估值、買賣結論；判定依據與產業變更原因寫進 `AnalysisResult.md` 的產業檢核（§6.1）。
+- **比重來源**：必須來自 `basis_period` 列出的財報；如果財報未揭露部門比重，`share` 填 `不揭露`。
 
-### 3.2 格式（front matter 供腳本驗證，正文供人閱讀，兩者必須一致）
+### 3.2 格式（只有 front matter，沒有正文）
 
 ```markdown
 ---
 company_folder: 9999範例
+business: 範例汽車（Example Motors，日股 9999）：整車廠，另有汽車金融
 updated: 2026-12-01
 basis_period: FY2025 年報＋2026 Q3 季報
 special: [captive-finance]
@@ -84,26 +87,16 @@ sectors:
     share: 營業利益 18.0%（EPS 影響 > 10%）
     scope: §10 專屬融資三項 KPI
 ---
-
-# 9999範例 產業分類
-
-- **主產業**：`sector-autos`（汽車與零組件）—— 營業利益 82.0%
-- **副產業**：`sector-banks`（只用 §10 專屬融資）—— 營業利益 18.0%，EPS 影響 > 10%
-- **特殊結構**：專屬融資（captive finance）
-- **未載入業務**：無
-- **判定依據**：FY2025 年報部門資訊，汽車部門營業利益 x 億、金融部門 y 億；2026 Q3 比重相近
-- **資料來源**：`9999範例/9999_AnnualReport_2025.md`（部門資訊附註）
-- **與上次差異**：首次判定
 ```
 
 ### 3.3 欄位規則
 
 - `company_folder`：必須與所在公司資料夾名稱完全一致。
+- `business`：一行寫出「公司名（英文名，市場＋代號）：靠什麼賺錢」（不可空白）。
 - `updated`：判定當日台北時間日期 `yyyy-MM-dd`，用 `TZ=Asia/Taipei date +%F` 取得，因為雲端容器預設 UTC，可能差一天。
 - `basis_period`：本次判定使用的財報期別（不可空白）。
 - `special`：§2.3 代碼清單（例：`[reit]`）；無特殊結構填 `[]`。
 - `sectors`：1–3 筆；每筆必填 `skill`（§4 清單內的資料夾名）、`role`（`primary` 1–2 筆，其餘 `secondary`）、`share`（口徑＋數字，或 `不揭露`）、`scope`（`全部` 或指定章節）。
-- 正文固定 7 個粗體欄位：`**主產業**`、`**副產業**`（無則填「無」）、`**特殊結構**`、`**未載入業務**`、`**判定依據**`、`**資料來源**`、`**與上次差異**`，且正文必須用反引號提到每個載入的 `` `sector-xxx` ``。
 
 ### 3.4 驗證與查詢腳本 `scripts/sector_md.py`
 
@@ -114,9 +107,9 @@ python3 .claude/skills/sector-router/scripts/sector_md.py missing
 python3 .claude/skills/sector-router/scripts/sector_md.py selftest
 ```
 
-- `check`：驗證 front matter 與正文格式（Skill 名稱存在、`primary` 1–2 筆、總數 ≤ 3、日期存在、格式正確且不晚於台北今天、資料夾名一致、無表格）；不帶參數時掃描根目錄與 `History/` 所有已有 `sector.md` 的公司資料夾。預期結果：印出 `✅ <資料夾>` 與 `失敗 0 個`，結束碼 `0`。
+- `check`：驗證格式（全檔 ≤ 20 行、單行 ≤ 120 字、沒有正文、`business` 有填、Skill 名稱存在、`primary` 1–2 筆、總數 ≤ 3、日期存在、格式正確且不晚於台北今天、資料夾名一致）；不帶參數時掃描根目錄與 `History/` 所有已有 `sector.md` 的公司資料夾。預期結果：印出 `✅ <資料夾>` 與 `失敗 0 個`，結束碼 `0`。
 - `list`：列出已判定公司與產業，加 `--skill` 可篩出同產業公司做同業比較（名稱要用 §4 的完整 Skill 名，打錯會印可用名稱並以 `2` 結束）；`missing`：列出尚未建立 `sector.md` 的公司資料夾。
-- `selftest`：改過腳本後執行，預期最後一行 `selftest 10/10`。
+- `selftest`：改過腳本後執行，預期最後一行 `selftest 13/13`。
 - 結束碼：全部通過 `0`、驗證失敗 `1`、命令列參數錯誤 `2`。腳本自動從 `.claude/skills/sector-*`（排除 `sector-router`）讀取合法 Skill 名稱。Windows 環境將 `python3` 改為 `python`。
 
 ## 4. 產業 Skill 清單（18 個）與判定關鍵字
@@ -209,7 +202,7 @@ python3 .claude/skills/sector-router/scripts/sector_md.py selftest
 ### 6.1 `AnalysisResult.md`（對接 `StockAnalysis` §3.5）
 
 - 在第 6 段建立小節 **「產業檢核（Sector Lens）」**（≤ 40 行，零表格），依序輸出 7 欄：
-  - **載入 Skill**：主／副 Skill 名稱＋一句判定依據（詳細依據寫「詳見 `sector.md`」）。
+  - **載入 Skill**：主／副 Skill 名稱＋一句判定依據（附財報出處）；如果產業和上次不同，加寫「從 X 改成 Y（原因）」；有未載入業務就列出名稱與比重。
   - **產業 KPI**：每個載入的 Skill 從其 §3 開頭的「優先 KPI」挑 2–4 個（合計 3–8 個；公司情況特殊時可換成 §3 其他項並寫原因），附最新數值、同業比較與資料日期。
   - **附註檢查結果**：只寫查出異常的項目與每股影響；若全數正常，寫「已檢查 N 項，無異常」。
   - **紅旗掃描**：列出命中（🔴）與需追蹤（⚪）項目（不用 ⏸，因為 `StockAnalysis/references/writing_rules.md` §5.4 的 ⏸ 代表「沿用」）；命中且重要性 ≥ 高者，必須同步寫入第 3 段速覽與第 5 段利空。

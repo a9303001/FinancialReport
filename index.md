@@ -148,7 +148,7 @@ last_updated:    2026-12-24
 | `*_AI1*.md`、`*_AI3*.md`、`*_AIA*.md`、`*_AIC*.md` | 台股公開資訊觀測站季報／年度財報原檔（開頭 `202601` = 2026 Q1），檔名可能帶下載時間戳；同期別有 `*_Quarter_*` 就讀那份 | ★ |
 | `*F04*.md`、`*FE4*.md`、`*FE6*.md` | 台股股東會年報原檔（`F04` 中文；`FE4`、`FE6` 英文）；開頭 4 碼是年度 | ★ |
 | `*nalysis*.md`（`AnalysisResult.md` 以外） | 較早的單次分析，可能過時；結論以 `AnalysisResult.md` 為準 | ☆ |
-| `sector.md` | 產業分類：屬於哪些 `sector-*` 產業 Skill（可多個）與判定依據（由 `sector-router` 寫入） | ★★ 分析前讀，決定載入哪些產業 Skill |
+| `sector.md` | 給 AI 讀的公司簡介與產業分類：屬於哪些 `sector-*` 產業 Skill（可多個；≤ 20 行，由 `sector-router` 寫入） | ★★ 分析前讀，決定載入哪些產業 Skill |
 | `orange.md`／`Orange.md` | 補充筆記 | ☆ |
 
 - **沒有 `AnalysisResult.md` 時**：直接從年報與季報讀起，並在回覆註明「本資料庫尚無該公司分析檔」。2026-12-24 實測：現役 32 家都有；封存公司有 7 家沒有（§9.2 標 *無分析檔* 者）。
