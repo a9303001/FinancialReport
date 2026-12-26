@@ -7,7 +7,7 @@
 §4.4／§5.1.1（F12：口徑聲明給 AI 看，只能放第 12 段）、
 §3.3.4／§4.3（F13：計算過程給 AI 看，FCF 算式只能放第 4 段最下面的 AI 區）、
 §4.3（F14：4.2 必備數據只放結果與判讀，不寫公式與代入算式）、
-§4（F15：每段給人看的在上、給 AI 看的在下，AI 區標題 `### 🤖 給 AI 看：⋯` 是該段最後一個 ### 小節；第 4、6、8、11 段必有，第 1–3 段不可有）、
+§4（F15：每段給人看的在上、給 AI 看的在下，AI 區標題 `### 🤖 給 AI 看：⋯` 是該段最後一個 ### 小節；第 4–11 段必有，第 1–3 段不可有；第 5 段來源欄與第 5、9、10 段本機檔名只能放 AI 區）、
 §4.3（F16：第 4 段依序是 4.1 每股化總覽、4.2 必備數據）。
 只檢查「看得到的版面」，不檢查數字對不對。
 
@@ -86,10 +86,15 @@ MERGED = {7, 13}  # 已併入第 4 段 AI 區的舊段號
 # SKILL.md §4：每段給人看的在上，給 AI 看的集中在該段最後一個 ### 小節
 AI_H3 = "### 🤖 給 AI 看："
 AI_GUIDE = "> 以下給 AI 重算、核對與下一輪更新用，投資人可以略過。"
-AI_REQUIRED = (4, 6, 8, 11)
+AI_REQUIRED = (4, 5, 6, 8, 9, 10, 11)  # 第 9 段可整段省略，只檢查有寫的
 AI_FORBIDDEN = (1, 2, 3)  # 決策區只給人看
 # 只能放 AI 區的條目：標籤 → 段號
 AI_ONLY = {"載入 Skill": 6, "資料缺口與待補": 11}
+# 第 5 段的來源欄（含「性質／重要性／日期／來源」這種合併欄）只能放 AI 區
+SOURCE_FIELD = re.compile(r"^\s*- \*\*(?:[^*]*／)?來源\*\*")
+# 第 5、9、10 段給人看的部分不寫本機檔名
+NO_FILE_SECTIONS = (5, 9, 10)
+LOCAL_FILE = re.compile(r"`[^`]+\.(?:md|pdf|html?)`")
 OPTIONAL = {9}
 # SKILL.md §4.2 第 1 段十欄（順序固定）
 CARD_FIELDS = [
@@ -213,6 +218,14 @@ def check_text(text: str, extra: int = 0) -> tuple[list[str], list[str], str]:
         for lab, n in AI_ONLY.items():
             if ln.startswith(f"- **{lab}") and not in_ai(n, i):
                 fails.append(f"F15 L{i+1} 「{lab}」要放在第 {n} 段的 AI 區（§4.4）")
+        for n in NO_FILE_SECTIONS:
+            s = section(n)
+            if not s or not s[0] < i < s[1] or in_ai(n, i):
+                continue
+            if n == 5 and SOURCE_FIELD.match(ln):
+                fails.append(f"F15 L{i+1} 「來源」欄要放在第 5 段的 AI 區（§4.3）")
+            elif LOCAL_FILE.search(ln):
+                fails.append(f"F15 L{i+1} 第 {n} 段給人看的部分有本機檔名，移到該段 AI 區（§4）")
 
     # F04 第 1 段十欄
     s1 = section(1)
@@ -465,6 +478,12 @@ GOOD = """> **更新時間（Last Updated）：2026/12/02 09:15:00 (UTC+8)**
 
 內容
 
+### 🤖 給 AI 看：逐則來源
+
+> 以下給 AI 重算、核對與下一輪更新用，投資人可以略過。
+
+- **🟢 1. 新訂單**：`9999_Quarter_2026Q3.md` p.3
+
 ## 6. 深入分析
 
 內容
@@ -488,6 +507,12 @@ GOOD = """> **更新時間（Last Updated）：2026/12/02 09:15:00 (UTC+8)**
 ## 10. 輿情彙整
 
 內容
+
+### 🤖 給 AI 看：貼文編號與搜尋紀錄
+
+> 以下給 AI 重算、核對與下一輪更新用，投資人可以略過。
+
+- **資料夾內的輿情檔**：`2026_PublicOpinion.md`
 
 ## 11. 變更摘要與資料缺口
 
@@ -530,7 +555,7 @@ def selftest() -> int:
            GOOD.replace("## 3. 利多與風險速覽", "### 補充\n\n- **甲**：1\n- **乙**：2\n\n## 3. 利多與風險速覽"), "F05", extra=3)
     expect("決策區長行", GOOD.replace("做汽車零件，賣給日本車廠", "零件" * 70), "F06")
     expect("決策區空話", GOOD.replace("可續抱", "持續觀察"), "F07")
-    expect("表格", GOOD.replace("內容\n\n## 6.", "| a | b |\n|---|---|\n| 1 | 2 |\n\n## 6.", 1), "F08")
+    expect("表格", GOOD.replace("## 5. 多空詳細\n\n內容", "## 5. 多空詳細\n\n| a | b |\n|---|---|\n| 1 | 2 |", 1), "F08")
     expect("超過 800 行", GOOD + "\n" * (MAX_LINES - count_lines(GOOD) + 1), "F09")
     fs, _, _ = check_text(GOOD + "\n" * (MAX_LINES - count_lines(GOOD)), 0)
     cases.append(("剛好 800 行可過", not any(f.startswith("F09") for f in fs), fs))
@@ -549,7 +574,7 @@ def selftest() -> int:
     expect("仍有第 7 段公式還原", GOOD.replace("## 8. 財報", "## 7. 公式還原\n\n內容\n\n## 8. 財報"), "F03")
     expect("仍有第 13 段計算過程", GOOD + "\n## 13. 計算過程（給 AI 看）\n\n內容\n", "F03")
     expect("第 4 段缺 AI 區", GOOD.replace(ai4, ""), "F15")
-    for t in ("推導算式與產業 Skill", "搜尋過程與來源", "資料缺口與下一輪待補"):
+    for t in ("逐則來源", "推導算式與產業 Skill", "搜尋過程與來源", "貼文編號與搜尋紀錄", "資料缺口與下一輪待補"):
         expect(f"缺 AI 區標題「{t}」", GOOD.replace(AI_H3 + t, "### " + t), "F15")
     expect("AI 區後面還有給人看的小節", GOOD.replace("## 5. 多空詳細", "### 4.3 同業比較\n\n內容\n\n## 5. 多空詳細"), "F15")
     expect("AI 區放在最上面", GOOD.replace(ai4, "").replace("### 4.1 每股化", ai4 + "### 4.1 每股化"), "F15")
@@ -559,8 +584,15 @@ def selftest() -> int:
     expect("AI 區上面沒有給人看的內容", GOOD.replace("## 8. 財報搜尋狀態\n\n內容", "## 8. 財報搜尋狀態"), "F15")
     expect("載入 Skill 放在給人看的部分", GOOD.replace("## 6. 深入分析\n\n內容", "## 6. 深入分析\n\n- **載入 Skill**：`sector-autos`"), "F15")
     expect("資料缺口放在給人看的部分", GOOD.replace("- **本輪變更摘要**：首輪", "- **本輪變更摘要**：首輪\n- **資料缺口與待補**：無"), "F15")
-    fs, _, _ = check_text(GOOD.replace("內容\n\n## 6.", "內容\n\n" + AI_H3 + "x\n\n" + AI_GUIDE + "\n\n- 甲\n\n## 6.", 1), 0)
-    cases.append(("第 5 段可自選放 AI 區", not fs, fs))
+    for t in ("- **來源**：季報 p.3", "- **性質／重要性／日期／來源**：一次性｜低｜2026-11-20｜Reuters"):
+        expect(f"第 5 段來源放在給人看的部分「{t}」", GOOD.replace("## 5. 多空詳細\n\n內容", "## 5. 多空詳細\n\n" + t), "F15")
+    expect("第 10 段給人看的部分有本機檔名", GOOD.replace("## 10. 輿情彙整\n\n內容", "## 10. 輿情彙整\n\n內容（`202612_輿情新聞.md`）"), "F15")
+    fs, _, _ = check_text(GOOD.replace("## 10. 輿情彙整\n\n內容", "## 10. 輿情彙整\n\n- **來源與時間**：PTT，2026-12-01"), 0)
+    cases.append(("第 10 段「來源與時間」可放給人看的部分", not fs, fs))
+    sec9 = "## 9. 流通股數變化\n\n- **變動**：+12%\n\n"
+    expect("第 9 段缺 AI 區", GOOD.replace("## 10. 輿情彙整", sec9 + "## 10. 輿情彙整"), "F15")
+    fs, _, _ = check_text(GOOD.replace("## 10. 輿情彙整", sec9 + AI_H3 + "股數序列與換算\n\n" + AI_GUIDE + "\n\n- 甲\n\n## 10. 輿情彙整"), 0)
+    cases.append(("第 9 段有 AI 區可過", not fs, fs))
     expect("必備數據排在每股化總覽前", GOOD.replace("### 4.1 每股化總覽", "### 4.1 必備數據表").replace("### 4.2 必備數據\n", "### 4.2 每股化總覽\n"), "F16")
     fs, _, _ = check_text(GOOD.replace(ai4, "### 4.3 同業比較\n\n內容\n\n" + ai4), 0)
     cases.append(("4.2 之後、AI 區之前可加 4.3", not fs, fs))
@@ -586,15 +618,15 @@ def selftest() -> int:
     cases.append(("行數算法同 awk", count_lines("a\nb") == 2 and count_lines("a\nb\n") == 2, []))
     for term in ("站上季線", "MACD 翻多", "52 週低點", "外資買超 3,000 張", "爆量長紅", "跌破支撐位", "RSI 70", "週K線", "出現W底",
                  "向上跳空缺口", "成交量能不足", "乖離率過大", "股價距高點 −18%", "股價已從 7 月高點回檔 13%", "現價較歷史高點低 20%", "股價創歷史新高"):
-        expect(f"技術用語「{term}」", GOOD.replace("內容\n\n## 6.", f"- {term}\n\n## 6.", 1), "F11")
+        expect(f"技術用語「{term}」", GOOD.replace("## 5. 多空詳細\n\n內容", "## 5. 多空詳細\n\n" + f"- {term}", 1), "F11")
     ok_lines = ("主力產品出貨 +10%", "營收量價齊揚", "存貨採移動平均法", "匯損壓力區間 5.45–5.60",
                 "全年線上營收 +20%", "產量縮減 5%", "平均量產良率", "11 月營收創新高", "能提供大量能源", "獲利處於歷史高點", "銅價創歷史新高", "股價反映悲觀預期，獲利創新高", "技術面臨瓶頸", "UNIVERSITY HOSPITAL 擴建", "新增 200 MW 底載電力", "**技術面怎麼看**：本 Skill 不做技術分析；改答估值 —— PE 10 倍低於 5 年中位數 12 倍")
     for t in ok_lines:
-        fs, _, _ = check_text(GOOD.replace("內容\n\n## 6.", f"- {t}\n\n## 6.", 1), 0)
+        fs, _, _ = check_text(GOOD.replace("## 5. 多空詳細\n\n內容", "## 5. 多空詳細\n\n" + f"- {t}", 1), 0)
         cases.append((f"非技術用語「{t[:12]}」可過", not fs, fs))
 
     for t, want in (("漿價距高點 −30%", True), ("大規模量能擴建", True), ("能提供大量能源", False), ("獲利處於歷史高點", False)):
-        fs, ws, _ = check_text(GOOD.replace("內容\n\n## 6.", f"- {t}\n\n## 6.", 1), 0)
+        fs, ws, _ = check_text(GOOD.replace("## 5. 多空詳細\n\n內容", "## 5. 多空詳細\n\n" + f"- {t}", 1), 0)
         cases.append((f"W05「{t}」{'只提醒' if want else '不提醒'}", not fs and want == any(w.startswith("W05") for w in ws), fs + ws))
 
     cases.append(("相對路徑從 repo 根目錄找", (REPO / ".claude" / "skills").is_dir() or (REPO / ".agents" / "skills").is_dir(), str(REPO)))
