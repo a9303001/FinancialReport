@@ -56,6 +56,6 @@
   - PDF：`/admin/uploads/Investor/財務報告/{yyyy}/胡連{民國年}Q{N}合併財報電子書.pdf`、`/admin/uploads/Investor/股東會/{yyyy}/胡連-{FY}年報(中文版).pdf`。
 - 新普 6121 [2026-12]：`simplo.com.tw/download.php?lang=tw&tb=2`（財報）／`tb=4`（法說）。
   - 下載鈕 `go_download('{base64}')` 解碼後 POST `include/download.php`（參數 `dl`），回傳頁含 `simplo.com.tw/archive/doc/download/{yyyy}Q{N}_新普合併財報.pdf`。
-- 湧盛 2249：`young-shine.com.tw/financialreport.html`，PDF 在 `pdf/財務報表/{民國年}Q{N}*.pdf`；只上架半年報與年報 [2026-12]。
+- 湧盛 2249：`young-shine.com.tw/financialreport.html`，PDF 在 `pdf/財務報表/{民國年}Q{N}*.pdf`；只上架半年報與年報 [2026-12]；雲端可直連，最舊到 FY2022 合併財報 `111Q4合併.pdf`（三大表是圖檔，要轉圖看，附註可抽文字）。
 - AES-KY 6781：`advancedenergysolution.com.tw/download.php?lang=tw&tb=3&cid=-1`，下載為 JS `go_download`，不能直接 `curl`；上架晚 TWSE 數月 [2026-12]。
 - 弘帆 8433：`http://www.bonfame.com/zh-tw/company.php?act=finance`（https 回 curl rc=35），PDF 在 `http://www.bonfame.com/zh-tw/data/finance/cover/{id}.pdf`，有加密但可轉檔 [2026-12]。
