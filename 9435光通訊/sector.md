@@ -1,7 +1,7 @@
 ---
 company_folder: 9435光通訊
 business: 光通信（Hikari Tsushin，日股 9435）：電力瓦斯、飲水、通信等月費型合約銷售，另持有大量上市股票
-updated: 2026-12-24
+updated: 2026-12-27
 basis_period: FY2026 年報＋FY2027 半期報告書
 special: [holding-company]
 sectors:

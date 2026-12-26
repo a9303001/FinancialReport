@@ -1,7 +1,7 @@
 ---
 company_folder: 02318中國平安
 business: 中國平安（Ping An，港股 02318，A＋H）：壽險為主的金控，另有產險、平安銀行、資產管理
-updated: 2026-12-06
+updated: 2026-12-27
 basis_period: FY2025 年報＋2026 Q3 業績公告
 special: [financial-holding]
 sectors:
