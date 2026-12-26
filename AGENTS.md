@@ -121,11 +121,11 @@ OPM (%) = 營業利益率 ÷ 稅前淨利率 × 100%
 ### 7 產業別分析重點（Sector Skills）
 
 - 分析任何個股（含執行 `StockAnalysis` Skill）都必須載入產業 Skill，依 `.claude/skills/sector-router/SKILL.md`（`.agents/skills/` 內容相同）依序執行：
-  1. **讀線索**：如果公司資料夾有 `sector.md`，就先讀上次判定的產業與依據；否則視為首次判定。
+  1. **讀線索**：如果公司資料夾有 `sector.md`，就先讀公司簡介與上次判定的產業；否則視為首次判定。
   2. **重新判定**：依最新年報／季報的部門資訊重新判定主、副產業（`sector-router` §2；可同時屬於多個產業，上限 3 個 Skill），因為公司會轉型、部門比重會變，不可只抄 `sector.md`。
   3. **載入與檢查**：載入對應的 `sector-*` Skill（醫療、消費服務、商業服務、銀行、保險、軟體、硬體、半導體、媒體、電信、消費品、原物料、工業、汽車、能源、公用事業、REIT、不動產等 18 個），先過 `sector-router` §5 共通框架，再用產業 Skill 的必看關鍵績效指標（KPI）、財報科目、附註必讀、紅旗與評價方法做加碼檢查。
   4. **寫回 `sector.md`**：
-     - 如果本儲存庫有該公司資料夾，就在 `<公司資料夾>/sector.md` 建立或更新判定結果（格式見 `sector-router` §3），並執行 `python3 .claude/skills/sector-router/scripts/sector_md.py check <公司資料夾>`（Windows 用 `python`；預期結束碼 `0`）。
+     - 如果本儲存庫有該公司資料夾，就在 `<公司資料夾>/sector.md` 建立或更新判定結果（只給 AI 讀、只有 front matter、≤ 20 行，格式見 `sector-router` §3），並執行 `python3 .claude/skills/sector-router/scripts/sector_md.py check <公司資料夾>`（Windows 用 `python`；預期結束碼 `0`）。
      - 如果沒有該公司資料夾，就不建立資料夾，只在回覆寫明產業。
 - **輸出**：回覆中加一段「產業檢核」（載入哪些 Skill 與依據、產業 KPI 附數字與同業比較及資料日期、命中的紅旗、產業評價結論、`sector.md` 新建／更新狀態）；產業特有的利多與利空併入 §1，金額依 §2 每股化。`AnalysisResult.md` 的寫法依 `.claude/skills/StockAnalysis/SKILL.md` §3.5。
 - **與 §3 必備數據的關係**：§3 項目一律照列；如果產業 Skill 指出某項不具意義（例：銀行的 FCF、OPM），就寫「不適用＋原因」並改列該 Skill 指定的替代指標，不可留白。
