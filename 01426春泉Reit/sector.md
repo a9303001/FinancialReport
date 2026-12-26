@@ -1,7 +1,7 @@
 ---
 company_folder: 01426春泉Reit
 business: 春泉產業信託（Spring REIT，港股 01426）：北京華貿中心辦公樓＋惠州華貿天地商場收租，外部管理
-updated: 2026-12-24
+updated: 2026-12-27
 basis_period: FY2025 年報＋1H2026 中期報告＋2026 Q3 營運統計
 special: [reit]
 sectors:
