@@ -67,7 +67,7 @@ FinancialReport/
 │
 ├── <代號><公司名>/                # 現役公司資料夾，如 02318中國平安、2881富邦金、UHS
 │   ├── AnalysisResult.md          #   最新深度分析（先讀這個）
-│   ├── sector.md                  #   產業分類（sector-router 寫入，可多個產業）
+│   ├── sector.md                  #   產業分類（只由 Routines_StockAnalysis.md 寫入，可多個產業）
 │   ├── <代號>_AnnualReport_<年>.md #   年報全文（舊檔名見 index.md §3）
 │   ├── <代號>_Quarter_<年>Q<季>.md #   季報全文（半年報為 _Quarter_<年>H1）
 │   ├── <年>_PublicOpinion.md      #   年度輿情彙整總檔
@@ -165,7 +165,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 
 | Skill | 功能 |
 | :--- | :--- |
-| `StockAnalysis` | 個股深度分析：判定產業 → deep research → 七大支柱 → 近 5 年 FCF → 每股化 → REIT 配息品質 → 整份重寫 `AnalysisResult.md`（零表格、≤ 800 行）並更新 `sector.md` |
+| `StockAnalysis` | 個股深度分析：判定產業 → deep research → 七大支柱 → 近 5 年 FCF → 每股化 → REIT 配息品質 → 整份重寫 `AnalysisResult.md`（零表格、≤ 800 行）；`sector.md` 只讀 |
 | `collectStk` | 收集個股最新財報（2 年報＋1 季報；依市場呼叫下列四個下載 Skill）與近三個月輿情／新聞，轉 Markdown、寫執行報告並 push |
 | `mops` | 下載台股（上市／上櫃／興櫃，含 KY）年報與季報（TWSE 電子書／MOPS）；雲端 IP 被封鎖時依腳本指示走 MCP |
 | `edinet` | 用金融廳 EDINET API v2 下載日股（含 J-REIT）有価証券報告書與半期／四半期報告書完整版 PDF |
@@ -175,7 +175,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `ArrangePublicOpinionMd` | 清掉過期的財報與輿情檔（期限見 [`index.md` §3](index.md#s3)），並把零散輿情 `.md` 依年份合併成 `{YYYY}_PublicOpinion.md`；`--dry-run` 可預覽 |
 | `collectState` | `jp /collectState`、`hk /collectState`：收集該國最近 1 個月的總經／房地產／REIT 數據、報告、新聞與輿情（hk 加中國房地產）到 `<cc>_state/`，並刪掉更舊的；只收集不分析 |
 | `stateAnalysis` | `jp /stateAnalysis`、`hk /stateAnalysis`：判斷該國房地產景氣，只對 REIT 整體市場給燈號與進場時點（個別 REIT 用 `StockAnalysis`），整份重寫 `<cc>_state/AnalysisResult.md` |
-| `sector-router` | 產業分流：分析任何個股時先載入；依最新財報重新判定產業（可多個），載入對應 `sector-*` 並套用共通框架，再寫回 `sector.md` |
+| `sector-router` | 產業分流：分析任何個股時先載入；依最新財報重新判定產業（可多個），載入對應 `sector-*` 並套用共通框架；`sector.md` 只由 `Routines_StockAnalysis.md` 寫入 |
 | `sector-*`（18 個） | 各產業的必看 KPI、附註、紅旗與評價方法；完整清單與涵蓋範圍見 `sector-router` §4 |
 | `InvestFolder` | 說明 `Invest/checkSheet.xlsx` 的結構，並用 `scripts/invest_folder.py summary` 輸出持股、交易摘要、實收股利與成本殖利率；只讀，不改活頁簿 |
 | `github` | Git／GitHub 標準流程與除錯：開工前與每次 push 前先 merge 最新 `master`、精準暫存、`rejected` 與 `HTTP 403` 排查、分支合併 |
@@ -204,7 +204,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 1. 在 `Routines_collectStk.md` 輪替表加一列（執行日期、`COMPANY_TICKER`、`COMPANY_NAME`、資料夾名稱、市場），並在 `Routines_StockAnalysis.md` 加同日期、同資料夾、同順序的條目（含 `MARKET`、`EXTRA_ANALYSIS`）。
 2. 建立公司資料夾：台股／港股／日股用 `<代號><中文名>`，美股用代碼（例：`UHS`）。
 3. 放入年報／季報：執行 `collectStk`，或手動放 PDF 後用 `Convert2md` 轉 `.md`；檔名依 [`index.md` §3](index.md#s3)。
-4. 執行 `StockAnalysis` Skill 產生 `AnalysisResult.md`（同時建立 `sector.md`）。
+4. 執行 `StockAnalysis` Skill 產生 `AnalysisResult.md`（`sector.md` 等輪到該公司時，由 `Routines_StockAnalysis.md` 建立）。
 5. 如果公司原本在 `History/`，跑 `Routines_Move2History.md` 把它搬回根目錄。
 6. 同步索引：更新 [`index.md`](index.md) §4 公司清單與 §9 直通網址（中文資料夾補 percent-encoded 網址，可用 `python3 -c "import urllib.parse;print(urllib.parse.quote('資料夾名'))"` 產生），公司數有變時同步 [`llms.txt`](llms.txt) 與本檔。
 7. 跑 `python3 .claude/scripts/docs_check.py check`，預期 0 個 FAIL；它會比對輪替表、公司數與 §9 網址，漏改哪一處會直接列出來。

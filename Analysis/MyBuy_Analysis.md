@@ -100,12 +100,12 @@
 8. **必備數據＋年季報佐證＋產業 Skill**（`AGENTS.md` §3、§4、§5、§7）：
    - 本輪實查的 4 檔皆須備齊 `AGENTS.md` 必備 8 項最新數據（不適用寫明原因與替代指標）＋最新年度與近四季（TTM）每股自由現金流（FCF）；過去兩年流通在外股數變化 > 10% 必揭露（≤ 10% 省略）；
    - 必對照過去兩年年報與最新季報／半年報驗證利多與風險，並回報報告取得狀態；
-   - 必依 `.claude/skills/sector-router/SKILL.md`（或 `.agents/skills/sector-router/SKILL.md`）重新判定主／副產業（上限 3 個），載入對應 `sector-*` Skill 檢核 KPI、同業比較、紅旗與評價；若有公司資料夾且分類需新建／更新，寫回 `<公司資料夾>/sector.md` 並執行 `python3 .claude/skills/sector-router/scripts/sector_md.py check <公司資料夾>` 確認結束碼 `0`。
+   - 必依 `.claude/skills/sector-router/SKILL.md`（或 `.agents/skills/sector-router/SKILL.md`）重新判定主／副產業（上限 3 個），載入對應 `sector-*` Skill 檢核 KPI、同業比較、紅旗與評價。`sector.md` 只讀不寫（只有 `Routines_StockAnalysis.md` 可以建立或更新）；如果判定和 `sector.md` 不同，只在底部 AI 區第七區寫明差異與依據。
 9. **每輪最後必整份重寫、全檔零表格、繁體中文**：
    - `Analysis/MyBuy_AnalysisResult.md` 每次都必須**整份重寫覆蓋**（禁用局部 Edit 或往底部追加），才能把新分析的 4 檔與既有保留持股一起重新按「投資重要性」排序，並確保「人看在上、AI 看在下」；
    - **輸出檔嚴格零表格**：禁用 Markdown 表格（`|...|` 或 `|---|`）、HTML `<table>` 或空格對齊假表格，一律用階層式條列；
    - 繁體中文（台灣用語）；專有名詞首次出現寫「白話中文（English）」；本地路徑一律寫 repo 相對路徑（禁用 `file:///...`）。
-10. **零阻塞＆保護隱私**：網站被擋或 API 失敗立即換備援來源並記進底部 AI 區繼續完成；git 同步時僅暫存 `Analysis/MyBuy_AnalysisResult.md`（及本輪新建／更新的 `sector.md`），**絕不修改也不暫存 `Invest/checkSheet.xlsx`**。
+10. **零阻塞＆保護隱私**：網站被擋或 API 失敗立即換備援來源並記進底部 AI 區繼續完成；git 同步時僅暫存 `Analysis/MyBuy_AnalysisResult.md`，**絕不修改也不暫存 `Invest/checkSheet.xlsx`**。
 
 ---
 
@@ -200,7 +200,7 @@ Step 6  選擇性 git commit / push（不含 Invest/checkSheet.xlsx）＋ 對話
 
 1. 先讀 `<公司資料夾>/sector.md` 當線索（若有），再依最新年／季報部門營收與獲利比重，以 `.claude/skills/sector-router/SKILL.md` 重新判定主、副產業（上限 3 個 Skill）。
 2. 載入對應 `sector-*` Skill，檢核產業關鍵指標（附數字、日期與主要同業比較）、命中紅旗與產業評價結論；產業特有之利多風險併入 2.2。
-3. 若 repo 有該公司資料夾且 `sector.md` 需新建／更新，寫回並執行 `python3 .claude/skills/sector-router/scripts/sector_md.py check <公司資料夾>` 確認通過（結束碼 `0`）；無資料夾則不建檔。
+3. 不建立也不更新 `sector.md`；如果判定結果和它不同，把差異與依據寫進第七區。
 
 #### 2.5 投資人盲點、行動門檻與報告來源狀態（`AGENTS.md` §4.4）
 
@@ -222,8 +222,8 @@ Step 6  選擇性 git commit / push（不含 Invest/checkSheet.xlsx）＋ 對話
 4. **組裝最底部 AI 專用區（第五～八區）**：
    - **第五區（下一輪要分析的項目）**：明確點名**下一輪建議分析哪 4 檔**（附理由），加上 `P0／P1／P2` 待查量化問題與建議資料來源。
    - **第六區（全體持股滾動狀態與計算基準）**：列出統一匯率基準，以及 `Invest/checkSheet.xlsx` 每一檔的結構化狀態（上次實查日、狀態、燈號、股數口徑、本地資料夾、產業 Skill），讓下一輪任何 AI（Gemini、Claude Opus 等）讀完即可精準接棒且絕不誤刪。
-   - **第七區（本輪異動、傳聞查核與工具／缺口紀錄）**：記明本輪分析哪 4 檔、覆蓋率變化、持股增減、數字勘誤（`🔄`）、假消息／未證實傳聞查核明細、資料缺口、被擋來源與 `sector.md` 驗證結果。
-   - **第八區（第四區逐檔產業與財報來源）**：第四區每張卡片一行：產業 Skill 與 `sector.md` 狀態、已核對的年報季報與公告（本地檔名寫這裡）、缺口；保留持股沿用上一版該行。
+   - **第七區（本輪異動、傳聞查核與工具／缺口紀錄）**：記明本輪分析哪 4 檔、覆蓋率變化、持股增減、數字勘誤（`🔄`）、假消息／未證實傳聞查核明細、資料缺口、被擋來源，以及產業判定和 `sector.md` 不同之處。
+   - **第八區（第四區逐檔產業與財報來源）**：第四區每張卡片一行：產業 Skill、已核對的年報季報與公告（本地檔名寫這裡）、缺口；保留持股沿用上一版該行。
 
 ### Step 4：整份重寫 `Analysis/MyBuy_AnalysisResult.md`
 
@@ -254,7 +254,6 @@ Step 6  選擇性 git commit / push（不含 Invest/checkSheet.xlsx）＋ 對話
   ```bash
   sed '/^> 🤖 \*\*以下/,$d' Analysis/MyBuy_AnalysisResult.md | grep -nE 'sector[-.]|checkSheet|invest_folder|`[^`]+\.(md|pdf|xlsx)`' || echo "OK: no AI-only text"
   ```
-- **`sector.md` 驗證**：若本輪有新建或更新 `sector.md`，執行 `python3 .claude/skills/sector-router/scripts/sector_md.py check` 確認結束碼 `0`。
 - **Windows PowerShell 行數指令**：`(Get-Content -LiteralPath 'Analysis/MyBuy_AnalysisResult.md' -Encoding UTF8).Count`。
 
 ### Step 6：交付與選擇性 Git 同步
@@ -263,7 +262,6 @@ Step 6  選擇性 git commit / push（不含 Invest/checkSheet.xlsx）＋ 對話
    - **僅暫存指定檔案**（嚴禁 `git add -A`，保護 `Invest/checkSheet.xlsx`）：
      ```bash
      git add Analysis/MyBuy_AnalysisResult.md
-     # 若本輪有新建或更新公司資料夾的 sector.md，再逐一加上該 sector.md
      ```
    - 執行 `git status` 確認 `Invest/checkSheet.xlsx` **未被修改且不在暫存清單內**。
    - commit：`MyBuy_Analysis: YYYY-MM-DD (4 stocks: <代號1>, <代號2>, <代號3>, <代號4>)`
@@ -424,7 +422,7 @@ YYYY/MM/DD HH:MM:SS (UTC+8)
 - **匯率基準**：1 USD = X TWD｜1 USD = X HKD｜1 USD = X JPY｜1 RMB = X HKD（YYYY-MM-DD HH:MM CST，來源）
 - **覆蓋統計**：`Invest/checkSheet.xlsx` 共 M 檔（U 家獨立發行人）｜已完整分析 K 檔｜本輪實查 4 檔（`<代號1>`、`<代號2>`、`<代號3>`、`<代號4>`）｜保留既有分析 R 檔（零刪除）｜待後續補齊 M−K 檔
 - **逐檔滾動狀態（全 M 檔皆列，供下輪 AI 精準輪替與防誤刪對帳）**：
-  - `<代號>` 名稱｜狀態：本輪更新／保留既有／尚未分析／⏳ 待刷新｜上次實查日：YYYY-MM-DD（或無）｜燈號：🔴/🟡/🟢/—｜股數口徑：X 億股（日期）｜本地資料夾：`路徑`（或無）｜產業 Skill：`sector-xxx`（`sector.md` 狀態）｜個股表：`<工作表名>`（最近一筆交易 YYYY-MM-DD 類型｜對帳 ✅/❌）
+  - `<代號>` 名稱｜狀態：本輪更新／保留既有／尚未分析／⏳ 待刷新｜上次實查日：YYYY-MM-DD（或無）｜燈號：🔴/🟡/🟢/—｜股數口徑：X 億股（日期）｜本地資料夾：`路徑`（或無）｜產業 Skill：`sector-xxx`｜個股表：`<工作表名>`（最近一筆交易 YYYY-MM-DD 類型｜對帳 ✅/❌）
   - （…依序完整列出 `Invest/checkSheet.xlsx` 全部 M 檔）
 
 <a id="ai-7"></a>
@@ -438,13 +436,13 @@ YYYY/MM/DD HH:MM:SS (UTC+8)
 - **未證實或已證偽傳聞查核紀錄（⚠️）**：
   - ⚠️ `[平台] [MM-DD]` `<代號>` 傳聞一句話｜結論：已證偽／未證實｜查核依據：已核對哪份官方公告或財報
 - **資料缺口清單**：`<代號>` 缺什麼資料與可能原因
-- **工具、驗證與自檢紀錄**：使用來源：…｜被擋／失敗來源：…｜`sector_md.py check`：通過數／失敗數｜零刪舊股核對：上版留存 X 檔 → 本版保留 X 檔（PASS）｜實測行數：NNN 行
+- **工具、驗證與自檢紀錄**：使用來源：…｜被擋／失敗來源：…｜產業判定和 `sector.md` 不同：無（或列出代號、差異與依據）｜零刪舊股核對：上版留存 X 檔 → 本版保留 X 檔（PASS）｜實測行數：NNN 行
 
 <a id="ai-8"></a>
 
 ## 八、【給 AI 看】第四區逐檔產業與財報來源
 
-- **§4.1 `<代號>` 名稱**｜產業與來源：主／副產業（`sector-xxx`，`<公司資料夾>/sector.md` ✅ 或無本地資料夾）；已核對 FY202X–FY202Y 年報與 202X QX 季報（`本地相對路徑` 或官方來源）；缺口：無（或明講原因）
+- **§4.1 `<代號>` 名稱**｜產業與來源：主／副產業（`sector-xxx`）；已核對 FY202X–FY202Y 年報與 202X QX 季報（`本地相對路徑` 或官方來源）；缺口：無（或明講原因）
 - （…第四區每張卡片一行，順序相同）
 ```
 
@@ -463,5 +461,5 @@ YYYY/MM/DD HH:MM:SS (UTC+8)
 - [ ] **零表格與無殘留佔位符**：`grep` 實測無 `|...|` 表格行，無未替換佔位符（`X`、`Y`、`TODAY`、`CUTOFF`、`PREV_TS`、`<...>`）
 - [ ] **零技術分析**（`AGENTS.md` §8）：`grep` 實測與人工複核均無技術分析用語，股價僅作估值分母
 - [ ] **風險與利多並陳、全面每股化、港幣在前**（`AGENTS.md` §1、§2）：本輪 4 檔皆有具體利多、具體風險＋警戒線、全面每股化與正確幣別
-- [ ] **必備數據、年季報與產業檢核齊全**（`AGENTS.md` §3、§4、§5、§7、三）：本輪 4 檔皆具必備 8 項數據＋最新年度與 TTM 每股 FCF（全檔無 5 年每股 FCF 中位數）＋特殊資產條款＋年季報驗證狀態＋`sector-router` 產業體檢（有資料夾者 `sector_md.py check` 退出碼 `0`）
+- [ ] **必備數據、年季報與產業檢核齊全**（`AGENTS.md` §3、§4、§5、§7、三）：本輪 4 檔皆具必備 8 項數據＋最新年度與 TTM 每股 FCF（全檔無 5 年每股 FCF 中位數）＋特殊資產條款＋年季報驗證狀態＋`sector-router` 產業體檢（未修改任何 `sector.md`）
 - [ ] **路徑與隱私安全**：本地路徑皆為 repo 相對路徑；`git status` 確認未修改也未暫存 `Invest/checkSheet.xlsx`

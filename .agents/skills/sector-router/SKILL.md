@@ -1,12 +1,12 @@
 ---
 name: sector-router
-description: 個股分析的產業分流 Skill。分析任何個股（StockAnalysis、hourAnalysis、對話中的個股分析）時必先載入；輸入公司資料夾與最新年報／季報部門資訊，先讀 sector.md 當線索，再重新判定主副產業（上限 3 個），載入對應 sector-* Skill 套用共通框架與產業指標，最後建立或更新 <COMPANY_FOLDER>/sector.md 並用 scripts/sector_md.py 驗證。
+description: 個股分析的產業分流 Skill。分析任何個股（StockAnalysis、hourAnalysis、對話中的個股分析）時必先載入；輸入公司資料夾與最新年報／季報部門資訊，先讀 sector.md 當線索，再重新判定主副產業（上限 3 個），載入對應 sector-* Skill 套用共通框架與產業指標，產出「產業檢核」。sector.md 只由 Routines_StockAnalysis.md 建立或更新，其他情況只讀不寫。
 ---
 
 # sector-router — 產業分流、`sector.md` 與共通框架
 
 > **目的與時機**：分析任何個股前，先判斷公司屬於哪一種生意，再載入對應產業 Skill 檢查財報，因為錯用產業指標（例：拿自由現金流利潤率（FCF Margin）評銀行、拿景氣高峰低本益比（PE）買循環股）是最常見的分析失誤。
-> **輸入與產出**：輸入為公司資料夾（可能尚無）與最新年報／季報部門資訊；產出為 `<COMPANY_FOLDER>/sector.md`，以及分析報告或對話回覆中的「產業檢核」段落（§6）。
+> **輸入與產出**：輸入為公司資料夾（可能尚無）與最新年報／季報部門資訊；產出為分析報告或對話回覆中的「產業檢核」段落（§6）；`<COMPANY_FOLDER>/sector.md` 只由 `Routines_StockAnalysis.md` Step 3 寫入（格式見 §3）。
 > **版面限制**：本檔、各 `sector-*` 與 `sector.md` 一律使用條列、不使用表格，因為 `AnalysisResult.md` 採零表格版面；`sector.md` 另有更嚴的格式（只有 front matter、≤ 20 行，§3）。
 
 ---
@@ -23,12 +23,13 @@ description: 個股分析的產業分流 Skill。分析任何個股（StockAnaly
 2. **重新判定**：依 §2 用最新年報／季報的部門資訊重新判定主、副產業（可多個，上限 3 個 Skill）。
 3. **載入 Skill**：讀取 `.claude/skills/<skill>/SKILL.md`（`.agents/skills/` 內容相同）；副產業只讀 `scope` 指定的段落。
 4. **執行分析**：先過 §5 共通框架，再用載入之產業 Skill 的必看 KPI、財報科目、附註必讀、紅旗與評價方法做加碼檢查，依 §6 輸出。
-5. **寫回並驗證 `sector.md`**：如果本儲存庫（Repository）有該公司資料夾，就依 §3 建立或更新 `<COMPANY_FOLDER>/sector.md`，並執行 §3.4 驗證指令（預期結束碼 `0`）；如果沒有公司資料夾，就只在對話回覆寫明產業，不為了寫 `sector.md` 新建公司資料夾。
+5. **處理 `sector.md`**：如果正在執行 `Routines_StockAnalysis.md`，就依它的 Step 3 建立或更新，並執行 §3.4 驗證指令（預期結束碼 `0`）；其他情況（含單獨執行 `StockAnalysis`）只讀不寫，判定和 `sector.md` 不同時，在回覆或結果檔寫明差異與依據。
 
 ### 1.1 不可違反規則
 
+- `sector.md` 只能由 `Routines_StockAnalysis.md` 建立或更新，其他流程一律只讀。
 - 每次分析都必須依最新財報重新判定產業，`sector.md` 只當線索、不直接照抄，因為公司會轉型、部門獲利比重會改變。
-- 個股的產業判定必須只寫在公司資料夾的 `sector.md`，投資結論只寫在 `AnalysisResult.md`；本檔與各 `sector-*` 都不可寫實際個股（§7）。
+- 個股的產業判定只存進公司資料夾的 `sector.md`（由 `Routines_StockAnalysis.md` 寫入）與分析報告的產業檢核，投資結論只寫在 `AnalysisResult.md`；本檔與各 `sector-*` 都不可寫實際個股（§7）。
 - 部門比重與 KPI 數字必須來自財報或可回查來源並註明出處；如果查不到，就依 `AGENTS.md`「一、核心原則」第 4 條寫明缺口與原因，不可用訓練記憶補數字。
 
 ## 2. 判定規則
@@ -64,7 +65,7 @@ description: 個股分析的產業分流 Skill。分析任何個股（StockAnaly
 - 路徑：`<COMPANY_FOLDER>/sector.md`（檔名全小寫；`History/` 內的封存公司資料夾同樣適用），隨公司資料夾搬移。
 - **只給 AI 讀**：用途只有一個——讓 AI 一眼知道這是哪家公司、屬於什麼產業。不必顧慮人看不看得懂，不寫解說。
 - **全檔 ≤ 20 行、單行 ≤ 120 字**，只有 front matter、沒有正文；3 個產業剛好 20 行，所以不可加空行或其他欄位。
-- **每次分析都更新**：產業沒變就更新 `updated`、`basis_period` 與比重；產業變了就改寫 `sectors`。只留最新一次判定（歷史看 `git log`）。
+- **每次執行 `Routines_StockAnalysis.md` 都更新**：產業沒變就更新 `updated`、`basis_period` 與比重；產業變了就改寫 `sectors`。只留最新一次判定（歷史看 `git log`）。
 - **不寫**：判定過程、資料來源路徑、與上次差異、股價、估值、買賣結論；判定依據與產業變更原因寫進 `AnalysisResult.md` 的產業檢核（§6.1）。
 - **比重來源**：必須來自 `basis_period` 列出的財報；如果財報未揭露部門比重，`share` 填 `不揭露`。
 
@@ -214,7 +215,7 @@ python3 .claude/skills/sector-router/scripts/sector_md.py selftest
 
 ### 6.2 對話回覆（對接 `AGENTS.md` 二、§7）
 
-- 回覆中加一段「產業檢核」：列出載入的 Skill 與依據、3–8 個產業 KPI（含同業比較與日期）、命中的紅旗、產業評價結論，以及 `sector.md` 狀態（已新建／已更新／無公司資料夾未建立）。
+- 回覆中加一段「產業檢核」：列出載入的 Skill 與依據、3–8 個產業 KPI（含同業比較與日期）、命中的紅旗、產業評價結論；如果判定和 `sector.md` 不同，加寫差異與依據，但不修改 `sector.md`。
 
 ## 7. 維護規則
 

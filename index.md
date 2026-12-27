@@ -148,7 +148,7 @@ last_updated:    2026-12-24
 | `*_AI1*.md`、`*_AI3*.md`、`*_AIA*.md`、`*_AIC*.md` | 台股公開資訊觀測站季報／年度財報原檔（開頭 `202601` = 2026 Q1），檔名可能帶下載時間戳；同期別有 `*_Quarter_*` 就讀那份 | ★ |
 | `*F04*.md`、`*FE4*.md`、`*FE6*.md` | 台股股東會年報原檔（`F04` 中文；`FE4`、`FE6` 英文）；開頭 4 碼是年度 | ★ |
 | `*nalysis*.md`（`AnalysisResult.md` 以外） | 較早的單次分析，可能過時；結論以 `AnalysisResult.md` 為準 | ☆ |
-| `sector.md` | 給 AI 讀的公司簡介與產業分類：屬於哪些 `sector-*` 產業 Skill（可多個；≤ 20 行，由 `sector-router` 寫入） | ★★ 分析前讀，決定載入哪些產業 Skill |
+| `sector.md` | 給 AI 讀的公司簡介與產業分類：屬於哪些 `sector-*` 產業 Skill（可多個；≤ 20 行，只由 `Routines_StockAnalysis.md` 寫入） | ★★ 分析前讀，決定載入哪些產業 Skill |
 | `orange.md`／`Orange.md` | 補充筆記 | ☆ |
 
 - **沒有 `AnalysisResult.md` 時**：直接從年報與季報讀起，並在回覆註明「本資料庫尚無該公司分析檔」。2026-12-24 實測：現役 32 家都有；封存公司有 7 家沒有（§9.2 標 *無分析檔* 者）。
@@ -271,7 +271,7 @@ Step 9  回報資料狀態：找到哪些年報／季報、缺哪些、缺的可
 | 2 | **金額每股化** | 每個絕對金額都換算「每股金額」＝ 金額 ÷ 最新流通在外股數，並標註股數口徑與日期（二、§2） |
 | 3 | **必備數據** | 最新 EPS、本益比 PE、預估 EPS、負債比率、OPM、近五年 ROE 中位數、近五年殖利率中位數、5 年與 10 年淨利 CAGR（二、§3；公式在 §3.1～§3.3）。`StockAnalysis` 另加近五年營業利益率中位數與近 5 年 FCF 整理表 |
 | 4 | **REIT 加項** | 股價淨值比（P/B 或 P/NAV）、殖利率、租金報酬率、空租率、負債比率（三、§2） |
-| 5 | **產業檢核** | 載入哪些 `sector-*` Skill 與依據、產業 KPI、紅旗、評價結論、`sector.md` 狀態（二、§7） |
+| 5 | **產業檢核** | 載入哪些 `sector-*` Skill 與依據、產業 KPI、紅旗、評價結論（二、§7） |
 | 6 | **資料狀態回報** | 找到／沒找到哪些報告、資料到哪一期、缺漏原因（二、§4.4） |
 | 7 | **時間戳** | 分析檔第一行標明更新日期時間 |
 | 8 | **只做基本面** | 不寫線型、技術指標、量價與短線籌碼；股價只當 PE、PB、殖利率的分母（二、§8） |
@@ -413,7 +413,7 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | `.claude/skills/stateAnalysis/SKILL.md` | 國家層級房地產景氣 → REIT 整體進場判斷（`jp /stateAnalysis`、`hk /stateAnalysis`，不分析個別 REIT，產出 `<cc>_state/AnalysisResult.md`） |
 | `.claude/skills/stateAnalysis/references/` | stateAnalysis 輸出樣板 `output_template.md`、各章寫法 `chapter_guide.md`、國家模組 `jp.md`、`hk.md`、新增國家與維護 `maintenance.md` |
 | `.claude/skills/stateAnalysis/scripts/state_analysis_tools.py` | stateAnalysis 輔助腳本：`skeleton`、`series`、`budget`、`check`、`selftest` |
-| `.claude/skills/sector-router/SKILL.md` | 產業分流：分析任何個股時判定產業（可多個）、載入 `sector-*` Skill、套用共通框架、寫回 `sector.md`（腳本 `scripts/sector_md.py`：`check`、`list`、`missing`） |
+| `.claude/skills/sector-router/SKILL.md` | 產業分流：分析任何個股時判定產業（可多個）、載入 `sector-*` Skill、套用共通框架、定義 `sector.md` 格式（由 `Routines_StockAnalysis.md` 寫入；腳本 `scripts/sector_md.py`：`check`、`list`、`missing`） |
 | `.claude/skills/sector-*/SKILL.md` | 18 個產業 Skill（醫療、消費服務、商業服務、銀行、保險、軟體、硬體、半導體、媒體、電信、消費品、原物料、工業、汽車、能源、公用事業、REIT、不動產）：護城河、KPI、財報科目、附註必讀、紅旗、評價 |
 | `.claude/skills/InvestFolder/SKILL.md` | `Invest/` 持股活頁簿結構說明（工作表分類、欄位、正負號、e 後綴、已知資料瑕疵；腳本 `scripts/invest_folder.py`：`selftest`、`check`、`summary`（含每檔交易摘要、`--since` 新交易）） |
 | `.claude/skills/github/SKILL.md` | Git／GitHub 安全操作與除錯：開工前與 push 前必先 pull & merge 最新 `master`、精準暫存（保護 `Invest/checkSheet.xlsx` 與 `.env`）、併發與 `HTTP 403` 排查、全分支合併、`auto-merge.yml` 協作、經驗庫 `references/lessons.md`（合計 ≤ 1,000 行；腳本 `scripts/github_ops.py`：`selftest`、`preflight`、`lesson`、`sync`） |
