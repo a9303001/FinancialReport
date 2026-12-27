@@ -192,7 +192,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `Routines_jp_state.md`／`Routines_hk_state.md` | 排程 | 依序跑 `collectState` → `stateAnalysis`（hk 含中國房地產），更新 `<cc>_state/AnalysisResult.md` |
 | `Routines_RewriteDocs.md` | 排程 | 最佳化 `.claude/` 與根目錄的所有檔案，刪掉過時與沒在用的內容，同步到 `.agents/`，再用 `docs_check.py` 驗證；仍有效的規則不變 |
 | `hourAnalysis.md` | 臨時 | 使用者臨時指定的個股分析清單，逐一執行 `StockAnalysis` |
-| `Analysis/Reit_Hk.md`／`Analysis/Reit_Jp.md` | 不定期 | 港股 REIT 殖利率 Top10／日股 REIT 殖利率 Top20（每檔一個詳細檔）篩選與分析 |
+| `Analysis/Reit_Hk.md`／`Analysis/Reit_Jp.md` | 不定期 | 港股 REIT 殖利率 Top10／日股 REIT 殖利率 Top20（篩出後按配息品質排序，每檔一個詳細檔）篩選與分析 |
 
 - **輪替表的唯一真實依據是 `Routines_collectStk.md`**：新增或停止追蹤公司時改這張表，同步改 `Routines_StockAnalysis.md` 的對應條目（日期 × 資料夾與順序相同），再跑 `Routines_Move2History.md` 同步資料夾（見 `Prompt/prompt.md`）。
 - **推送分支（全 repo 統一）**：Claude Code 雲端或指定 feature 分支 → push 該分支並開 PR（[`.github/workflows/auto-merge.yml`](.github/workflows/auto-merge.yml) 會自動合併進 `master`）；本機直接執行 → push `master`。
