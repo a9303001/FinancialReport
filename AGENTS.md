@@ -122,9 +122,9 @@ OPM (%) = 營業利益率 ÷ 稅前淨利率 × 100%
 
 - 分析任何個股（含執行 `StockAnalysis` Skill）都必須載入產業 Skill，依 `.claude/skills/sector-router/SKILL.md`（`.agents/skills/` 內容相同）依序執行：
   1. **有 `sector.md` 就直接用**：如果公司資料夾有 `sector.md`，就採用它的 `sectors`，不依財報重新判定，直接跳到第 3 步。
-  2. **沒有才判定**：依最新年報／季報的部門資訊判定主、副產業（`sector-router` §2；可同時屬於多個產業，上限 3 個 Skill）。唯一例外是 `Routines_StockAnalysis.md`：它負責更新 `sector.md`，所以每次都重新判定。
+  2. **沒有就自動生成**：依最新年報／季報的部門資訊判定主、副產業（`sector-router` §2；可同時屬於多個產業，上限 3 個 Skill），並依 `sector-router` §3 立刻建立 `sector.md`。
   3. **載入與檢查**：載入對應的 `sector-*` Skill（醫療、消費服務、商業服務、銀行、保險、軟體、硬體、半導體、媒體、電信、消費品、原物料、工業、汽車、能源、公用事業、REIT、不動產等 18 個），先過 `sector-router` §5 共通框架，再用產業 Skill 的必看關鍵績效指標（KPI）、財報科目、附註必讀、紅旗與評價方法做加碼檢查。
-  4. **不修改 `sector.md`**：本檔與對話分析只讀 `sector.md`，不建立也不更新；只有執行 `Routines_StockAnalysis.md` 時，才由它的 Step 3 寫入。
+  4. **不修改已存在的 `sector.md`**：只有 `Routines_StockAnalysis.md` 每次都重新判定並更新它；其他流程與對話分析只在檔案不存在時建立一次，之後只讀。
 - **輸出**：回覆中加一段「產業檢核」（載入哪些 Skill 與依據、產業 KPI 附數字與同業比較及資料日期、命中的紅旗、產業評價結論）；產業特有的利多與利空併入 §1，金額依 §2 每股化。`AnalysisResult.md` 的寫法依 `.claude/skills/StockAnalysis/SKILL.md` §3.5。
 - **與 §3 必備數據的關係**：§3 項目一律照列；如果產業 Skill 指出某項不具意義（例：銀行的 FCF、OPM），就寫「不適用＋原因」並改列該 Skill 指定的替代指標，不可留白。
 - 如果找不到產業 KPI 數據，依「一、核心原則」第 4 條寫明缺口與原因。

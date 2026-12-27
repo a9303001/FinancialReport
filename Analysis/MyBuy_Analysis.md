@@ -100,7 +100,7 @@
 8. **必備數據＋年季報佐證＋產業 Skill**（`AGENTS.md` §3、§4、§5、§7）：
    - 本輪實查的 4 檔皆須備齊 `AGENTS.md` 必備 8 項最新數據（不適用寫明原因與替代指標）＋最新年度與近四季（TTM）每股自由現金流（FCF）；過去兩年流通在外股數變化 > 10% 必揭露（≤ 10% 省略）；
    - 必對照過去兩年年報與最新季報／半年報驗證利多與風險，並回報報告取得狀態；
-   - 必依 `.claude/skills/sector-router/SKILL.md`（或 `.agents/skills/sector-router/SKILL.md`）決定主／副產業（上限 3 個）：有 `<公司資料夾>/sector.md` 就直接採用，不重新判定；沒有才依最新財報判定。再載入對應 `sector-*` Skill 檢核 KPI、同業比較、紅旗與評價。`sector.md` 只讀不寫（只有 `Routines_StockAnalysis.md` 可以建立或更新）。
+   - 必依 `.claude/skills/sector-router/SKILL.md`（或 `.agents/skills/sector-router/SKILL.md`）決定主／副產業（上限 3 個）：有 `<公司資料夾>/sector.md` 就直接採用，不重新判定；沒有就依最新財報判定並自動生成 `sector.md`。再載入對應 `sector-*` Skill 檢核 KPI、同業比較、紅旗與評價。已存在的 `sector.md` 只讀（只有 `Routines_StockAnalysis.md` 可以更新）。
 9. **每輪最後必整份重寫、全檔零表格、繁體中文**：
    - `Analysis/MyBuy_AnalysisResult.md` 每次都必須**整份重寫覆蓋**（禁用局部 Edit 或往底部追加），才能把新分析的 4 檔與既有保留持股一起重新按「投資重要性」排序，並確保「人看在上、AI 看在下」；
    - **輸出檔嚴格零表格**：禁用 Markdown 表格（`|...|` 或 `|---|`）、HTML `<table>` 或空格對齊假表格，一律用階層式條列；
@@ -198,9 +198,9 @@ Step 6  選擇性 git commit / push（不含 Invest/checkSheet.xlsx）＋ 對話
 
 #### 2.4 產業體檢（`AGENTS.md` §7）
 
-1. 有 `<公司資料夾>/sector.md` 就直接採用它的主、副產業，不重新判定；沒有才依最新年／季報部門營收與獲利比重，以 `.claude/skills/sector-router/SKILL.md` 判定（上限 3 個 Skill）。
+1. 有 `<公司資料夾>/sector.md` 就直接採用它的主、副產業，不重新判定；沒有就依最新年／季報部門營收與獲利比重，以 `.claude/skills/sector-router/SKILL.md` §2 判定（上限 3 個 Skill）。
 2. 載入對應 `sector-*` Skill，檢核產業關鍵指標（附數字、日期與主要同業比較）、命中紅旗與產業評價結論；產業特有之利多風險併入 2.2。
-3. 不建立也不更新 `sector.md`。
+3. `sector.md` 不存在時依 `sector-router` §3 自動生成、跑 `sector_md.py check`，並和本輪報告一起暫存；已存在就不更新。
 
 #### 2.5 投資人盲點、行動門檻與報告來源狀態（`AGENTS.md` §4.4）
 
@@ -261,7 +261,7 @@ Step 6  選擇性 git commit / push（不含 Invest/checkSheet.xlsx）＋ 對話
 1. 若執行環境有 git 且需提交：
    - **僅暫存指定檔案**（嚴禁 `git add -A`，保護 `Invest/checkSheet.xlsx`）：
      ```bash
-     git add Analysis/MyBuy_AnalysisResult.md
+     git add Analysis/MyBuy_AnalysisResult.md   # 本輪有自動生成 sector.md 時，一併加 <公司資料夾>/sector.md
      ```
    - 執行 `git status` 確認 `Invest/checkSheet.xlsx` **未被修改且不在暫存清單內**。
    - commit：`MyBuy_Analysis: YYYY-MM-DD (4 stocks: <代號1>, <代號2>, <代號3>, <代號4>)`
@@ -461,5 +461,5 @@ YYYY/MM/DD HH:MM:SS (UTC+8)
 - [ ] **零表格與無殘留佔位符**：`grep` 實測無 `|...|` 表格行，無未替換佔位符（`X`、`Y`、`TODAY`、`CUTOFF`、`PREV_TS`、`<...>`）
 - [ ] **零技術分析**（`AGENTS.md` §8）：`grep` 實測與人工複核均無技術分析用語，股價僅作估值分母
 - [ ] **風險與利多並陳、全面每股化、港幣在前**（`AGENTS.md` §1、§2）：本輪 4 檔皆有具體利多、具體風險＋警戒線、全面每股化與正確幣別
-- [ ] **必備數據、年季報與產業檢核齊全**（`AGENTS.md` §3、§4、§5、§7、三）：本輪 4 檔皆具必備 8 項數據＋最新年度與 TTM 每股 FCF（全檔無 5 年每股 FCF 中位數）＋特殊資產條款＋年季報驗證狀態＋`sector-router` 產業體檢（未修改任何 `sector.md`）
+- [ ] **必備數據、年季報與產業檢核齊全**（`AGENTS.md` §3、§4、§5、§7、三）：本輪 4 檔皆具必備 8 項數據＋最新年度與 TTM 每股 FCF（全檔無 5 年每股 FCF 中位數）＋特殊資產條款＋年季報驗證狀態＋`sector-router` 產業體檢（未修改已存在的 `sector.md`；缺檔已自動生成）
 - [ ] **路徑與隱私安全**：本地路徑皆為 repo 相對路徑；`git status` 確認未修改也未暫存 `Invest/checkSheet.xlsx`
