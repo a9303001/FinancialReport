@@ -48,7 +48,7 @@
     4. 都沒有才只引用列表標題。
 - **香港經濟日報** `hket.com` [2026-12]
   - 做法：用 `WebSearch` 搭 `allowed_domains: ["hket.com"]` 找網址，再 `firecrawl_scrape`（basic proxy）取標題、作者、發布日期與導言；網址要帶搜尋結果中的完整 slug，只填 `article/{id}` 會全引擎失敗。
-  - 限制：後段是會員牆，不必再跑 MCP 鏈；`inews` 回 HTTP 405 真人驗證；`invest.hket.com/article/{id}` 用 `curl` 只拿到外殼；搜尋頁 403 Cloudflare。
+  - 限制：後段是會員牆，不必再跑 MCP 鏈；`inews` 回 HTTP 405 真人驗證；`invest.hket.com/article/{id}` 用 `curl` 只拿到外殼（帶完整 slug 用 `firecrawl_scrape` 可取發布時間與導言）；搜尋頁 403 Cloudflare。
 
 ### 輿情
 
@@ -75,7 +75,8 @@
 - **列表**：`curl -A "<UA>" https://guba.eastmoney.com/list,{A股代碼}.html`，頁內 `var article_list = {...}` 含約 40 筆（`post_id`、`post_title`、`post_publish_time`、點閱/留言數）。
 - **港股的吧**：代碼寫 `hk{5碼}`（如 `list,hk02318.html`），格式相同。
 - **單篇**：`https://guba.eastmoney.com/news,{A股代碼},{post_id}.html`，用 `json.JSONDecoder().raw_decode` 解析 `post_article` 之後的 JSON，取 `post_content`。
-- **單篇回空殼**（約 2.8KB、無 `post_article`）[2026-10]：帶 `Referer: https://guba.eastmoney.com/list,{代碼}.html`、間隔 4 秒重試 1 次。連抓約 3 篇後常整批回空殼且重試無效，所以每吧單篇最多抓 3~4 篇，雙重上市股兩個吧輪流抓；抓不到全文就只引用列表標題。
+- **單篇回空殼**（約 2.8KB、無 `post_article`）[2026-10]：帶 `Referer: https://guba.eastmoney.com/list,{代碼}.html`、間隔 4 秒重試 1 次。連抓約 3 篇後常整批回空殼且重試無效，所以每吧單篇最多抓 3~4 篇，雙重上市股兩個吧輪流抓。
+  - 備援 [2026-12]：Bright Data `web_fetch`（`text` 格式）抓同一個單篇網址，可取得全文與發布時間；再失敗才只引用列表標題。
 - **列表回空殼**（約 2.8KB、無 `article_list`）[2026-11]：H 股吧與 A 股吧都可能發生，而且時好時壞，所以雙重上市股兩邊互為備援；純港股（無 A 股）或單一 A 股吧（如 688432）兩次皆空殼時，用 `firecrawl_scrape`（basic proxy）取完整列表表格（閱讀、評論、標題、最後更新）。
 
 ## §5.6 雪球
