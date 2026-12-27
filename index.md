@@ -238,7 +238,7 @@ Step 3  先讀 AnalysisResult.md（最新結論＋每股化數據）
 Step 4  再讀最新兩年年報＋最新季報（§3 檔名規則）
 Step 5  讀 *_PublicOpinion.md（市場輿情、利多利空觀點）
 Step 6  上網 deep research 補最新股價與新聞 → 與本機資料交叉驗證
-Step 7  判定產業：讀 sector.md（只當線索）＋ sector-router，依最新財報重新判定並載入 sector-* Skill（AGENTS.md 二、§7）
+Step 7  決定產業：有 sector.md 就直接採用，沒有才依 sector-router 用最新財報判定；再載入 sector-* Skill（AGENTS.md 二、§7）
 Step 8  依 §7 產出分析（金額每股化、風險與利多並陳、產業檢核）
 Step 9  回報資料狀態：找到哪些年報／季報、缺哪些、缺的可能原因（AGENTS.md 二、§4.4）
 ```
@@ -413,7 +413,7 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | `.claude/skills/stateAnalysis/SKILL.md` | 國家層級房地產景氣 → REIT 整體進場判斷（`jp /stateAnalysis`、`hk /stateAnalysis`，不分析個別 REIT，產出 `<cc>_state/AnalysisResult.md`） |
 | `.claude/skills/stateAnalysis/references/` | stateAnalysis 輸出樣板 `output_template.md`、各章寫法 `chapter_guide.md`、國家模組 `jp.md`、`hk.md`、新增國家與維護 `maintenance.md` |
 | `.claude/skills/stateAnalysis/scripts/state_analysis_tools.py` | stateAnalysis 輔助腳本：`skeleton`、`series`、`budget`、`check`、`selftest` |
-| `.claude/skills/sector-router/SKILL.md` | 產業分流：分析任何個股時判定產業（可多個）、載入 `sector-*` Skill、套用共通框架、定義 `sector.md` 格式（由 `Routines_StockAnalysis.md` 寫入；腳本 `scripts/sector_md.py`：`check`、`list`、`missing`） |
+| `.claude/skills/sector-router/SKILL.md` | 產業分流：分析任何個股時決定產業（有 `sector.md` 就直接採用，可多個）、載入 `sector-*` Skill、套用共通框架、定義 `sector.md` 格式（由 `Routines_StockAnalysis.md` 寫入；腳本 `scripts/sector_md.py`：`check`、`list`、`missing`） |
 | `.claude/skills/sector-*/SKILL.md` | 18 個產業 Skill（醫療、消費服務、商業服務、銀行、保險、軟體、硬體、半導體、媒體、電信、消費品、原物料、工業、汽車、能源、公用事業、REIT、不動產）：護城河、KPI、財報科目、附註必讀、紅旗、評價 |
 | `.claude/skills/InvestFolder/SKILL.md` | `Invest/` 持股活頁簿結構說明（工作表分類、欄位、正負號、e 後綴、已知資料瑕疵；腳本 `scripts/invest_folder.py`：`selftest`、`check`、`summary`（含每檔交易摘要、`--since` 新交易）） |
 | `.claude/skills/github/SKILL.md` | Git／GitHub 安全操作與除錯：開工前與 push 前必先 pull & merge 最新 `master`、精準暫存（保護 `Invest/checkSheet.xlsx` 與 `.env`）、併發與 `HTTP 403` 排查、全分支合併、`auto-merge.yml` 協作、經驗庫 `references/lessons.md`（合計 ≤ 1,000 行；腳本 `scripts/github_ops.py`：`selftest`、`preflight`、`lesson`、`sync`） |

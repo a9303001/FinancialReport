@@ -106,7 +106,7 @@ Step 5  逐間 commit & push → 全部做完後回覆摘要（§6）
 
 載入並執行 `SKILL_PATH`（有 `Skill` 工具就呼叫，沒有就直接讀該檔照做），參數直接取自 §7（`COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`；值為「無」時留空），輸出覆寫 `OUTPUT`。下列 § 都指 SKILL：
 
-- **產業 Skill（必做）**：依 §3.5 讀 `sector.md`（有就當線索）與 `sector-router`，依最新財報重新判定產業並載入 `sector-*` Skill。
+- **產業 Skill（必做）**：即使已有 `sector.md`，本檔每次都依 `sector-router` §2 用最新財報重新判定產業，再載入 `sector-*` Skill（§3.5），因為只有本檔負責更新 `sector.md`。
 - **分析內容**：七大基本面支柱（§3.1）＋近 5 年 FCF Margin／每股 FCF 整理表與 FCF 判讀（§3.3；所有計算過程放第 12 段，不寫每股 FCF 中位數）；REIT 加配息品質（§3.4）；
   只做基本面、不做技術分析（§3.2）。同時套用 `AGENTS.md`「二、個股分析規則」，REIT 另加「三、REIT 分析規則」。
 - **每股化與幣別**：所有金額每股化（§5.1）；港股／中股以 HKD 為主要幣別，`EXTRA_ANALYSIS` 明確指定其他幣別時從其指定（§5.2.1，例：87001 用人民幣）。

@@ -187,8 +187,8 @@ description: 個股深度分析 Skill：以基本面研究員角色整份重寫 
 > 景氣循環股要用 mid-cycle 盈餘、公用事業的 FCF 天生為負。用錯產業眼鏡，判讀就會錯。
 > 總規則見 `AGENTS.md` 二 §7；本節是 `AnalysisResult.md` 的寫法。
 
-1. **判定**：Step 1 讀完本機資料 → 讀 `<COMPANY_FOLDER>/sector.md`（有就當上次的線索）與 `sector-router` →
-   依最新財報重新判定主／副產業（規則見 `sector-router` §2）→ 讀對應的 `sector-*` Skill。
+1. **判定**：Step 1 讀完本機資料 → 有 `<COMPANY_FOLDER>/sector.md` 就直接採用；沒有，或正在執行 `Routines_StockAnalysis.md`，
+   才依最新財報判定主／副產業（`sector-router` §2）→ 讀對應的 `sector-*` Skill。
 2. **套用**（Step 2–6）：
    - 七大支柱每一柱優先採用產業 Skill「必看 KPI」與「對接 StockAnalysis」段落指定的指標與判讀門檻；行數不夠時先保留該 Skill §3 開頭的「優先 KPI」。
    - 「附註必讀」逐項到年報／季報附註查證；查不到寫原因。
@@ -310,4 +310,4 @@ description: 個股深度分析 Skill：以基本面研究員角色整份重寫 
 2. **不修改 `sector.md`**：本 Skill 只讀它，產業判定只寫進 `AnalysisResult.md`。只有執行 `Routines_StockAnalysis.md` 時，才由它的 Step 3 在 commit 前寫入。
 3. **每完成一間公司就 commit＋push**，不等整個 session 結束，因為雲端容器回收後沒推的內容會消失。推送目的地依 `github` Skill §1.3（雲端推工作分支並開 PR；本機推 `master`）。
 4. **對話回覆**寫出：公司、輸出檔路徑、實測行數與 `check_result.py` 結果；第 1 段結論（動作＋信心度）、現價與貴不貴、最大風險、下一個關鍵日期；
-   產業判定（主／副 Skill，和 `sector.md` 相比有無變更）、FCF 年序是否齊全（缺哪幾年）與 FCF 判讀燈號、資料缺口摘要。
+   產業（主／副 Skill，來自 `sector.md` 或本輪判定）、FCF 年序是否齊全（缺哪幾年）與 FCF 判讀燈號、資料缺口摘要。
