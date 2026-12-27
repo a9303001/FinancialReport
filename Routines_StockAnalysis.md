@@ -106,7 +106,7 @@ Step 5  逐間 commit & push → 全部做完後回覆摘要（§6）
 
 載入並執行 `SKILL_PATH`（有 `Skill` 工具就呼叫，沒有就直接讀該檔照做），參數直接取自 §7（`COMPANY_NAME`、`MARKET`、`COMPANY_FOLDER`、`EXTRA_ANALYSIS`；值為「無」時留空），輸出覆寫 `OUTPUT`。下列 § 都指 SKILL：
 
-- **產業 Skill（必做）**：即使已有 `sector.md`，本檔每次都依 `sector-router` §2 用最新財報重新判定產業，再載入 `sector-*` Skill（§3.5），因為只有本檔負責更新 `sector.md`。
+- **產業 Skill（必做）**：即使已有 `sector.md`，本檔每次都依 `sector-router` §2 用最新財報重新判定產業，再載入 `sector-*` Skill（§3.5），因為只有本檔負責更新已存在的 `sector.md`。
 - **分析內容**：七大基本面支柱（§3.1）＋近 5 年 FCF Margin／每股 FCF 整理表與 FCF 判讀（§3.3；所有計算過程放第 12 段，不寫每股 FCF 中位數）；REIT 加配息品質（§3.4）；
   只做基本面、不做技術分析（§3.2）。同時套用 `AGENTS.md`「二、個股分析規則」，REIT 另加「三、REIT 分析規則」。
 - **每股化與幣別**：所有金額每股化（§5.1）；港股／中股以 HKD 為主要幣別，`EXTRA_ANALYSIS` 明確指定其他幣別時從其指定（§5.2.1，例：87001 用人民幣）。
@@ -114,7 +114,7 @@ Step 5  逐間 commit & push → 全部做完後回覆摘要（§6）
 - **`EXTRA_ANALYSIS`**：每題在第 2 段寫一句話答案，在第 6 段 6.1 小節寫完整六欄、代入算式放第 12 段（§4.4）；查不到也要寫「查無＋原因」。
 - **其他 md**：同資料夾其他 md 有錯就就地修正（§7）。
 - **Final Rewrite**：依 §8 整份重寫；第 1–2 段最後寫，因為它們是全文的濃縮；最後才蓋真實時間戳（§4.1）。
-- **寫 `sector.md`（必做；全 repo 只有本檔這一步可以建立或更新它）**：`AnalysisResult.md` 寫好後、commit 之前，依 `sector-router` §3 的格式，
+- **寫 `sector.md`（必做；不存在就建立、已存在就更新；全 repo 只有本檔可以更新已存在的檔）**：`AnalysisResult.md` 寫好後、commit 之前，依 `sector-router` §3 的格式，
   把本輪產業判定寫進 `<公司資料夾>/sector.md`；產業與比重要和報告第 6 段「產業檢核」一致，並和 `AnalysisResult.md` 放在同一個 commit。
 
 ### Step 4 — 驗收（Definition of Done）

@@ -1,12 +1,12 @@
 ---
 name: sector-router
-description: 個股分析的產業分流 Skill。分析任何個股（StockAnalysis、hourAnalysis、對話中的個股分析）時必先載入；輸入公司資料夾與最新年報／季報部門資訊，有 sector.md 就直接採用它的產業，沒有才依財報判定主副產業（上限 3 個），再載入對應 sector-* Skill 套用共通框架與產業指標，產出「產業檢核」。sector.md 只由 Routines_StockAnalysis.md 重新判定並寫入，其他情況只讀不寫。
+description: 個股分析的產業分流 Skill。分析任何個股（StockAnalysis、hourAnalysis、對話中的個股分析）時必先載入；輸入公司資料夾與最新年報／季報部門資訊，有 sector.md 就直接採用它的產業，沒有就依財報判定主副產業（上限 3 個）並自動生成 sector.md，再載入對應 sector-* Skill 套用共通框架與產業指標，產出「產業檢核」。已存在的 sector.md 只由 Routines_StockAnalysis.md 重新判定並更新，其他情況只讀。
 ---
 
 # sector-router — 產業分流、`sector.md` 與共通框架
 
 > **目的與時機**：分析任何個股前，先判斷公司屬於哪一種生意，再載入對應產業 Skill 檢查財報，因為錯用產業指標（例：拿自由現金流利潤率（FCF Margin）評銀行、拿景氣高峰低本益比（PE）買循環股）是最常見的分析失誤。
-> **輸入與產出**：輸入為公司資料夾（可能尚無）與最新年報／季報部門資訊；產出為分析報告或對話回覆中的「產業檢核」段落（§6）；`<COMPANY_FOLDER>/sector.md` 只由 `Routines_StockAnalysis.md` Step 3 寫入（格式見 §3）。
+> **輸入與產出**：輸入為公司資料夾（可能尚無）與最新年報／季報部門資訊；產出為分析報告或對話回覆中的「產業檢核」段落（§6）；`<COMPANY_FOLDER>/sector.md` 不存在時自動生成，已存在時只由 `Routines_StockAnalysis.md` 更新（格式見 §3）。
 > **版面限制**：本檔、各 `sector-*` 與 `sector.md` 一律使用條列、不使用表格，因為 `AnalysisResult.md` 採零表格版面；`sector.md` 另有更嚴的格式（只有 front matter、≤ 20 行，§3）。
 
 ---
@@ -23,13 +23,14 @@ description: 個股分析的產業分流 Skill。分析任何個股（StockAnaly
 2. **判定**：依 §2 用最新年報／季報的部門資訊判定主、副產業（可多個，上限 3 個 Skill）。
 3. **載入 Skill**：讀取 `.claude/skills/<skill>/SKILL.md`（`.agents/skills/` 內容相同）；副產業只讀 `scope` 指定的段落。
 4. **執行分析**：先過 §5 共通框架，再用載入之產業 Skill 的必看 KPI、財報科目、附註必讀、紅旗與評價方法做加碼檢查，依 §6 輸出。
-5. **處理 `sector.md`**：如果正在執行 `Routines_StockAnalysis.md`，就依它的 Step 3 建立或更新，並執行 §3.4 驗證指令（預期結束碼 `0`）；其他情況（含單獨執行 `StockAnalysis`）只讀不寫。
+5. **處理 `sector.md`**：不存在 → 任何流程都依 §3 自動生成；已存在 → 只有 `Routines_StockAnalysis.md` 更新，其他流程不動它。
+   寫入後執行 §3.4 `check <公司資料夾>`（預期結束碼 `0`），並和本輪產出一起 commit。沒有公司資料夾或不能寫檔時，只在回覆寫判定結果。
 
 ### 1.1 不可違反規則
 
-- `sector.md` 只能由 `Routines_StockAnalysis.md` 建立或更新，其他流程一律只讀。
+- 已存在的 `sector.md` 只能由 `Routines_StockAnalysis.md` 更新。
 - 執行 `Routines_StockAnalysis.md` 時必須依最新財報重新判定，不可照抄舊的 `sector.md`，因為公司會轉型，而其他流程都直接採用它的結果。
-- 個股的產業判定只存進公司資料夾的 `sector.md`（由 `Routines_StockAnalysis.md` 寫入）與分析報告的產業檢核，投資結論只寫在 `AnalysisResult.md`；本檔與各 `sector-*` 都不可寫實際個股（§7）。
+- 個股的產業判定只存進公司資料夾的 `sector.md` 與分析報告的產業檢核，投資結論只寫在 `AnalysisResult.md`；本檔與各 `sector-*` 都不可寫實際個股（§7）。
 - 部門比重與 KPI 數字必須來自財報或可回查來源並註明出處；如果查不到，就依 `AGENTS.md`「一、核心原則」第 4 條寫明缺口與原因，不可用訓練記憶補數字。
 
 ## 2. 判定規則
