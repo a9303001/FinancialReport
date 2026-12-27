@@ -103,7 +103,7 @@ FinancialReport/
 
 ## 給 AI 助手的讀取方式
 
-- **檔名規則**：看 [`index.md` §3](index.md#s3)。閱讀順序依 [`index.md` §5](index.md#s5)：先讀 `AnalysisResult.md`，再讀最新年報與季報、`*_PublicOpinion.md`，最後讀 `sector.md` 並重新判定產業。
+- **檔名規則**：看 [`index.md` §3](index.md#s3)。閱讀順序依 [`index.md` §5](index.md#s5)：先讀 `AnalysisResult.md`，再讀最新年報與季報、`*_PublicOpinion.md`，最後讀 `sector.md` 決定產業（沒有才依財報判定）。
 - **取檔順序**（本機 → GitHub MCP → Contents API → raw → 網頁）：見 [`index.md`](index.md) §2；API 回 `403` 就改用 raw 網址。
 - **檢索與分析流程**（找公司資料夾 → 讀分析檔 → 讀年報季報 → 讀輿情 → deep research → 判定產業並載入 `sector-*` Skill → 產出分析 → 回報資料狀態）：見 [`index.md`](index.md) §5。
 - **分析必備項目與公式**：見 [`AGENTS.md`](AGENTS.md)「二、個股分析規則」與「三、REIT 分析規則」；摘要在 [`index.md`](index.md) §7。
@@ -175,7 +175,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `ArrangePublicOpinionMd` | 清掉過期的財報與輿情檔（期限見 [`index.md` §3](index.md#s3)），並把零散輿情 `.md` 依年份合併成 `{YYYY}_PublicOpinion.md`；`--dry-run` 可預覽 |
 | `collectState` | `jp /collectState`、`hk /collectState`：收集該國最近 1 個月的總經／房地產／REIT 數據、報告、新聞與輿情（hk 加中國房地產）到 `<cc>_state/`，並刪掉更舊的；只收集不分析 |
 | `stateAnalysis` | `jp /stateAnalysis`、`hk /stateAnalysis`：判斷該國房地產景氣，只對 REIT 整體市場給燈號與進場時點（個別 REIT 用 `StockAnalysis`），整份重寫 `<cc>_state/AnalysisResult.md` |
-| `sector-router` | 產業分流：分析任何個股時先載入；依最新財報重新判定產業（可多個），載入對應 `sector-*` 並套用共通框架；`sector.md` 只由 `Routines_StockAnalysis.md` 寫入 |
+| `sector-router` | 產業分流：分析任何個股時先載入；有 `sector.md` 就直接採用，沒有才依最新財報判定產業（可多個），載入對應 `sector-*` 並套用共通框架；`sector.md` 只由 `Routines_StockAnalysis.md` 寫入 |
 | `sector-*`（18 個） | 各產業的必看 KPI、附註、紅旗與評價方法；完整清單與涵蓋範圍見 `sector-router` §4 |
 | `InvestFolder` | 說明 `Invest/checkSheet.xlsx` 的結構，並用 `scripts/invest_folder.py summary` 輸出持股、交易摘要、實收股利與成本殖利率；只讀，不改活頁簿 |
 | `github` | Git／GitHub 標準流程與除錯：開工前與每次 push 前先 merge 最新 `master`、精準暫存、`rejected` 與 `HTTP 403` 排查、分支合併 |
