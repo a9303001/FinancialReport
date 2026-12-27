@@ -3,8 +3,9 @@
 # 臨時個股分析任務（hourAnalysis）
 
 > **目的**：由上到下逐一執行下列每個「個股分析 N」任務，一個做完、commit + push 後再做下一個。
-> **產出**：每個任務整份重寫 `<COMPANY_FOLDER>/AnalysisResult.md`，並更新 `sector.md`。
+> **產出**：每個任務整份重寫 `<COMPANY_FOLDER>/AnalysisResult.md`；`sector.md` 只讀，不建立也不更新。
 > **做法**：先照 `Routines_StockAnalysis.md` Step 0 同步 `master`，再對每個任務做它的 Step 2～5（盤點、執行、驗收、交付）；Step 4 的 `--extra N` 用 Step 2 數到的題數。
+> **例外**：跳過 Step 3 的「寫 `sector.md`」與 Step 4 的 `sector_md.py check`，因為只有每日輪替可以改 `sector.md`；判定和它不同時，在對話回覆寫明差異與依據。
 > **commit 訊息**：`StockAnalysis: hourAnalysis 個股分析 N - {COMPANY_NAME}`，例 `StockAnalysis: hourAnalysis 個股分析 1 - 2249 湧盛`。
 > **執行模式**：全自動，中途不停下來問使用者；某個任務失敗就記錄原因，接著做下一個。
 

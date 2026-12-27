@@ -1,13 +1,13 @@
 ---
 name: StockAnalysis
-description: 個股深度分析 Skill：以基本面研究員角色整份重寫 <COMPANY_FOLDER>/AnalysisResult.md，寫給初級分析師與投資人看。用於 Routines_StockAnalysis.md、hourAnalysis.md 排程或使用者要求深度分析某個股；輸入 COMPANY_NAME、MARKET、COMPANY_FOLDER（選填 OUTPUT_FILENAME、EXTRA_ANALYSIS），產出 AnalysisResult.md、sector.md 與 commit。流程：讀回既有資料 → 判定產業並載入產業 Skill（sector-router）→ deep research → 七大支柱、近 5 年 FCF 與每股化（REIT 加配息品質）→ 汰除過時資訊 → 整份重寫。只做基本面，不做線型與技術分析（股價只當評價分母）。版面越重要越上面（投資結論卡 → 本輪新事與你問的問題 → 利多風險速覽 → 關鍵數字 → 佐證），每段只放給人看的，給 AI 看的（計算過程、來源、口徑）全部集中在全檔最後的第 12 段、段內只留連結，決策區白話、每行 ≤120 字元，全檔零表格（一律 key-value 條列）、≤800 行，用 scripts/check_result.py 驗收。
+description: 個股深度分析 Skill：以基本面研究員角色整份重寫 <COMPANY_FOLDER>/AnalysisResult.md，寫給初級分析師與投資人看。用於 Routines_StockAnalysis.md、hourAnalysis.md 排程或使用者要求深度分析某個股；輸入 COMPANY_NAME、MARKET、COMPANY_FOLDER（選填 OUTPUT_FILENAME、EXTRA_ANALYSIS），產出 AnalysisResult.md 與 commit（sector.md 只讀）。流程：讀回既有資料 → 判定產業並載入產業 Skill（sector-router）→ deep research → 七大支柱、近 5 年 FCF 與每股化（REIT 加配息品質）→ 汰除過時資訊 → 整份重寫。只做基本面，不做線型與技術分析（股價只當評價分母）。版面越重要越上面（投資結論卡 → 本輪新事與你問的問題 → 利多風險速覽 → 關鍵數字 → 佐證），每段只放給人看的，給 AI 看的（計算過程、來源、口徑）全部集中在全檔最後的第 12 段、段內只留連結，決策區白話、每行 ≤120 字元，全檔零表格（一律 key-value 條列）、≤800 行，用 scripts/check_result.py 驗收。
 ---
 
 # StockAnalysis Skill — 執行指南
 
 > **做什麼**：以基本面研究員的角色深度分析一間公司，整份重寫 `<COMPANY_FOLDER>/<OUTPUT_FILENAME>`（預設 `AnalysisResult.md`）。
 > **什麼時候用**：`Routines_StockAnalysis.md`、`hourAnalysis.md` 排程，或使用者要求深度分析某個股時。
-> **輸入**：§0 參數。**產出**：`AnalysisResult.md`、更新後的 `<COMPANY_FOLDER>/sector.md`，以及一個 commit。
+> **輸入**：§0 參數。**產出**：`AnalysisResult.md` 與一個 commit（`sector.md` 只讀，§10）。
 > **讀者**：要下買賣決定的投資人與初級分析師。只讀第 1 段（30 秒）就知道要不要動作；讀完第 1–3 段（約 3 分鐘）就能判斷買／賣／續抱／觀望。
 > **與 `AGENTS.md` 的分工**：共用分析規則（必備數據、公式、每股化、年報搜尋、輿情平台、股數變化、不做技術分析）以 `AGENTS.md`「二、個股分析規則」為主檔，
 > 本 Skill 只引用它，並規定 `AnalysisResult.md` 專用的版面、加列數據與寫法；兩者衝突時，`AnalysisResult.md` 依本 Skill，對話回覆依 `AGENTS.md`。
@@ -73,7 +73,7 @@ description: 個股深度分析 Skill：以基本面研究員角色整份重寫 
 6. **Final Rewrite**：先讀 `references/writing_rules.md`（寫法規則）與 `references/layout.md`（各段欄位與範例），再依 §8 整份重寫 `<OUTPUT_FILENAME>`。
 7. **蓋時間戳**：依 §4.1 覆寫第一行。
 8. **實測**：跑「不可違反規則」第 10 條的 `check_result.py`，修到 `0 FAIL`。
-9. **交付**：逐項通過 §9，再依 §10 寫 `sector.md`、commit、push。
+9. **交付**：逐項通過 §9，再依 §10 commit、push。
 
 ---
 
@@ -196,8 +196,8 @@ description: 個股深度分析 Skill：以基本面研究員角色整份重寫 
    - 產業 Skill 指定的 FCF 口徑調整（扣租賃本金、扣 SBC、金融業不適用、公用事業跟同業比）照做，寫在第 4 段 FCF 整理表或判讀旁。
    - 評價（支柱 7）至少用 1 個產業 Skill 建議的方法（例：銀行 P/B 對 ROE、REIT P/NAV、景氣循環股 mid-cycle PE）。
 3. **呈現**：第 6 段小節「產業檢核（Sector Lens）」，行數上限、7 個欄位與順序、多產業公司（分部門、SOTP）寫法都依 `sector-router` §6.1。
-   本 Skill 另加三條：「載入 Skill」一欄（含 `sector.md` 狀態）改放第 6 段 AI 區；產業特有的利多與利空回寫第 3、5 段，第 6 段不重抄；產業 KPI 用序列式或比較式（§5.3）。
-4. **寫回**：交付前依 §10 第 2 條處理 `sector.md`。沒載入產業 Skill 或沒寫 `sector.md`，本輪就算未完成。
+   本 Skill 另加三條：「載入 Skill」一欄改放第 6 段 AI 區；產業特有的利多與利空回寫第 3、5 段，第 6 段不重抄；產業 KPI 用序列式或比較式（§5.3）。
+4. **完成條件**：沒載入產業 Skill 或沒寫產業檢核，本輪就算未完成。`sector.md` 只讀不寫（§10 第 2 條）。
 
 ---
 
@@ -307,11 +307,7 @@ description: 個股深度分析 Skill：以基本面研究員角色整份重寫 
 ## 10. 收尾（Finalize）
 
 1. **commit 前再跑一次 `check_result.py`**（「不可違反規則」第 10 條）：不是 `0 FAIL` 就先修，不 commit。
-2. **寫 `sector.md`**：依 `sector-router` §3 建立或更新 `<COMPANY_FOLDER>/sector.md`，再跑下列指令（預期結束碼 0）；不通過就修好再 commit。
-   ```bash
-   python3 .claude/skills/sector-router/scripts/sector_md.py check <COMPANY_FOLDER>
-   ```
-   `sector.md` 與 `AnalysisResult.md` 放在同一個 commit。
+2. **不修改 `sector.md`**：本 Skill 只讀它，產業判定只寫進 `AnalysisResult.md`。只有執行 `Routines_StockAnalysis.md` 時，才由它的 Step 3 在 commit 前寫入。
 3. **每完成一間公司就 commit＋push**，不等整個 session 結束，因為雲端容器回收後沒推的內容會消失。推送目的地依 `github` Skill §1.3（雲端推工作分支並開 PR；本機推 `master`）。
 4. **對話回覆**寫出：公司、輸出檔路徑、實測行數與 `check_result.py` 結果；第 1 段結論（動作＋信心度）、現價與貴不貴、最大風險、下一個關鍵日期；
-   產業判定（主／副 Skill，`sector.md` 新建／更新／產業有無變更）、FCF 年序是否齊全（缺哪幾年）與 FCF 判讀燈號、資料缺口摘要。
+   產業判定（主／副 Skill，和 `sector.md` 相比有無變更）、FCF 年序是否齊全（缺哪幾年）與 FCF 判讀燈號、資料缺口摘要。
