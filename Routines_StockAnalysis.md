@@ -193,6 +193,8 @@ git commit -m "StockAnalysis: 執行日期 {日} - {COMPANY_NAME}"   # 例：Sto
   2. 房地產曝險分析，每股化
   3. 中國平安各獲利來源佔 EPS 的比重
   4. 如果財務數據單位是人民幣時，要轉成港幣
+  5.過去5年，每年OPAT，港幣
+
 
 **2971ES-CON日本REIT**
 - `COMPANY_NAME`：2971 ES-CON日本REIT
