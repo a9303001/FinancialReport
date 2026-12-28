@@ -38,7 +38,7 @@ from pathlib import Path
 DOC_WORKBOOK_NAME = "checkSheet.xlsx"
 WORKBOOK_GLOBS = ["checkSheet.xlsx", "CheckSheet.xlsx", "check sheet.xlsx", "check_sheet.xlsx", "checksheet.xlsx"]
 
-ARR_HEADERS = ["加權日期", "No.", "name", "股數", "買進價", "買進市值", "匯率", "NTD市值", "買進%", "Price", "漲跌(%)", "Note"]
+ARR_HEADERS = ["加權日期", "No.", "name", "股數", "買進價", "買進市值", "Note"]
 HOLDING_HEADERS_PREFIX = ["日期", "代號", "名稱", "股數", "買價"]           # A~E 固定
 HOLDING_HEADERS_TAIL = ["配息", "配權", "賣股", "賣價", "日期加權"]          # 標準版 G~K
 HOLDING_HEADERS_LEGACY_TAIL = ["配息", "賣價", "日期加權"]                    # 舊版 G~I（例：詠勝昌）
@@ -50,6 +50,8 @@ SUMMARY_LABEL = "加權日期"        # 個股表：A 欄這格的下一列是�
 LONG_TOTAL_LABEL = "年均報酬"
 SHORT_TOTAL_LABEL = "月均報酬"
 KNOWN_K_CODES = {"m", "s", "sell", "減資", "認股", "借券收入", "面額變更"}   # K 欄文字代碼（數字＝日期加權）
+
+CURRENCY_UNKNOWN = "幣別不明"
 
 TYPE_ARR, TYPE_LONG, TYPE_SHORT, TYPE_LOAN, TYPE_HOLDING, TYPE_HIDDEN, TYPE_OTHER = (
     "arr", "long", "short", "loan", "holding", "hidden", "other")
@@ -111,18 +113,19 @@ def parse_sheet_ref(formula) -> tuple[str, str] | None:
     return (m.group(1), f"{m.group(2)}{m.group(3)}") if m else None
 
 
-def currency_of(sheet_name: str, fx) -> str:
+def currency_of(sheet_name: str, code) -> str:
+    """幣別（SKILL.md §3.1）：先看表名前綴；沒有前綴時，代號數字開頭是台股、英文字母開頭是美股。"""
     n = norm(sheet_name).lower()
     if n.startswith("hk."):
         return "HKD"
     if n.startswith("jp."):
         return "JPY"
-    try:
-        if float(fx) == 1:
-            return "TWD"
-    except (TypeError, ValueError):
-        pass
-    return "USD"
+    c = norm(code)
+    if c[:1].isdigit():
+        return "TWD"
+    if c[:1].isascii() and c[:1].isalpha():
+        return "USD"
+    return CURRENCY_UNKNOWN
 
 
 def to_date(v):
@@ -312,13 +315,12 @@ def is_ref_error(v):
     return norm(v).startswith("#REF!")
 
 
-def fill_weights(arr):
-    """Arr I 欄（買進%）是 #REF! 時讀到 None，改用台幣成本自己算占比。"""
-    tot = sum(a["twd_cost"] or 0 for a in arr)
+def cost_by_currency(arr) -> dict:
+    """各幣別的總成本（正數、原幣）；Arr 沒有匯率欄，不同幣別不可相加。"""
+    out = {}
     for a in arr:
-        if a["weight"] is None and a["twd_cost"] is not None and tot:
-            a["weight"] = a["twd_cost"] / tot
-    return arr
+        out[a["currency"]] = out.get(a["currency"], 0) + abs(a["cost"] or 0)
+    return out
 
 
 def read_arr(ws_v, ws_f):
@@ -335,8 +337,7 @@ def read_arr(ws_v, ws_f):
         g = lambda c: ws_v.cell(r, c).value
         rows.append({"row": r, "weighted_date": str(to_date(g(1))) if to_date(g(1)) else None,
                      "no": norm(g(2)), "name": norm(g(3)), "shares": num(g(4)), "avg_cost": num(g(5)),
-                     "cost": num(g(6)), "fx": num(g(7)), "twd_cost": num(g(8)), "weight": num(g(9)),
-                     "price": num(g(10)), "change": num(g(11)), "note": g(12),
+                     "cost": num(g(6)), "note": g(7),
                      "sheet": ref[0] if ref else None, "ref_cell": ref[1] if ref else None})
     return rows
 
@@ -429,8 +430,8 @@ def analyse(path: Path, year: int, repo: Path, asof: dt.date | None = None, sinc
         broken = [a["row"] for a in arr if is_ref_error(a["name"])]
         if broken:
             rep.add("WARN", f"Arr 第 {broken} 列整列是 #REF!（個股表已刪除，多半是已出清），不計入目前持股；"
-                            f"H26 總成本與整欄「買進%」會跟著變 #REF!，請使用者刪掉該列（SKILL.md §9）")
-        arr = fill_weights([a for a in arr if a["row"] not in broken])
+                            f"請使用者刪掉該列（SKILL.md §9）")
+        arr = [a for a in arr if a["row"] not in broken]
     data["arr"] = arr
 
     # 個股表
@@ -523,7 +524,9 @@ def analyse(path: Path, year: int, repo: Path, asof: dt.date | None = None, sinc
     # 對應 repo 公司資料夾
     folders = [p.name for p in repo.iterdir() if p.is_dir() and not p.name.startswith(".")]
     for a in arr:
-        a["currency"] = currency_of(a["sheet"] or "", a["fx"])
+        a["currency"] = currency_of(a["sheet"] or "", a["no"])
+        if a["currency"] == CURRENCY_UNKNOWN:
+            rep.add("WARN", f"Arr 第 {a['row']} 列「{a['name']}」代號「{a['no']}」無法判斷幣別（SKILL.md §3.1）")
         a["dividend_done"] = holdings.get(a["sheet"] or "", {}).get("dividend_done", False)
         st = holdings.get(a["sheet"] or "", {}).get("stats")
         a["trades"] = st
@@ -543,12 +546,10 @@ def print_summary(data):
     for n, t in data["sheet_types"].items():
         print(f"- {n}：{t}")
     print("\n## 目前持股（Arr）")
-    tot = sum(a["twd_cost"] or 0 for a in data["arr"])
     for a in data["arr"]:
         flag = "｜當年股利已領完（e）" if a["dividend_done"] else ""
         print(f"- {a['no']} {a['name']}（{a['currency']}）：{fmt(a['shares'])} 股，均價 {fmt(abs(a['avg_cost'] or 0), 2)}，"
-              f"成本 {fmt(abs(a['cost'] or 0))}，台幣成本 {fmt(a['twd_cost'])}（{fmt((a['weight'] or 0) * 100, 1)}%），"
-              f"現價 {fmt(a['price'], 2)}，報酬 {fmt((a['change'] or 0) * 100, 1)}%；工作表「{a['sheet']}」；"
+              f"成本 {fmt(abs(a['cost'] or 0))}；工作表「{a['sheet']}」；"
               f"資料夾 {a['folder'] or '無'}{flag}")
         st = a.get("trades")
         if not st:
@@ -568,7 +569,7 @@ def print_summary(data):
               f"{'｜借券收入 ' + fmt(st['other_income_total'], 2) if st['other_income_total'] else ''}")
         ok = a["shares"] is not None and abs(st["detail_shares"] - a["shares"]) < 0.5
         print(f"  - 對帳：交易列股數加總 {fmt(st['detail_shares'])} {'＝' if ok else '≠'} Arr {fmt(a['shares'])} {'✅' if ok else '❌'}")
-    print(f"- 台幣成本合計：{fmt(tot)}")
+    print("- 總成本（原幣，各幣別分開）：" + "｜".join(f"{c} {fmt(v)}" for c, v in cost_by_currency(data["arr"]).items()))
     if data.get("since"):
         print(f"\n## {data['since']} 之後的個股表交易")
         hits = [(e, a) for a in data["arr"] if a.get("trades") for e in a["trades"]["since"]]
@@ -622,8 +623,9 @@ def selftest() -> int:
         (dividend_done("hk.春泉Reits.e", "hk.春泉Reits"), True), (base_name("hk.春泉Reits.e", "hk.春泉Reits"), "hk.春泉Reits"),
         (parse_sheet_ref("=台產e!A39"), ("台產e", "A39")), (parse_sheet_ref("='hk.平安'!$B$14"), ("hk.平安", "B14")),
         (parse_sheet_ref("=-G2*F2"), None), (parse_sheet_ref(12), None),
-        (currency_of("hk.中移", 4.2), "HKD"), (currency_of("jp.RS", 0.2), "JPY"), (currency_of("台產e", 1), "TWD"),
-        (currency_of("UHS", 33.0), "USD"),
+        (currency_of("hk.中移", "00941"), "HKD"), (currency_of("jp.RS", 3445), "JPY"), (currency_of("台產e", 2832), "TWD"),
+        (currency_of("台新庚特二e", "2887H"), "TWD"), (currency_of("宣德三e", 54573), "TWD"),
+        (currency_of("UHS", "UHS"), "USD"), (currency_of("TM", "TM"), "USD"), (currency_of("某股", None), CURRENCY_UNKNOWN),
         (to_date("2025/10/28\t"), dt.date(2025, 10, 28)), (to_date("2012/03/05"), dt.date(2012, 3, 5)),
         (to_date("abc"), None), (num(True), None), (num(3), 3.0),
         (classify_row(1000, -5000, None, None, None, 1.0), ["buy"]),
@@ -637,9 +639,9 @@ def selftest() -> int:
         (classify_row(-1000, 30880, None, None, None, 1.0), ["sell"]),
         (classify_row(None, None, None, None, None, None), []),
         (is_ref_error("#REF!"), True), (is_ref_error("台產"), False), (is_ref_error(None), False),
-        ([a["weight"] for a in fill_weights([{"twd_cost": 30.0, "weight": None}, {"twd_cost": 10.0, "weight": None}])],
-         [0.75, 0.25]),
-        (fill_weights([{"twd_cost": 30.0, "weight": 0.4}])[0]["weight"], 0.4),
+        (cost_by_currency([{"currency": "TWD", "cost": -30.0}, {"currency": "USD", "cost": -5.0},
+                           {"currency": "TWD", "cost": -10.0}, {"currency": "USD", "cost": None}]),
+         {"TWD": 40.0, "USD": 5.0}),
     ]
     rows = [{"row": 2, "date": "2024-01-10", "shares": 1000, "amount": -10000, "cash_div": None, "stock_div": None,
              "sold_shares": None, "k": 1, "kind": ["buy"]},
