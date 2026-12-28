@@ -38,7 +38,7 @@ from pathlib import Path
 DOC_WORKBOOK_NAME = "checkSheet.xlsx"
 WORKBOOK_GLOBS = ["checkSheet.xlsx", "CheckSheet.xlsx", "check sheet.xlsx", "check_sheet.xlsx", "checksheet.xlsx"]
 
-ARR_HEADERS = ["加權日期", "No.", "name", "股數", "買進價", "買進市值", "Note"]
+ARR_HEADERS = ["加權日期", "No.", "name", "股數", "買進價", "買進市值", "匯率", "買進市值(ntd)", "Note"]
 HOLDING_HEADERS_PREFIX = ["日期", "代號", "名稱", "股數", "買價"]           # A~E 固定
 HOLDING_HEADERS_TAIL = ["配息", "配權", "賣股", "賣價", "日期加權"]          # 標準版 G~K
 HOLDING_HEADERS_LEGACY_TAIL = ["配息", "賣價", "日期加權"]                    # 舊版 G~I（例：詠勝昌）
@@ -316,7 +316,7 @@ def is_ref_error(v):
 
 
 def cost_by_currency(arr) -> dict:
-    """各幣別的總成本（正數、原幣）；Arr 沒有匯率欄，不同幣別不可相加。"""
+    """各幣別的總成本（正數、原幣）；不同幣別不可相加（台幣合計看 Arr 的 twd_cost）。"""
     out = {}
     for a in arr:
         out[a["currency"]] = out.get(a["currency"], 0) + abs(a["cost"] or 0)
@@ -337,7 +337,7 @@ def read_arr(ws_v, ws_f):
         g = lambda c: ws_v.cell(r, c).value
         rows.append({"row": r, "weighted_date": str(to_date(g(1))) if to_date(g(1)) else None,
                      "no": norm(g(2)), "name": norm(g(3)), "shares": num(g(4)), "avg_cost": num(g(5)),
-                     "cost": num(g(6)), "note": g(7),
+                     "cost": num(g(6)), "fx": num(g(7)), "twd_cost": num(g(8)), "note": g(9),
                      "sheet": ref[0] if ref else None, "ref_cell": ref[1] if ref else None})
     return rows
 
