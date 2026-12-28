@@ -13,6 +13,7 @@
   - 做法：**港股財報與公告第一站**，有官方 JSON API，一律用 `hkexnews` skill（財報 `download`、任意公告 `search`／`fetch`）；API 細節與經驗庫都在該 skill。
 - **HKEX 權益披露** `di.hkex.com.hk` [2026-12]
   - 做法：SSR，`curl` 可讀。入口 `NSSrchCorpList.aspx?sa1=cl&scsd=dd/mm/yyyy&sced=dd/mm/yyyy&sc={5碼}&src=MAIN&lang=EN` → `NSAllFormList.aspx` → 明細 `NSForm2.aspx` / `NSForm3A.aspx?fn=...`。核實「大股東增持」類新聞最準。
+  - 判讀：入口頁的「Total records: 1」是找到 1 家公司，不是 1 筆申報；申報筆數要看 `NSAllFormList.aspx` 頁尾的「Total records」。
   - 交易代碼 3104「Services」：以單位支付酬金，不是自掏腰包買進。
   - 代碼 1203（A+H 股公司的 A 股類別大股東減持，如 01816 廣東恆健）：附代價 CNY 且第 27 欄寫「可交换公司债券进入换股期」時，是可交換債持有人換股，不是二級市場拋售。
   - 代碼 1201「sale」搭代價 3102「Assets other than cash」：要看大股東 Form 2 第 27 欄 Supplementary information（例：春泉管理人以基金單位派實物股息）；新浪／智通自動快訊一律寫成「減持」，不可直接當市場拋售。
@@ -68,7 +69,7 @@
 ### 假時效來源（不採用頁面日期）
 
 - **新聞農場**（如爽報 `yesdaily.com`）[2026-11]：Exa／搜尋常把它排在最前，頁面「发布时间」自動標成抓取當天，內容是多年前的舊公告重貼 → 一律不當新聞；若收錄須註明「假時效，與 {官方來源} 不符」。
-- **GMT EIGHT 快訊** `gmt8press.com/flash/detail/{id}` [2026-12]：頁面日期顯示的是「開啟當天」 → 用文中股價核對收盤價，對不上就記「假時效」，改找智通原稿。
+- **GMT EIGHT 快訊** `gmt8press.com`、`gmteight.com` 的 `/flash/detail/{id}` [2026-12]：頁面日期顯示的是「開啟當天」 → 用文中股價核對收盤價，對不上就記「假時效」，改找智通原稿。
 
 ## §5.5 東方財富股吧（A 股代碼）
 
