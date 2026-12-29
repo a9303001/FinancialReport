@@ -68,8 +68,13 @@ git commit -m "<類型或任務>: <日期與精簡說明>"   # 例：docs(github
    - 只改了公司資料夾、`*_state/` 或 `Log/`，而且這次沒有併入新 commit 時，可以略過 `check`。
 2. 依目的地推送（全 repo 統一，與 `README.md`「推送分支」相同）：
    - **Claude Code 雲端，或被指定工作分支** → `git push -u origin <工作分支>`，再開 PR；`auto-merge.yml` 會自動合併進 `master`。
+     - 推上去後 `auto-merge.yml` 約 15 秒就可能先建好 PR、合併並刪掉分支，這時開 PR 會回 422（處理見 §4）。
    - **本機直接執行** → `git push origin master`。
-3. 如果被拒（`fetch first`）：回第 1 步重做一次再推，不直接重推，也不 force push。
+3. 如果被拒（`fetch first`）：先併入被拒的那個分支，再回第 1 步重做後推；不直接重推，也不 force push。
+   ```bash
+   git fetch origin <推送的分支> && git merge --no-edit FETCH_HEAD
+   ```
+   因為只併 `master` 時，工作分支上別人先推的 commit 還是缺，會再被拒一次。
 4. 如果直推 `master` 持續回 403：確認已 merge 最新 `origin/master`，改推短暫分支交給 `auto-merge.yml`：
    ```bash
    git checkout -b fix/<簡短主題>
@@ -128,10 +133,12 @@ gh api "repos/a9303001/FinancialReport/pulls?state=open&per_page=100" --jq '.[] 
 
 | 錯誤現象 | 常見根因 | 修復步驟 |
 | :--- | :--- | :--- |
-| `rejected ... (fetch first)`／`non-fast-forward` | 遠端剛有併發提交（PR 自動合併或手機 `Last Sync`） | 重做 §1.3 第 1 步，再推到同一個目的地 |
+| `rejected ... (fetch first)`／`non-fast-forward` | 遠端剛有併發提交（PR 自動合併或手機 `Last Sync`） | 照 §1.3 第 3 步：先併入被拒的分支，再重做第 1 步後推 |
 | `RPC failed; HTTP 403 curl 22`＋`send-pack: unexpected disconnect` | 多為雲端憑證代理短暫 403 或限流 | ① 用 `gh api repos/a9303001/FinancialReport --jq .permissions` 確認有權限 → ② 重做 §1.3 → ③ 仍失敗就改推短暫分支（§1.3 第 4 步） |
 | `HTTP 401`／`Bad credentials`／`not logged in` | 憑證過期或撤銷 | 雲端：依 §3 請使用者重新連線；本機：檢查 PAT 效期與 `repo` 權限 |
 | `HTTP 403: GitHub GraphQL is not available` | Claude Code 雲端不支援 GraphQL | 改用 `gh api`（REST），寫法見 §3 |
+| 開 PR 回 `HTTP 422 Validation Failed`（`field: head, code: invalid`） | `auto-merge.yml` 已合併並刪掉遠端分支 | `git fetch origin master --prune && git log -n 2 origin/master` 確認已合併就算完成，不必重推 |
+| `git log` 看不到較舊的 commit | 雲端容器是淺層 clone（`git rev-parse --is-shallow-repository` 印 `true`） | `git fetch --unshallow origin master`；`master` 的歷史從 2026-12-25 的重建點開始，更早的內容查不到 |
 | `git branch -a` 只看到 `master` | `.git/config` 只追蹤單一分支 | 用 §1.4 的指令查遠端 |
 | `src refspec main does not match`／404 | 誤用 `main` | 改成 `master` |
 | `CONFLICT`（merge 衝突） | 本地與遠端同時改同一檔 | `git status` 找衝突檔 → 保留雙方最新有效內容 → `git add <檔案> && git commit --no-edit`；衝突檔是 `Invest/checkSheet.xlsx`（不可覆蓋）或沒把握時，`git merge --abort` 並回報 |
@@ -162,5 +169,5 @@ gh api "repos/a9303001/FinancialReport/pulls?state=open&per_page=100" --jq '.[] 
 
 ## 6. 變更紀錄
 
+- 2026-12-29（RewriteDocs）：修正 §1.3 第 3 步（被拒時要先併入該分支）；§4 補 422 與淺層 clone，422 由經驗庫移入。
 - 2026-12-24（RewriteDocs 第 5 輪）：`merge=union` 疊出兩份內容的防法由經驗庫移進 §1.3、§4；推送前加跑 `docs_check.py check`。
-- 2026-12-24（RewriteDocs 第 4 輪）：補 `auto-merge.yml` 遇衝突的行為；經驗庫 10 條都已寫進本檔，全部移除。
