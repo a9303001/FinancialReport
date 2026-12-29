@@ -17,6 +17,7 @@ description: 掃描 FinancialReport 內公司資料夾，用 MCP 工具 convert_
 - 公司資料夾：`<REPO>` 底下以公司命名的子資料夾（如 `<REPO>/UHS`）。
 - `<SCOPE>`（選填）：只掃描這個資料夾，必須是 `<REPO>` 內既有資料夾的絕對路徑；不填 = 掃整個 `<REPO>`。
 - 待轉換檔：同目錄下沒有同名非空 `.md` 的 PDF（加 `--html` 時含 `.htm`／`.html`）。
+  - 只看有沒有同名 `.md`，不比新舊；來源重抓過就先刪舊 `.md` 再轉，否則新檔會被略過。
 - `<SKILL>`：本 skill 資料夾 `<REPO>/.claude/skills/Convert2md`（Claude 與 Gemini 都用這個路徑）。
 - 指令寫 `python3`；Windows 改用 `python`，因為 macOS 與部分 Linux 沒有 `python` 這個指令。
 
