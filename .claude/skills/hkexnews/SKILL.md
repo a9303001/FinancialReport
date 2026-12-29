@@ -62,7 +62,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 - `--fye-month M`：決算月（1～12）。預設自動推估（§5.1），推錯時才指定。
 - `--lang en|zh`：預設 `en`（英文版優先，§5.4）；`zh` 只在英文版轉檔 CID 亂碼時用。`--accept-zh`：既有中文版視為已涵蓋，不補抓英文版（只用在使用者明確要中文，或經驗庫記了這家公司英文版會 CID 亂碼）。
 - `--out DIR`：輸出資料夾。不填時用 repo 根目錄下「代號開頭、下一字不是數字」的唯一資料夾（如 `02318中國平安`）；`download` 找不到就自動建。`list` 也可用。
-- 只有 `download`：`--no-create`（找不到資料夾時報錯）、`--force`（已存在也重抓）。
+- 只有 `download`：`--no-create`（找不到資料夾時報錯）、`--force`（已存在也重抓；轉檔前要先刪同名舊 `.md`，腳本會印出是哪個，因為 Convert2md 看到 `.md` 就略過）。
 
 `search` 參數：
 
@@ -73,9 +73,9 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
   - 業績：`final-results`、`interim-results`、`quarterly-results`。
   - 股數：`monthly-return`（月報表：已發行股份／基金單位數 → 每股化用）、`next-day`（翌日披露報表：回購、增發）。
 
-結束碼：`0` 成功、`1` 一般錯誤（含 `verify` 有 ❌）、`3` 腳本 bug（`SCRIPT_BUG`）。
+結束碼：`0` 成功、`1` 一般錯誤（含 `verify` 有 ❌、`selftest` 有 FAIL）、`3` 腳本 bug（`SCRIPT_BUG`）。
 
-## 3. API、分類代碼與中英文版（2026-11 實測）
+## 3. API、分類代碼與中英文版（2026-12 實測）
 
 1. **代號 → stockId**：`/ncms/script/eds/activestock_sehk_e.json`（英文名）＋ `activestock_sehk_c.json`（中文名），欄位 `i`=stockId、`c`=代號、`n`=名稱，含 GEM（約 1.1 MB，快取 7 天於 `~/.cache/hkexnews/`，`HKEXNEWS_CACHE_DIR` 可改）。
    - 已除牌查 `inactivestock_sehk_e/_c.json`（同一代號可能被多家用過 → 取 stockId 最大的最近一家）。
@@ -239,5 +239,5 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 
 ## 10. 變更紀錄
 
+- 2026-12-29 v2.1.3（RewriteDocs）：修 `--force` 重抓後同名舊 `.md` 還在時，不印 `CONVERT2MD_SCOPE`、`verify` 又拿舊檔當通過；日期與時間統一用台北時間；selftest 補案例。
 - 2026-12-24 v2.1.2（RewriteDocs 第 5 輪）：修上次留下、還沒轉檔的 PDF 被 `verify` 當成通過；`--fye-month 13` 不報錯且期末日全部推錯，改報 `BAD_ARGS`；補英文版 CID 亂碼時避免每次重抓的做法；selftest 補案例。
-- 2026-12-24 v2.1.1（RewriteDocs 第 4 輪）：修中途斷線的 PDF 被當成下載成功；`02318.HK` 查不到；代號查詢結果被永久快取（除牌、改名後仍回舊資料）；日期或 `--keyword` 寫錯被報成 `SCRIPT_BUG`；上次沒轉檔的 PDF 會再印 `CONVERT2MD_SCOPE`；selftest 補案例。
