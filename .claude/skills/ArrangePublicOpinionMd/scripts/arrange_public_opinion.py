@@ -82,7 +82,6 @@ WHITE_REGEX = [
     r'^\d{4}(0[1-9]|1[0-2])_.+\.md$',                # W1 yyyyMM_來源
     r'^\d{4}_[^\d].*\.md$',                          # W2 yyyy_來源
     r'^\d{4}-\d{2}-\d{2}.*\.md$',                    # W4 單篇抓取存檔
-    r'^_SubAgentC_feed_\d{8}_Round\d+\.md$',         # W5
     r'(?i)輿情|新聞|討論|sentiment|news|feed',        # W3
     r'^20\d{2}(0[1-9]|1[0-2])[0-3]\d([01]\d|2[0-3])(\d{2})?(_\d+)?\.md$',  # W7 yyyyMMddHH[mm][_n] 手動存檔的貼文
 ]
@@ -125,6 +124,11 @@ CN_DIGITS = str.maketrans('〇零一二三四五六七八九', '00123456789')
 # ==========================================================================
 # 日期工具
 # ==========================================================================
+
+def now_taipei() -> dt.datetime:
+    """台北時間：雲端容器是 UTC，直接用本機時間時，台北 0～8 點的報告檔名與截止日會差一天。"""
+    return dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
+
 
 def month_end(y: int, m: int) -> dt.date:
     return dt.date(y, m, calendar.monthrange(y, m)[1])
@@ -384,7 +388,7 @@ def build_header(company: str, year: int, titles: list[str], added: int, total: 
         f'> 本檔由 **ArrangePublicOpinionMd Skill** 自動彙整，內容為本資料夾 {year} 年度所有'
         f'「輿情／新聞／討論區」`.md` 的原文合併。\n'
         f'> 不含年報、季報、公司公告 report。\n'
-        f'> 最後彙整時間：{dt.datetime.now():%Y-%m-%d %H:%M}'
+        f'> 最後彙整時間：{now_taipei():%Y-%m-%d %H:%M}'
         f'｜本次併入：{added} 檔｜累計併入：{total} 檔\n\n'
         f'## 目錄\n\n{toc}\n\n{BODY_MARK}\n'
     )
@@ -699,7 +703,7 @@ def render_report(rep: Report, ctx: Ctx, git_note: str) -> str:
     expired_n = sum(1 for r in rep.expired if r[-1].startswith(('已刪除', '預覽')))
     mode = '（DRY-RUN 預覽：未寫入、未刪除任何檔）' if ctx.dry_run else ''
     lines = [
-        f'# ArrangePublicOpinionMd 執行報告 {dt.datetime.now():%Y-%m-%d %H:%M}{mode}\n',
+        f'# ArrangePublicOpinionMd 執行報告 {now_taipei():%Y-%m-%d %H:%M}{mode}\n',
         git_note + '\n',
         f'> 保存期限：年報與輿情期末日早於 **{ctx.annual_cut}**、季報／半年報期末日早於 '
         f'**{ctx.interim_cut}** 即刪除（基準日 {ctx.today}；保底保留最新 {KEEP_ANNUAL_MIN} 期年報、'
@@ -816,6 +820,9 @@ def selftest_run() -> list[str]:
                 ('貼文 2026-11-02' in merged, '代號像年份的輿情檔沒有併入 2026 年')):
             if not ok:
                 bad.append(msg)
+    p = subprocess.run([sys.executable, __file__, '--dry-run', '--today', '2026-13-01'], capture_output=True)
+    if p.returncode != 2 or b'Traceback' in p.stderr:       # 日期打錯要給用法提示，不是 traceback
+        bad.append(f'--today 打錯日期時應結束碼 2 且沒有 traceback，得到 {p.returncode}')
     return bad
 
 
@@ -864,7 +871,7 @@ def main() -> int:
     ap.add_argument('--dry-run', action='store_true', help='只預覽，不寫檔、不刪檔')
     ap.add_argument('--annual-years', type=int, default=3, help='年報與輿情保存年數（預設 3）')
     ap.add_argument('--interim-years', type=int, default=1, help='季報與半年報保存年數（預設 1）')
-    ap.add_argument('--today', help='基準日 YYYY-MM-DD（預設今天，測試用）')
+    ap.add_argument('--today', type=dt.date.fromisoformat, help='基準日 YYYY-MM-DD（預設今天，測試用）')
     ap.add_argument('--selftest', action='store_true', help='只跑自我測試（檔名規則＋暫存 repo 的合併與刪除）')
     args = ap.parse_args()
     if args.selftest:
@@ -877,7 +884,7 @@ def main() -> int:
     if args.annual_years < 1 or args.interim_years < 1:
         print('[中止] 保存年數必須 ≥ 1。', file=sys.stderr)
         return 1
-    today = dt.date.fromisoformat(args.today) if args.today else dt.date.today()
+    today = args.today or now_taipei().date()
     use_git = run_git(root, ['rev-parse', '--is-inside-work-tree'])[0]
     ctx = Ctx(root, today, years_before(today, args.annual_years),
               years_before(today, args.interim_years), use_git, args.dry_run)

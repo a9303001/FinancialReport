@@ -33,11 +33,11 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 | `--dry-run` | 關 | 報告印在畫面，不寫檔、不刪檔、不寫 `Log/` |
 | `--annual-years` | `3` | 年報與輿情保存年數（必須 ≥ 1） |
 | `--interim-years` | `1` | 季報與半年報保存年數（必須 ≥ 1） |
-| `--today` | 今天 | 基準日 `YYYY-MM-DD`（測試用） |
+| `--today` | 今天（台北時間） | 基準日 `YYYY-MM-DD`（測試用） |
 | `--selftest` | — | 只跑自我測試（分類、期末日解析，並在暫存 repo 跑一次合併與刪除）；失敗時結束碼 1 |
 
 - Windows 把 `python3` 換成 `python`。一律執行 `.py` 檔、全程 `utf-8`，因為 Windows 中文路徑用 `python -c "…"` 會亂碼。
-- 預期輸出：`公司 N｜掃描 N｜輿情 N｜彙整檔 N｜過期刪除 N｜保底保留 N｜期別不明 N｜刪除合計 N｜人工確認 N`，正式執行再印報告路徑；保存年數 < 1 或路徑錯誤時印 `[中止]`、結束碼 1。
+- 預期輸出：`公司 N｜掃描 N｜輿情 N｜彙整檔 N｜過期刪除 N｜保底保留 N｜期別不明 N｜刪除合計 N｜人工確認 N`，正式執行再印報告路徑；保存年數 < 1 或路徑錯誤時印 `[中止]`、結束碼 1；參數寫錯（含日期格式）印用法、結束碼 2。
 
 ## 1. 流程
 
@@ -69,7 +69,7 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 
 ### 3.2 白名單（命中 → 輿情，進 §5）
 
-- 檔名樣式：`yyyyMM_*.md`、`yyyy_<非數字>*.md`、`yyyy-mm-dd*.md`、`_SubAgentC_feed_yyyymmdd_RoundN.md`。
+- 檔名樣式：`yyyyMM_*.md`、`yyyy_<非數字>*.md`、`yyyy-mm-dd*.md`。
 - 手機存檔的單篇貼文：`yyyyMMddHH.md`、`yyyyMMddHHmm.md`，可帶 `_n` 序號（如 `202610231417.md`、`2026120312_1.md`）。它們是雪球、note 等貼文原文，不是公告；HKEX 編號是 13 碼，不會混淆。
 - 檔名含 `輿情`、`新聞`、`討論`、`sentiment`、`news`、`feed`。
 - 檔名含已知來源名（`PTT`、`Dcard`、`財報狗`、`Reddit`、`雪球`、`Xueqiu`、`Futu`、`LIHKG`、`Kabutan`、`5ch`…，完整清單見腳本 `SOURCE_NAMES`）。
