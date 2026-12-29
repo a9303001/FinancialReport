@@ -15,13 +15,17 @@
   - 轉檔：EDINET 的 PDF（Producer = EDINET）經 `convert_pdf_to_markdown` 實測 0 個 `(cid:`（4979 半期報 25 頁、9435 半期報）。
 - **株探** `kabutan.jp` [2026-12]
   - 做法：**日股決算短信（速報）最快路徑**，`curl` 可讀。`/stock/news?code={代碼}&nmode=3` 只列開示，可直接找到決算短信（含英文版）。
-  - PDF：列表連結是包裝頁 `kabutan.jp/disclosures/pdf/{yyyymmdd}/{id}/`（HTML），要從該頁取出實體網址 `tdnet-pdf.kabutan.jp/{yyyymmdd}/{id}.pdf`。有価証券報告書／半期報告書的詳細版改走 EDINET。
+  - PDF：列表連結是包裝頁 `kabutan.jp/disclosures/pdf/{yyyymmdd}/{id}/`（HTML），實體網址直接用同一組日期與 id 組出：`tdnet-pdf.kabutan.jp/{yyyymmdd}/{id}.pdf`。有価証券報告書／半期報告書的詳細版改走 EDINET。
   - 個股頁：有股價、PER／PBR／利回り。
   - 新聞翻頁：第 1 頁約 1 個月，加 `&page=2`、`&page=3` 往前；大量保有報告多的公司（如 9435）與大型股決算日（如 7203，含大量市況與技術面列名稿）每頁只涵蓋數天～1 週。
+  - 被擋：同一 IP 幾分鐘內連開數頁後，個股頁與包裝頁回 403（118 bytes），PDF 網域也回 403（CloudFront，919 bytes）。所以先抓開示清單，其他頁照 §3.5 間隔 3 秒。
+  - 備援（403 時，已實測可用）：PDF 用 `firecrawl_scrape`（markdown）直接取全文；網頁用 Bright Data `web_fetch`。
   - 限制：列表 `<time>` 有時只顯示收盤時間 15:30，真實發布時間看內文開頭「yyyy年mm月dd日HH時MM分」；列表偶爾混入申報人不是該公司的報告（如 9435 頁出現 TYK／大同特鋼的申報），要核對申報人。
 - **Ullet** `ullet.com/{代碼}/edinet/ranking/report.html` [2026-12]
-  - 做法：**最後備援（§7.3 ⑥）**，只在 EDINET 不能用、前面來源也沒有原檔時用。`firecrawl_scrape`（markdown）抓上面的清單頁，列有提出日、期別與 EDINET 書類編號；PDF 在 `cdn.ullet.com/edinet/pdf/{書類編號}.pdf`，用 `firecrawl_scrape` 的 `formats: ["file"]` 下載。內容是 EDINET 原檔（實測 3445 有報 118 頁、0 個 `(cid:`）。
-  - 限制：清單頁與 PDF 用 `curl` 都回 403；**清單會漏件**（2026-12-24 實測：7203 與 EDINET 一致，3445 漏掉 2026-08-13 的半期報告書），所以最新一期要用 IR Bank 或株探核對提出日，不可只憑 Ullet 沒列就判定「尚未公布」。
+  - 何時用：**最後備援（§7.3 ⑥）**，只在 EDINET 不能用、前面來源也沒有原檔時用。
+  - 清單：`firecrawl_scrape`（markdown）抓上面的網址，列有提出日、期別與 EDINET 書類編號。
+  - PDF：`cdn.ullet.com/edinet/pdf/{書類編號}.pdf`，用 `firecrawl_scrape` 的 `formats: ["file"]` 下載。內容是 EDINET 原檔，實測 0 個 `(cid:`。
+  - 限制：清單頁與 PDF 用 `curl` 都回 403；**清單會漏件**（例：3445 漏掉 2026-08-13 的半期報告書），所以最新一期要用 IR Bank 或株探核對提出日，不可只憑 Ullet 沒列就判定「尚未公布」。
   - J-REIT 不必查：3455、8951 的清單是空的，2971 回 404。
 
 ### 新聞與研究
@@ -41,9 +45,9 @@
 - **Shared Research** `sharedresearch.jp/ja/companies/{代碼}` [2026-12]
   - 做法：小型股常是唯一的第三方研究覆蓋；J-REIT 回 404（沒有覆蓋），不必查。
 - **JAPAN-REIT.COM** `japan-reit.com/meigara/{代碼}/` [2026-12]
-  - 做法：SSR，`curl` 可讀（2026-12-24 實測 2971、3455；先前的 SSL 憑證鏈錯誤已修好）。
+  - 做法：SSR，`curl` 可讀。
   - 內容：價格、時價總額、利回り、排名（含 NOI 利回り）、業績預測、銘柄ニュース與開示清單；全站新聞在 `/topic/`、`/release/`。
-  - 備援（`curl` 又回 SSL 錯誤時；TLS 驗證保持開啟）：Apify `apify/rag-web-browser`（`query` 填網址、`maxResults: 1`）。
+  - 備援（`curl` 回 SSL 錯誤時；TLS 驗證保持開啟）：Apify `apify/rag-web-browser`（`query` 填網址、`maxResults: 1`）。
 
 ### 輿情
 
@@ -85,7 +89,7 @@
 
 ## §7.4 日股：edinet skill → Convert2md（固定流程）
 
-有価証券報告書（年報）與半期報告書（季報）一律先走 EDINET，因為拿到的是監理機關版本的詳細財報；決算短信只是摘要，用來補最新一期的速報。指令細節、錯誤種類與 edinet 自己的自我修正見 `.claude/skills/edinet/SKILL.md`。下文 `E` = `python <REPO>/.claude/skills/edinet/scripts/edinet.py`。
+有価証券報告書（年報）與半期報告書（季報）一律先走 EDINET，因為拿到的是監理機關版本的詳細財報；決算短信只是摘要，用來補最新一期的速報。指令細節、錯誤種類與 edinet 自己的自我修正見 `.claude/skills/edinet/SKILL.md`。下文 `E` = `python3 <REPO>/.claude/skills/edinet/scripts/edinet.py`。
 
 1. **自檢與 key**：`E selftest --offline`（有 FAIL → 先照 edinet §9 修好）→ `E checkkey`。
    - 雲端 session 顯示「來源：雲端網路密鑰（代理注入）」即正常。

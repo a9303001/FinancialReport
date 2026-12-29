@@ -46,6 +46,11 @@ from pathlib import Path
 
 VERSION = "2.0.1"
 
+# 日期與時間一律用台北時間：雲端容器預設 UTC，台北清晨執行時 date.today() 會差一天，錯誤報告的時間也會和其他下載 Skill 對不上
+if hasattr(time, "tzset"):
+    os.environ["TZ"] = "Asia/Taipei"
+    time.tzset()
+
 # Windows 主控台（cp950/cp932）印日文會 UnicodeEncodeError → 一律 UTF-8
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -344,6 +349,11 @@ def _fmt_company(c: dict) -> str:
 
 def is_fund(company: dict) -> bool:
     return "投資法人" in company.get("上場区分", "") or "投資法人" in company.get("提出者名", "")
+
+
+def default_ticker(company: dict) -> str:
+    """檔名與資料夾用的代碼：證券代碼前 4 碼；非上場公司沒有證券代碼 → 完整 EDINET コード（截成 4 碼會和別家撞名）。"""
+    return (company.get("証券コード") or "")[:4] or company["ＥＤＩＮＥＴコード"]
 
 
 def company_short_name(company: dict) -> str:
@@ -669,7 +679,13 @@ def needs_convert(r: dict, out: Path) -> bool:
     """這份要不要交給 Convert2md：剛下載的 PDF，或上次下載後還沒轉成 .md 的既有 PDF。"""
     cover = r.get("cover") or ""
     return (r["format"] == "pdf" and r["status"] in ("downloaded", "skipped") and cover.lower().endswith(".pdf")
-            and not (out / cover).with_suffix(".md").is_file())
+            and (r["status"] == "downloaded" or not (out / cover).with_suffix(".md").is_file()))
+
+
+def stale_md(src: Path) -> bool:
+    """--force 重抓後同名的舊 .md 還在：Convert2md 看到 .md 會略過新 PDF，verify 就會驗到舊檔。"""
+    md = src.with_suffix(".md")
+    return src.is_file() and md.is_file() and src.stat().st_mtime > md.stat().st_mtime
 
 
 def select(docs: list[dict], annual_n: int, periodic_n: int, include_amend: bool) -> list[dict]:
@@ -800,8 +816,11 @@ def verify_md(md: Path, company: dict, ticker: str) -> tuple[bool, str]:
 
 def verify_item(it: dict, out: Path, company: dict, ticker: str) -> tuple[bool, str]:
     """驗證一份文件的 .md。略過的既有檔也要查：上次留下的 PDF 還沒轉成 .md 就是沒完成，不可算通過。"""
-    md = out / Path(it.get("cover") or f"{it['base']}.pdf").with_suffix(".md").name
+    src = out / (it.get("cover") or f"{it['base']}.pdf")
+    md = src.with_suffix(".md")
     ok, note = verify_md(md, company, ticker)
+    if it["status"] == "downloaded" and stale_md(src):
+        ok, note = False, f"這是重抓前的舊檔，新的 {src.name} 還沒轉 → 刪掉這個 .md 再跑 Convert2md"
     return ok, f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "skipped" else "")
 
 
@@ -839,6 +858,9 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     for doc, t, comp, want in cases:
         got = target_name(doc, t, comp)
         check(f"target_name {want}", got == want, f"得到 {got}")
+
+    check("日期與時間用台北時間", not hasattr(time, "tzset") or datetime.now().astimezone().utcoffset() == timedelta(hours=8),
+          str(datetime.now().astimezone()))
 
     print("[selftest] 申報窗口")
     w = filing_windows(dec, date(2026, 11, 26), 800, True) or set()
@@ -888,6 +910,10 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         (tdp / "x.md").write_text("x", encoding="utf-8")
         check("已有 .md → 不必轉檔", not needs_convert(r_skip, tdp)
               and not needs_convert(dict(r_skip, cover="3445_annual_2024.md"), tdp))
+        os.utime(tdp / "x.md", (1, 1))  # --force 重抓：舊 .md 比新 PDF 舊
+        r_new = dict(r_skip, status="downloaded", base="x")
+        check("--force 重抓、舊 .md 還在 → 要轉檔，verify 不可拿舊 .md 算通過", needs_convert(r_new, tdp)
+              and "重抓前的舊檔" in verify_item(r_new, tdp, dec, "3445")[1])
         lp, day = tdp / "list.json", date(2026, 12, 1)
         lp.write_text("[]", encoding="utf-8")
         for written, want in ((day, False), (day + timedelta(days=9), True)):  # 當天存的半份清單不可當完整版
@@ -897,6 +923,9 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         last = {"code": "3445", "ecode": "E31042"}
         check("verify --code 認得證券代碼與 EDINET コード", _is_last_run("34450", last) and _is_last_run("E31042", last)
               and not _is_last_run("7203", last))
+        check("非上場公司用完整 EDINET コード，不截成 4 碼", default_ticker({"証券コード": "", "ＥＤＩＮＥＴコード": "E00017"}) == "E00017"
+              and default_ticker({"証券コード": "34450", "ＥＤＩＮＥＴコード": "E31042"}) == "3445"
+              and not _is_last_run("E00033", {"code": "E00017", "ecode": "E00017"}))
         check("真的半期報告書 Q2 仍算已有", name_taken_by_other(tdp, "9435_Quarter_2027Q2", d_h1) is None)
 
     print("[selftest] SKILL.md 與 CLI 參數一致")
@@ -975,7 +1004,7 @@ def build_parser() -> argparse.ArgumentParser:
                            help="pdf / xbrl / csv / english / attach，可逗號分隔（預設 pdf）")
             s.add_argument("--out", help="輸出資料夾（預設：repo 內以證券代碼開頭的公司資料夾）")
             s.add_argument("--no-create", action="store_true", help="找不到公司資料夾時報錯，不自動新建")
-            s.add_argument("--ticker", help="檔名用的代碼（預設：證券代碼前 4 碼）")
+            s.add_argument("--ticker", help="檔名用的代碼（預設：證券代碼前 4 碼；非上場公司用 EDINET コード）")
             s.add_argument("--force", action="store_true", help="已存在也重新下載")
     return ap
 
@@ -998,7 +1027,7 @@ def _cmd_list_download(a) -> int:
     annual_n = a.annual if a.annual is not None else (3 if fund else 2)
     periodic_n = a.periodic if a.periodic is not None else (0 if fund else 1)
     ecode = company["ＥＤＩＮＥＴコード"]
-    ticker = getattr(a, "ticker", None) or (company.get("証券コード") or ecode)[:4]
+    ticker = getattr(a, "ticker", None) or default_ticker(company)
     print(f"[edinet] 公司：{_fmt_company(company)}", file=sys.stderr)
     print(f"[edinet] 目標：年報 {annual_n} 份、季/半期報 {periodic_n} 份" + ("（J-REIT 預設）" if fund else ""),
           file=sys.stderr)
@@ -1031,6 +1060,8 @@ def _cmd_list_download(a) -> int:
             print(f"    [{r['status']}] {r['file']}  {r['note']}")
             if needs_convert(r, out):
                 downloaded.append(str(out / r["cover"]))
+                if stale_md(out / r["cover"]):
+                    print(f"    ⚠ 同名舊 .md 還在，Convert2md 會略過新檔 → 轉檔前先刪 {Path(r['cover']).stem}.md")
 
     gaps = []
     if n_a < annual_n:
@@ -1084,8 +1115,8 @@ def _cmd_list_download(a) -> int:
 
 def _is_last_run(code: str, m: dict) -> bool:
     """--code 是不是上次 download 的公司；證券代碼（4／5 碼）與 EDINET コード都認得。"""
-    c = code.strip().lower()
-    return c == m["ecode"].lower() or c[:4] == m["code"][:4].lower()
+    c, last = code.strip().lower(), m["code"].lower()
+    return c in (m["ecode"].lower(), last) or (len(c) == 5 and c[:4] == last)
 
 
 def _cmd_verify(a) -> int:

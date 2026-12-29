@@ -6,8 +6,8 @@ description: 個股分析的產業分流 Skill。分析任何個股（StockAnaly
 # sector-router — 產業分流、`sector.md` 與共通框架
 
 > **目的與時機**：分析任何個股前，先判斷公司屬於哪一種生意，再載入對應產業 Skill 檢查財報，因為錯用產業指標（例：拿自由現金流利潤率（FCF Margin）評銀行、拿景氣高峰低本益比（PE）買循環股）是最常見的分析失誤。
-> **輸入與產出**：輸入為公司資料夾（可能尚無）與最新年報／季報部門資訊；產出為分析報告或對話回覆中的「產業檢核」段落（§6）；`<COMPANY_FOLDER>/sector.md` 不存在時自動生成，已存在時只由 `Routines_StockAnalysis.md` 更新（格式見 §3）。
-> **版面限制**：本檔、各 `sector-*` 與 `sector.md` 一律使用條列、不使用表格，因為 `AnalysisResult.md` 採零表格版面；`sector.md` 另有更嚴的格式（只有 front matter、≤ 20 行，§3）。
+> **輸入與產出**：輸入為公司資料夾（可能尚無）與最新年報／季報部門資訊；產出為分析報告或對話回覆中的「產業檢核」段落（§6）；`<COMPANY_FOLDER>/sector.md` 不存在時自動生成（格式見 §3，誰能更新見 §1.1）。
+> **版面限制**：本檔、各 `sector-*` 與 `sector.md` 一律使用條列、不使用表格，因為 `AnalysisResult.md` 採零表格版面；`sector.md` 的格式更嚴（§3）。
 
 ---
 
@@ -109,14 +109,15 @@ python3 .claude/skills/sector-router/scripts/sector_md.py missing
 python3 .claude/skills/sector-router/scripts/sector_md.py selftest
 ```
 
-- `check`：驗證格式（全檔 ≤ 20 行、單行 ≤ 120 字、沒有正文、`business` 有填、Skill 名稱存在、`primary` 1–2 筆、總數 ≤ 3、日期存在、格式正確且不晚於台北今天、資料夾名一致）；不帶參數時掃描根目錄與 `History/` 所有已有 `sector.md` 的公司資料夾。預期結果：印出 `✅ <資料夾>` 與 `失敗 0 個`，結束碼 `0`。
-- `list`：列出已判定公司與產業，加 `--skill` 可篩出同產業公司做同業比較（名稱要用 §4 的完整 Skill 名，打錯會印可用名稱並以 `2` 結束）；`missing`：列出尚未建立 `sector.md` 的公司資料夾。
-- `selftest`：改過腳本後執行，預期最後一行 `selftest 13/13`。
-- 結束碼：全部通過 `0`、驗證失敗 `1`、命令列參數錯誤 `2`。腳本自動從 `.claude/skills/sector-*`（排除 `sector-router`）讀取合法 Skill 名稱。Windows 環境將 `python3` 改為 `python`。
+- `check`：驗證 §3.1～§3.3 的格式（行數與字數、沒有正文／空行／多餘欄位、Skill 名稱、筆數、日期不晚於台北今天、資料夾名一致）。
+  不帶參數時掃描根目錄與 `History/` 所有已有 `sector.md` 的公司資料夾；預期印出 `✅ <資料夾>` 與 `失敗 0 個`。
+- `list`：列出已判定公司與產業，加 `--skill` 可篩出同產業公司做同業比較（用 §4 的完整名稱，打錯會列出可用名稱）；`missing`：列出尚未建立 `sector.md` 的公司資料夾。
+- `selftest`：改過腳本後執行，預期最後一行 `selftest 17/17`。
+- 結束碼：全部通過 `0`、驗證失敗 `1`、命令列參數錯誤 `2`。Windows 環境將 `python3` 改為 `python`。
 
 ## 4. 產業 Skill 清單（18 個）與判定關鍵字
 
-> 關鍵字涵蓋 GICS、台灣證交所、東證 33 業種、恒生行業分類；最終判定一律以 §2 實際獲利結構為準。
+> 關鍵字取自 §2.1 的官方分類，只是線索；最終判定一律以 §2 實際獲利結構為準。
 
 - **`sector-healthcare`**：製藥、學名藥、生技、醫材、健保／管理式醫療、醫院與醫療設施、臨床試驗受託機構（CRO）、醫藥通路。關鍵字：醫藥品、Pharmaceuticals、Biotechnology、Health Care Equipment、Managed Health Care、Health Care Facilities、生技醫療業。
 - **`sector-consumer-services`**：餐飲、零售（實體／電商）、飯店休閒、郵輪、博彩、教育。關鍵字：小売業、Consumer Discretionary Distribution & Retail、Restaurants、Hotels, Resorts & Cruise、Casinos、貿易百貨業、觀光餐旅業、數位雲端（電商）、運動休閒（場館）。
@@ -184,6 +185,7 @@ python3 .claude/skills/sector-router/scripts/sector_md.py selftest
 - **資產虛胖與費用遞延**：「其他」科目異常膨脹；研發、軟體、客戶取得成本或利息資本化比例上升。
 - **業外與假設美化**：調高退休金精算報酬率假設；把資產處分、公允價值評價、政府補助或匯兌利得混入營業利益。
 - **口徑偏離與塞貨**：非一般公認會計原則（non-GAAP）調整後盈餘與 GAAP 差距逐年擴大；期末塞貨通路（bill-and-hold、未開票合約資產暴增）。
+- **會計準則換版**：IFRS 18 改變營業利益的組成，淨利與 EPS 不變（國際 2027-01-01 起、台灣 2028 年起）；跨年比營業利益率只用重編後的同口徑數字，沒有就註明斷點。
 
 ### 5.6 評價共通原則
 

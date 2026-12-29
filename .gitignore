@@ -6,6 +6,9 @@
 # Claude Code 個人授權紀錄（每台電腦各自產生，可能含指令內容）
 settings.local.json
 
+# Claude Code 子代理的獨立工作區（整份 repo 的副本）
+.claude/worktrees/
+
 # Python
 __pycache__/
 *.pyc

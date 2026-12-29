@@ -46,7 +46,7 @@
 ## §S3 輔助來源（判斷「是否已公告」、PDF 抓不到時的替代）
 
 - **鉅亨網關鍵字 API** [2026-12]：雲端可直連。確認「董事會通過第 N 季財報」重訊是否已出（collectStk §5.1）；董事會到 TWSE 上傳隔 1 天～1 週以上，董事會當天清單不會有新檔。
-- **財報狗 e-report** `statementdog.com/analysis/{代號}/e-report` [2026-11]：只有 `firecrawl_scrape`（basic）穩定；可列出 `doc.twse.com.tw` 原始檔名，核對年度／季別。Exa 索引版本落後，不可用來判斷有無新財報。
+- **財報狗 e-report** `statementdog.com/analysis/{代號}/e-report` [2026-12]：只有 `firecrawl_scrape`（basic）穩定（`curl` 回 202 空頁）；可列出 `doc.twse.com.tw` 原始檔名，核對年度／季別。Exa 索引版本落後，不可用來判斷有無新財報。
 - **MoneyDJ MOPS 轉載稿** [2026-12]：SSR，`curl` 可讀。財報 PDF 全部路徑都失敗時，「第N季綜合損益表，每股盈餘X元」轉載（JSON-LD `articleBody`）可暫代損益表；只能當速報，不可存成 `_Quarter_` 財報檔；報告列出待補檔名。
 
 ## §S4 官網 IR 路徑（`pdf.company_ir` 路徑；上架通常晚於 TWSE）

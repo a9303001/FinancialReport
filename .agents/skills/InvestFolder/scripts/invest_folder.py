@@ -39,10 +39,8 @@ DOC_WORKBOOK_NAME = "checkSheet.xlsx"
 WORKBOOK_GLOBS = ["checkSheet.xlsx", "CheckSheet.xlsx", "check sheet.xlsx", "check_sheet.xlsx", "checksheet.xlsx"]
 
 ARR_HEADERS = ["加權日期", "No.", "name", "股數", "買進價", "買進市值", "匯率", "買進市值(ntd)", "Note"]
-HOLDING_HEADERS_PREFIX = ["日期", "代號", "名稱", "股數", "買價"]           # A~E 固定
-HOLDING_HEADERS_TAIL = ["配息", "配權", "賣股", "賣價", "日期加權"]          # 標準版 G~K
-HOLDING_HEADERS_LEGACY_TAIL = ["配息", "賣價", "日期加權"]                    # 舊版 G~I（例：詠勝昌）
-HOLDING_F_ALIASES = {"成本/獲利", "成交金額"}                                # F 欄兩種寫法
+HOLDING_HEADERS = ["日期", "代號", "名稱", "股數", "買價", "成本/獲利",
+                   "配息", "配權", "賣股", "賣價", "日期加權"]                # 個股表 A~K
 LONG_HEADERS = ["買日", "賣日", "代號", "名稱", "總買價", "獲利", "年獲利(%)", "加權年獲利", "Note"]
 SHORT_HEADERS = ["買日", "賣日", "持有月", "加權持有月", "代號", "名稱", "總買價", "獲利", "月報酬(%)"]
 LOAN_HEADERS = ["日期", "代號", "名稱", "股數", "買賣價", "進帳", "獲利", "年報酬率", "Note"]
@@ -261,14 +259,8 @@ def load(path: Path):
 
 
 def holding_layout(hdr: list[str]) -> str | None:
-    """標準 11 欄（A~K）或舊版 9 欄（A~I，無配權／賣股欄）；都不是回傳 None。"""
-    if hdr[:5] != HOLDING_HEADERS_PREFIX or hdr[5] not in HOLDING_F_ALIASES:
-        return None
-    if hdr[6:11] == HOLDING_HEADERS_TAIL:
-        return "standard"
-    if hdr[6:9] == HOLDING_HEADERS_LEGACY_TAIL:
-        return "legacy"
-    return None
+    """表頭符合 SKILL.md §4.1 的 11 欄（A~K）回傳 "standard"，否則 None。"""
+    return "standard" if hdr[:11] == HOLDING_HEADERS else None
 
 
 def read_holding(ws_v, ws_f):
@@ -440,7 +432,7 @@ def analyse(path: Path, year: int, repo: Path, asof: dt.date | None = None, sinc
         ws_v, ws_f = wb_v[n], wb_f[n]
         h = read_holding(ws_v, ws_f)
         if not h["layout"]:
-            rep.add("DRIFT", f"個股表「{n}」表頭 {headers(ws_v, 11)} 不是 SKILL.md §4.1 的標準版或舊版")
+            rep.add("DRIFT", f"個股表「{n}」表頭 {headers(ws_v, 11)} 不是 SKILL.md §4.1 的版型")
         comp = ws_v.cell(2, 3).value
         h["dividend_done"] = dividend_done(n, comp)
         h["base_name"] = base_name(n, comp)
@@ -457,7 +449,7 @@ def analyse(path: Path, year: int, repo: Path, asof: dt.date | None = None, sinc
                             f"（值：{[k for _, k in h['missing_k']]}）→ 彙總列加權日期不可信（目前 {wd}）")
         elif wd and h["first_buy"] and wd < h["first_buy"]:
             rep.add("WARN", f"「{n}」彙總列加權日期 {wd} 早於第一筆買進 {h['first_buy']} → 不可信"
-                            f"（成本欄可能被股票股利調整過，見 SKILL.md §9）")
+                            f"（彙總列 A＝K÷F，檢查兩者範圍與扣除比例，SKILL.md §4.2）")
         sm = h.get("summary", {}).get("shares")
         if sm is not None and abs(h["stats"]["detail_shares"] - sm) >= 0.5:
             rep.add("WARN", f"「{n}」交易列股數加總（股數＋配權＋賣股）{h['stats']['detail_shares']:g} ≠ 彙總列 {sm:g}"
@@ -638,6 +630,7 @@ def selftest() -> int:
         (classify_row(None, None, None, None, -9000, "sell"), ["sell"]),
         (classify_row(-1000, 30880, None, None, None, 1.0), ["sell"]),
         (classify_row(None, None, None, None, None, None), []),
+        (holding_layout(list(HOLDING_HEADERS)), "standard"), (holding_layout(HOLDING_HEADERS[:7] + ["賣價", "日期加權", "", ""]), None),
         (is_ref_error("#REF!"), True), (is_ref_error("台產"), False), (is_ref_error(None), False),
         (cost_by_currency([{"currency": "TWD", "cost": -30.0}, {"currency": "USD", "cost": -5.0},
                            {"currency": "TWD", "cost": -10.0}, {"currency": "USD", "cost": None}]),

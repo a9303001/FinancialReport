@@ -29,6 +29,8 @@ SECTIONS = {
     "branch": "## D. 分支與 PR 合併",
     "workflow": "## E. GitHub Actions 自動化",
 }
+# .env 與 .env.local 這類變體；.env.example 是範本，可以進 git
+ENV_PATHSPEC = [":(glob)**/.env", ":(glob)**/.env.*", ":(exclude,glob)**/.env.example"]
 PROTECTED_FILES = ("Invest/checkSheet.xlsx",)
 
 
@@ -226,7 +228,7 @@ def cmd_lesson(args: argparse.Namespace) -> int:
 
 def run_git(cmd: list[str]) -> tuple[int, str]:
     p = subprocess.run(
-        ["git", *cmd], cwd=REPO_ROOT, text=True, capture_output=True, encoding="utf-8", errors="replace"
+        ["git", "-c", "core.quotepath=off", *cmd], cwd=REPO_ROOT, text=True, capture_output=True, encoding="utf-8", errors="replace"
     )
     return p.returncode, (p.stdout + p.stderr).strip()
 
@@ -235,7 +237,7 @@ def cmd_preflight(_: argparse.Namespace) -> int:
     rc, branch = run_git(["rev-parse", "--abbrev-ref", "HEAD"])
     _, status = run_git(["status", "--short"])
     _, fetch_spec = run_git(["config", "--get-all", "remote.origin.fetch"])
-    _, tracked_env = run_git(["ls-files", "*.env", "**/.env", ".env"])
+    _, tracked_env = run_git(["ls-files", *ENV_PATHSPEC])
 
     warns: list[str] = []
     if rc != 0:
