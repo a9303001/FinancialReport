@@ -22,10 +22,12 @@ User-Agent（SEC 規定要宣告聯絡方式；不是密鑰，但含個人 email
 from __future__ import annotations
 
 import argparse
+import contextlib
 import gzip
 import html
 import http.client
 import importlib.util
+import io
 import json
 import os
 import re
@@ -43,6 +45,11 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 VERSION = "1.0.0"
+
+# 日期與時間一律用台北時間：雲端容器預設 UTC，台北清晨執行時 date.today() 會差一天，錯誤報告的時間也會和其他下載 Skill 對不上
+if hasattr(time, "tzset"):
+    os.environ["TZ"] = "Asia/Taipei"
+    time.tzset()
 
 for _s in (sys.stdout, sys.stderr):  # Windows 主控台（cp950）→ UTF-8
     try:
@@ -433,6 +440,9 @@ PERIOD_RE = re.compile(r"(?:fiscal\s+year|quarterly\s+period|year|period)\s+ende
 NOT_FILING_RE = re.compile(r"AnalysisResult|PublicOpinion|輿情|Analysis|Orange|IR$|_Presentation_", re.I)
 
 
+SOURCE_HDR_RE = re.compile(r"> 來源：SEC EDGAR ([\w-]+)(/A)?｜.*｜期末 (\d{4}-\d{2}-\d{2})｜")  # add_source_header 寫的那一行
+
+
 def _head_text(p: Path, n: int = 15000) -> str:
     try:
         with p.open(encoding="utf-8", errors="replace") as f:
@@ -450,6 +460,10 @@ def doc_identity(p: Path) -> tuple[str, date | None, bool] | None:
     """(表單家族, 期末日, 是否修正) — 從檔頭讀；認不出表單 → None。"""
     if p.suffix.lower() not in (".md", ".htm", ".html") or NOT_FILING_RE.search(p.stem):
         return None
+    with p.open(encoding="utf-8", errors="replace") as f:
+        h = SOURCE_HDR_RE.match(f.readline())
+    if h and h.group(1) in FAMILY:  # 6-K 的財報附件內文沒有「FORM 6-K」，還可能提到 Form 20-F → 以 verify 補的來源標頭為準
+        return FAMILY[h.group(1)], parse_date(h.group(3)), bool(h.group(2))
     s = _head_text(p)
     m = FORM_RE.search(s, 0, 5000)  # 真正的申報檔封面在最前面；分析檔內文提到 "Form 10-K" 不算
     if not m:
@@ -926,6 +940,8 @@ def _cmd_list_download(a) -> int:
             print(f"    [{r['status']}] {r['file']}  {r['note']}")
             if r["status"] in ("downloaded", "pending-convert"):
                 new_files.append(r.get("cover") or r["file"])
+                if r["status"] == "downloaded" and stale_md(out / r["file"]):
+                    print(f"    ⚠ 同名舊 .md 還在，Convert2md 會略過新檔 → 轉檔前先刪 {Path(r['file']).stem}.md")
     gaps = []
     if P["got_a"] < P["n_a"]:
         gaps.append(f"年報只找到 {P['got_a']}/{P['n_a']} 份（{a.days} 天內；新上市？加大 --days）")
@@ -1017,6 +1033,12 @@ def verify_md(md: Path, it: dict, m: dict) -> tuple[bool, str]:
     return True, f"OK（{size / 1024:.0f} KB，CID {cid}）{note}"
 
 
+def stale_md(src: Path) -> bool:
+    """--force 重抓後同名的舊 .md 還在：Convert2md 看到 .md 會略過新檔，verify 就會驗到舊檔。"""
+    md = src.with_suffix(".md")
+    return src.is_file() and md.is_file() and src.stat().st_mtime > md.stat().st_mtime
+
+
 def add_source_header(md: Path, it: dict, m: dict) -> bool:
     text = md.read_text(encoding="utf-8", errors="replace")
     if text.startswith("> 來源：SEC EDGAR"):
@@ -1042,15 +1064,18 @@ def _cmd_verify(a) -> int:
     out = Path(m["folder"])
     bad, L = 0, [f"## {datetime.now():%H:%M:%S} — verify {m['code']}（{out.name}）", ""]
     for it in m["items"]:
-        md = out / Path(it.get("cover") or f"{it['base']}.htm").with_suffix(".md").name
+        src = out / (it.get("cover") or f"{it['base']}.htm")
+        md = src.with_suffix(".md")
         ok, note = verify_md(md, it, m)
+        if it["status"] == "downloaded" and stale_md(src):
+            ok, note = False, f"這是重抓前的舊檔，新的 {src.name} 還沒轉 → 刪掉這個 .md 再跑 Convert2md"
         bad += not ok
         if ok and it["status"] != "skipped" and add_source_header(md, it, m):
             note += "；已補來源標頭"
         line = f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "skipped" else "")
         L.append(line)
         print(line)
-    if not bad:  # 成功 → 把這家公司的資訊記進 company_hints.json（下次直接用）
+    if m["items"] and not bad:  # 成功（上次 download 沒找到文件時不算） → 把這家公司的資訊記進 company_hints.json（下次直接用）
         h = load_hints()
         e = h.setdefault(m["code"], {})
         e.update(cik=m["cik"], title=m["title"], folder=out.name if out.parent == REPO_ROOT else e.get("folder"),
@@ -1195,6 +1220,9 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     check("fye_month 0103 → 12", fye_month({"fiscalYearEnd": "0103"}) == 12)
     check("fye_month 0201 → 1", fye_month({"fiscalYearEnd": "0201"}) == 1)
 
+    check("日期與時間用台北時間", not hasattr(time, "tzset") or datetime.now().astimezone().utcoffset() == timedelta(hours=8),
+          str(datetime.now().astimezone()))
+
     print("[selftest] 6-K 期別判斷")
     s1 = ("Consolidated Statements of Financial Position as of September 30, 2026 and December 31, 2025 and for the "
           "nine months period ended September 30, 2026. Consolidated statements of profit or loss for the nine months "
@@ -1245,6 +1273,28 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         check("Q2 與 H1 互認", existing_cover(d, "AA_Quarter_2026H1", it("10-Q", "2026-06-30"), "AA") is not None)
         di = doc_identity(d / "CF_AnnualReport_2025.md")
         check("doc_identity 拆行日期", di == ("10-K", date(2025, 12, 31), False), str(di))
+
+        q = d / "TM_Quarter_2027H1.md"
+        q.write_text("EX-99.1 UNAUDITED ... see our annual report on Form 20-F\n", encoding="utf-8")
+        add_source_header(q, {"form": "6-K", "acc": "A", "period": "2026-09-30", "filed": "2026-11-27", "url": "u"}, {"title": "TM"})
+        check("6-K 附件以來源標頭認表單（內文提到 Form 20-F 也不誤判、不重抓）", doc_identity(q) == ("6-K", date(2026, 9, 30), False)
+              and existing_cover(d, "TM_Quarter_2027H1", R("6-K", "2026-11-27", period="2026-09-30"), "TM") == q, str(doc_identity(q)))
+        os.utime(q, (1, 1))
+        q.with_suffix(".htm").write_text("新抓的", encoding="utf-8")
+        keep = {k: globals()[k] for k in ("MANIFEST", "LOG_DIR", "save_hints")}
+        saved: list = []
+        try:  # 用暫存的 download 紀錄跑 verify，不碰真的 Log 與 hints
+            globals().update(MANIFEST=d / "run.json", LOG_DIR=d, save_hints=saved.append)
+            rcs = []
+            for items in ([{"base": q.stem, "status": "downloaded", "cover": q.stem + ".htm", "form": "6-K"}], []):
+                MANIFEST.write_text(json.dumps({"code": "TM", "cik": 1, "title": "TM", "folder": td, "items": items}), encoding="utf-8")
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    rcs.append((_cmd_verify(argparse.Namespace(code=None)), "重抓前的舊檔" in buf.getvalue()))
+        finally:
+            globals().update(keep)
+        check("--force 重抓、舊 .md 還在 → verify 不可算通過", rcs[0] == (1, True), str(rcs))
+        check("上次 download 沒有文件 → 不更新 company_hints.json", saved == [], str(saved))
 
     print("[selftest] 經驗回寫、verify 對公司、來源網址、6-K 快取")
     sec = LESSON_SECTIONS["company"]

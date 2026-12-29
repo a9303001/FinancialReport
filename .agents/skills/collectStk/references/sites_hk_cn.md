@@ -21,7 +21,6 @@
   - 做法：**A 股公告／季報第一站**（子公司為 A 股時也適用，如 3445 ↔ 688432），JSON，`curl` 可讀；取 `list[].notice_date`、`art_code`、`title`。
   - 限制：帶其他網域的 `Referer`（例：`finance.sina.com.cn`）會回 HTTP 567，所以不加 `Referer`。
   - PDF：`https://pdf.dfcfw.com/pdf/H2_{art_code}_1.pdf`，`curl` 可直接下載、`pdftotext` 0 個 `(cid:`。
-
 - **上證 e 互動／上證路演中心**（A+H 股，如 00883 ↔ 600938）[2026-12]
   - 做法：Exa `web_search_exa`（query 寫「上证e互动 {A股簡稱} {A股代碼} 董秘回答 {年月}」），可取 `sns.sseinfo.com/company.do?uid=...` 與 `roadshow.sseinfo.com` 業績說明會的問答全文與回覆時間；減值、復產、回購這類公告沒寫的事最有用。依 §3.6 標註為索引。
 
@@ -42,9 +41,9 @@
   - 做法：SSR，`curl`（gb18030 解碼）可讀，含券商研報標題。研報頁 `stock.finance.sina.com.cn/stock/go.php/vReport_Show/kind/search/rptid/{id}/`（SSR，gb18030）正文在 `div.blk_container`、機構/研究員/日期在 `div.creab`。
   - 報價：`curl -H "Referer: https://finance.sina.com.cn" https://hq.sinajs.cn/list=rt_hk{5碼}`（gb18030），逗號分隔依序為英文名、中文名、開、前收、高、低、現價、漲跌、漲跌%、買、賣、成交額、成交量…日期、時間；yfinance 港股最新一日 OHLC 常為空值，用它補。
   - 限制：只列約 30 則（財報後熱門期約 2 天，冷門期約 1 個月）。
-- **新浪財經內文** `finance.sina.com.cn`、`t.cj.sina.cn`、`cj.sina.cn` [2026-11]
-  - 做法：先 `curl -m 10` 試 1 次；正文在 `id="artibody"` 之後、時間在 `span.date`。可讀的路徑：`/stock/relnews/`、`/stock/aiassist/`（平台 AI 稿）、`/jjxw/` 與研報頁。
-  - 限制：`/stock/hkstock/marketalerts/`、`/stock/hkstock/hkstocknews/`、`/stock/aigc/`、`/roll/` 與 `cj.sina.cn/articles/view/*` 常回 curl rc=35（SSL connect error／agent-proxy `ws_closed_mid_exchange`）。
+- **新浪財經內文** `finance.sina.com.cn`、`t.cj.sina.cn`、`cj.sina.cn` [2026-12]
+  - 做法：先 `curl -m 10` 試 1 次；正文在 `id="artibody"` 之後、時間在 `span.date`。可讀的路徑：`/stock/relnews/`、`/stock/aiassist/`（平台 AI 稿）、`/jjxw/`、`/roll/` 與研報頁。
+  - 限制：`/stock/hkstock/marketalerts/`、`/stock/hkstock/hkstocknews/`、`/stock/aigc/` 與 `cj.sina.cn/articles/view/*` 常回 curl rc=35（SSL connect error／agent-proxy `ws_closed_mid_exchange`）。
   - 備援（rc=35 時依序）：
     1. `firecrawl_scrape`（basic、markdown），可取正文與 `publishedTime`。
     2. 轉載全文：智通「港股異動」稿在富途 `news.futunn.com/hk/post/*`；A+H 股的上證報／證券時報轉載稿常在東方財富股吧單篇（§5.5）。
@@ -72,8 +71,7 @@
 ### 假時效來源（不採用頁面日期）
 
 - **新聞農場**（如爽報 `yesdaily.com`）[2026-11]：Exa／搜尋常把它排在最前，頁面「发布时间」自動標成抓取當天，內容是多年前的舊公告重貼 → 一律不當新聞；若收錄須註明「假時效，與 {官方來源} 不符」。
-- **GMT EIGHT 快訊** `gmt8press.com`、`gmteight.com` 的 `/flash/detail/{id}` [2026-12]：頁面日期顯示的是「開啟當天」 → 用文中股價核對收盤價，對不上就記「假時效」，改找智通原稿。
-
+- **GMT EIGHT 快訊** `gmt8press.com/flash/detail/{id}` [2026-12]：頁面日期顯示的是「開啟當天」 → 用文中股價核對收盤價，對不上就記「假時效」，改找智通原稿。
 - **Simply Wall St 公司頁** `simplywall.st/stocks/hk/...` [2026-12]：公告只寫「Dec 24」沒有年份，Exa 會把去年的公告混成當月新聞 → 用公司官網新聞稿列表核對年份（中海油為 `cnoocltd.com/english/presscenter/pressreleases/{年}/`，`curl` 可讀）。
 
 ## §5.5 東方財富股吧（A 股代碼）
@@ -107,7 +105,7 @@
 
 ## §7.5 港股：hkexnews skill → Convert2md（固定流程）
 
-年報、中期報告與最新業績公告一律先走 HKEXnews；指令、命名、既有檔判定（業績公告不能頂替完整報告）、錯誤與經驗回寫全在 `hkexnews` skill。`H` = `python <REPO>/.claude/skills/hkexnews/scripts/hkexnews.py`：
+年報、中期報告與最新業績公告一律先走 HKEXnews；指令、命名、既有檔判定（業績公告不能頂替完整報告）、錯誤與經驗回寫全在 `hkexnews` skill。`H` = `python3 <REPO>/.claude/skills/hkexnews/scripts/hkexnews.py`：
 
 1. 讀 hkexnews §8 經驗庫 → `H selftest --offline`（FAIL → 照 hkexnews §9 修）→ `H list --code {5碼代號}` 核對決算月、期別、檔名 → `H download --code {5碼代號}`。
    - 預設 2 年報 + 1 中報 + 1 份比報告新的業績公告；公司資料夾不唯一時加 `--out "<資料夾>"`。

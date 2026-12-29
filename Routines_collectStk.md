@@ -18,6 +18,8 @@
 
 ## 執行步驟
 
+- **開工前**：先依 `github` Skill §1.1 併入最新 `master`，因為本表可能剛被改過。
+
 1. **取今天的「日」**（1～31）：實際執行下列指令，一律用台北時間，因為雲端容器預設 UTC，會差一天、跑錯公司。
    - Linux／macOS：`TZ=Asia/Taipei date "+%d"`
    - Windows PowerShell：`[TimeZoneInfo]::ConvertTimeBySystemTimeZoneId((Get-Date),'Taipei Standard Time').Day`

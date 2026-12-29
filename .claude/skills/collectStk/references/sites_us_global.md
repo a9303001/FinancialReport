@@ -34,7 +34,8 @@
   - 備援：正文改用 Exa `web_search_exa` 找同事件的地方電視台／校園報（FOX 5 DC、WJLA、GW Hatchet 可回全文）。
 - **Yahoo Finance（美股新聞）** [2026-12]
   - 做法：`curl -L` 或 `WebFetch` 抓 `finance.yahoo.com/quote/{代號}/news/`（約 12 則標題），單篇文章頁也可讀。
-  - 限制：yfinance `get_yahoo_finance_news` 各市場都回「No news found」或誤配同名人物，不用。
+  - 補充：yfinance `get_yahoo_finance_news` 美股可用（UHS 實測回 10 則，含標題、摘要、網址，沒有發布時間；會混入同業新聞，要逐則核對），時間到單篇頁取。
+  - 限制：其他市場曾回「No news found」或誤配同名人物，不用。
 - **MSCI 新聞稿** [2026-10]
   - 做法：抓 `msci.com/downloads/documents/press-releases/media-room/*.pdf`，`curl` + `pdftotext` 可讀全文；PDF 網址用 `WebSearch` 找。`ir.msci.com` 回 Akamai Access Denied。
 - **工廠所在地地方媒體** [2026-12]：火災、勞資、訴訟常只在這裡出現，中文媒體、HKEX、SEC 8-K 不一定揭露。
@@ -82,7 +83,7 @@
 - **版面**：要限定時用 `withinCommunity`（依序試 `wallstreetbets`、`stocks`、`investing` 或產業版）；不限定時是全站搜尋。
 - **取結果**：`get-dataset-items`（`fields: "title,communityName,postUrl,createdAt,authorName,upVotes,commentsCount"`，需要內文再取 `body`）。
 - **排除**：`AutoModerator` 制式文、純表情回覆、標題與內文都沒提到該公司的貼文；r/TickerWorth、r/EverHint 等是平台自動生成文，要標明。大型雇主（如 UHS）用公司全名搜尋會被 r/jobboardsearch 徵才機器人貼文洗版，一律排除 [2026-12]。
-- **無實質討論時** [2026-12]：用 `curl` 讀 `adanos.com/stocks/{代號}`，取 Reddit 提及數與情緒統計佐證 ⭕。
+- **無實質討論時** [2026-12]：用 `curl -L` 讀 `adanos.com/stocks/{代號}`（不加 `-L` 只拿到 308 轉址），取近 7 天 Reddit／X／News 各自的提及數佐證 ⭕。
 - **成本與除錯** [2026-11]：約 20 秒完成、約 0.003 CU。失敗原因用 `ReadMcpResourceTool` 讀 `https://api.apify.com/v2/actor-runs/{runId}/log`。
 - **Actor 下架時**：用 Apify `search-actors`（keywords `Reddit posts`）挑月用量高、有評分的替代品。
 
@@ -96,7 +97,7 @@
 
 ## §7.6 美股：edgar skill → Convert2md（固定流程）
 
-10-K／10-Q（ADR：20-F／40-F／6-K）一律先走 SEC EDGAR；選件、命名、6-K 判斷、HTML 轉檔、驗證、經驗學習全在 `edgar` skill。`G` = `python <REPO>/.claude/skills/edgar/scripts/edgar.py`：
+10-K／10-Q（ADR：20-F／40-F／6-K）一律先走 SEC EDGAR；選件、命名、6-K 判斷、HTML 轉檔、驗證、經驗學習全在 `edgar` skill。`G` = `python3 <REPO>/.claude/skills/edgar/scripts/edgar.py`：
 
 1. 讀經驗庫 `.claude/skills/edgar/references/lessons.md` → `G selftest --offline` → `G checkua` → `G list --code {TICKER}` → `G download --code {TICKER}`（公司資料夾不是 `{TICKER}/` 時加 `--out "<資料夾>"`）。
    - `checkua` 結束碼 2 = 被 SEC 擋 → 報告寫使用者待辦，改走 §7.3 美股 ②～④。

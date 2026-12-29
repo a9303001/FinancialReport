@@ -17,4 +17,3 @@
 ## D. 分支與 PR 合併
 
 ## E. GitHub Actions 自動化
-- [2026-12] **開PR回422-head-invalid**：git push 工作分支後呼叫 gh api .../pulls 回 HTTP 422 Validation Failed (field: head, code: invalid) → auto-merge.yml 已在 push 事件約 15 秒內自動建 PR、合併進 master 並刪掉遠端分支 → 先跑 git fetch origin master --prune && git log -n 2 origin/master 確認已合併即可，不必重推（Antigravity 雲端，2026-12-27 PR #1143）

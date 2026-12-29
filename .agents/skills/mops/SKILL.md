@@ -68,7 +68,7 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
   - `--code`（代號或簡稱）、`--annual N`（預設 2）、`--quarter M`（預設 1）、`--lang zh|en`（預設 zh；英文版當備援）、`--out DIR`。
   - `--html F…`：MCP 清單檔，可多個；接受 HTML、Firecrawl／Apify 回傳 JSON、文字。搭配 `--route`（預設 `list.firecrawl_stealth`）。
   - `--env blocked_ip|open_ip`（強制環境）、`--name`（OpenAPI 查不到時的簡稱）。
-- `download`：`--code`（預設上次 plan 的公司）、`--force`（已有也重抓）、`--try-direct`（被判定封鎖時仍試直連一次）、`--no-create`（資料夾不存在時報錯；預設自動建 `{代號}{簡稱}`）。
+- `download`：`--code`（預設上次 plan 的公司）、`--force`（已有也重抓；轉檔前要先刪同名舊 `.md`，腳本會印出是哪個，因為 Convert2md 看到 `.md` 就略過）、`--try-direct`（被判定封鎖時仍試直連一次）、`--no-create`（資料夾不存在時報錯；預設自動建 `{代號}{簡稱}`）。
 - `ingest`：
   - `--code`（預設上次 plan 的公司）、`--from`（來源檔）、`--force`。
   - 目標二選一：`--file`（清單原始檔名，會核對位元組數）或 `--target`（自訂檔名，不含副檔名，如官網 IR 下載的 `6279_Quarter_2026Q3`）。同名檔已合格就不覆蓋（要覆蓋加 `--force`）。
@@ -79,9 +79,9 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
   - `plan --html`、`ingest`、`download` 已自動計數，成功時不要再用 `--ok` 重複計。
 - `learn` 記公司：`--code {代號} --note "…" [--ir URL]`（名稱、市場自動從 OpenAPI 補上）；公司不再追蹤時用 `--code {代號} --forget` 整家移除。
 - `verify`：`--code`（預設上次 plan 的公司）。檢查 ≥10KB、CID < 50、前 3 萬字有公司名／代號、季報期別字樣；來源標頭含原始 PDF 網址、清單大小、上傳日、路徑。
-- `lessons`：`--code` 只顯示這家公司的經驗（不填 = 列出全部公司；路徑統計一律全部列出）。
+- `lessons`：`--code`（代號或簡稱）只顯示這家公司的經驗（不填 = 列出全部公司；路徑統計一律全部列出）。
 
-結束碼：`0` 成功、`1` 一般錯誤（寫 `Log/mops_error.md`）、`3` 腳本 bug（`SCRIPT_BUG`）、`4` 需要 AI 走 MCP（看最後一行 `NEED_MCP=list|pdf`）。
+結束碼：`0` 成功、`1` 一般錯誤（含 `verify` 有 ❌、`selftest` 有 FAIL）、`3` 腳本 bug（`SCRIPT_BUG`）、`4` 需要 AI 走 MCP（看最後一行 `NEED_MCP=list|pdf`）。
 
 ## 3. 命名與既有檔判定
 
@@ -224,7 +224,5 @@ Apify token 設法（擇一，由使用者設定）：環境變數 `APIFY_TOKEN`
 
 ## 10. 變更紀錄
 
+- 2026-12-29（RewriteDocs）：修 `--force` 重抓後同名舊 `.md` 還在時 `verify` 拿舊檔當通過；step=9 回 HTTP 錯誤被說成 IP 封鎖；公司清單 API 連不上時默默當成查無公司；`lessons --code 簡稱` 查不到；selftest 補案例。
 - 2026-12-24（RewriteDocs 第 5 輪）：修上次留下、還沒轉檔的 PDF 被 `verify` 當成通過；`learn --code 簡稱` 記到讀不到的 key；沒試直連或單純斷線被記成「封鎖頁」失敗；selftest 補案例。
-- 2026-12-24（RewriteDocs 第 4 輪）：修直連時認不得 step=9 頁的相對連結 `/pdf/…`（腳本自己直連一定拿不到 PDF），雲端改成先直連重試一次再走 MCP。
-  - 另修：重跑 `download` 會重抓本次已落地的檔、`ingest --target` 會蓋掉同名 `.md`、輸入檔不存在或 JSON 不完整被報成 `SCRIPT_BUG`。
-  - 沒轉檔的 PDF 會再印 `CONVERT2MD_SCOPE`；`lessons` 加印只算財報的英文版時差；selftest 補案例。

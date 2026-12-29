@@ -43,7 +43,12 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-VERSION = "2.1.2"
+VERSION = "2.1.3"
+
+# 日期與時間一律用台北時間：雲端容器預設 UTC，台北清晨執行時 date.today() 會差一天，錯誤報告的時間也會和其他下載 Skill 對不上
+if hasattr(time, "tzset"):
+    os.environ["TZ"] = "Asia/Taipei"
+    time.tzset()
 
 for _s in (sys.stdout, sys.stderr):  # Windows 主控台（cp950）印中文 → 一律 UTF-8
     try:
@@ -801,7 +806,13 @@ def save_pdf(link: str, dest: Path) -> tuple[str, str]:
 def needs_convert(r: dict, out: Path) -> bool:
     """這份要不要交給 Convert2md：剛下載的 PDF，或上次下載後還沒轉成 .md 的既有 PDF。"""
     cover = r.get("cover") or ""
-    return cover.lower().endswith(".pdf") and not (out / cover).with_suffix(".md").is_file()
+    return cover.lower().endswith(".pdf") and (r.get("status") == "downloaded" or not (out / cover).with_suffix(".md").is_file())
+
+
+def stale_md(src: Path) -> bool:
+    """--force 重抓後同名的舊 .md 還在：Convert2md 看到 .md 會略過新 PDF，verify 就會驗到舊檔。"""
+    md = src.with_suffix(".md")
+    return src.is_file() and md.is_file() and src.stat().st_mtime > md.stat().st_mtime
 
 
 def download_doc(doc: dict, out: Path, force: bool, accept_zh: bool = False) -> dict:
@@ -1024,6 +1035,9 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     check("title_years 2025/2026", title_years("2025/2026 Annual Report") == [2025, 2026])
     check("title_years 二零二五年年報", title_years("二零二五年年報") == [2025])
 
+    check("日期與時間用台北時間", not hasattr(time, "tzset") or datetime.now().astimezone().utcoffset() == timedelta(hours=8),
+          str(datetime.now().astimezone()))
+
     print("[selftest] LONG_TEXT 分類（2 次群組搜尋用）")
     for lt, want in (("Financial Statements/ESG Information - [Annual Report]", ["40100"]),
                      ("Financial Statements/ESG Information - [Interim/Half-Year Report]", ["40200"]),
@@ -1204,12 +1218,21 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
         keep = MANIFEST, LOG_DIR
         try:  # 用暫存的 download 紀錄跑 verify
             globals().update(MANIFEST=tdp / "run.json", LOG_DIR=tdp)
-            MANIFEST.write_text(json.dumps({"last": "02318", "runs": {"02318": {
-                "code": "02318", "folder": td, "stock": {"code": "02318", "name_en": "PING AN", "name_zh": "中國平安"},
-                "items": [{"base": "x", "status": "skipped", "cover": "x.pdf", "lang": "en"}]}}}), encoding="utf-8")
-            with contextlib.redirect_stdout(io.StringIO()):
-                rc = _cmd_verify(argparse.Namespace(code=None, prune_zh=False))
+            def run_verify(status: str) -> tuple[int, str]:
+                MANIFEST.write_text(json.dumps({"last": "02318", "runs": {"02318": {
+                    "code": "02318", "folder": td, "stock": {"code": "02318", "name_en": "PING AN", "name_zh": "中國平安"},
+                    "items": [{"base": "x", "status": status, "cover": "x.pdf", "lang": "en"}]}}}), encoding="utf-8")
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    return _cmd_verify(argparse.Namespace(code=None, prune_zh=False)), buf.getvalue()
+
+            rc, _ = run_verify("skipped")
             check("既有 PDF 還沒轉檔 → verify 不可算通過", rc == 1, str(rc))
+            (tdp / "x.md").write_text(EN_SAMPLE * 10, encoding="utf-8")
+            os.utime(tdp / "x.md", (1, 1))  # --force 重抓：舊 .md 比新 PDF 舊
+            rc, said = run_verify("downloaded")
+            check("--force 重抓、舊 .md 還在 → 要轉檔，verify 不可拿舊 .md 算通過", rc == 1 and "重抓前的舊檔" in said
+                  and needs_convert({"cover": "x.pdf", "status": "downloaded"}, tdp), said)
         finally:
             globals().update(MANIFEST=keep[0], LOG_DIR=keep[1])
         (tdp / "x.md").write_text("x", encoding="utf-8")
@@ -1537,6 +1560,8 @@ def _cmd_list_download(a) -> int:
         print(f"    [{r['status']}] {r['file']}  {r['note']}")
         if needs_convert(r, out):
             downloaded.append(str(out / r["cover"]))
+            if stale_md(out / r["cover"]):
+                print(f"    ⚠ 同名舊 .md 還在，Convert2md 會略過新檔 → 轉檔前先刪 {Path(r['cover']).stem}.md")
 
     gaps = []
     if n_a < a.annual:
@@ -1612,8 +1637,11 @@ def _cmd_verify(a) -> int:
     bad, pending, changed = 0, [], False
     L = [f"## {datetime.now():%H:%M:%S} — verify {m['code']}（{out.name}）", ""]
     for it in items:
-        md = out / Path(it.get("cover") or f"{it['base']}.pdf").with_suffix(".md").name
+        src = out / (it.get("cover") or f"{it['base']}.pdf")
+        md = src.with_suffix(".md")
         ok, note = verify_md(md, stock, it.get("lang") if it["status"] == "downloaded" else None)
+        if it["status"] == "downloaded" and stale_md(src):
+            ok, note = False, f"這是重抓前的舊檔，新的 {src.name} 還沒轉 → 刪掉這個 .md 再跑 Convert2md"
         bad += not ok
         line = f"- {'✅' if ok else '❌'} `{md.name}`：{note}" + ("（既有檔）" if it["status"] == "skipped" else "")
         if not ok and it["status"] == "downloaded":

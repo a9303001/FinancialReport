@@ -112,8 +112,23 @@ def size_errors(rel: str, text: str) -> list[str]:
 
 
 def section_ids(text: str) -> set[str]:
-    """標題的編號，加上 `- **§6.2 …` 這種「細節搬到 references/」的指引條列。"""
-    return set(re.findall(r"^(?:#{1,6}\s+§?|\s*- \*\*§)([A-Z]?\d+(?:\.\d+)*)", unfenced(text), re.M))
+    """標題的編號，加上 `- **§6.2 …` 這種「細節搬到 references/」的指引條列。
+
+    有「## 二、…」這種中文章的檔（AGENTS.md），另外收「二4.3」，因為不同章的小節會重號。
+    """
+    out, chapter = set(), ""
+    for line in unfenced(text).split("\n"):
+        if m := re.match(r"## ([一二三四五六七八九十]+)、", line):
+            chapter = m.group(1)
+            out.add(chapter)
+        elif m := re.match(r"(?:#{1,6}\s+§?|\s*- \*\*§)([A-Z]?\d+(?:\.\d+)*)", line):
+            out |= {m.group(1), chapter + m.group(1)}
+    return out
+
+
+# `檔名` §N、`檔名` §N、§M（連續列出的每一個都查）、`AGENTS.md` 二 §N、`AGENTS.md`「二、個股分析規則」§N
+REF = re.compile(r"`([\w./-]+)`(?: Skill)?\s*(?:「?([一二三四五六七八九十]+)(?:、[^」§`]*」)?[、\s]*)?"
+                 r"(§\s?[A-Z]?\d+(?:\.\d+)*(?:[、～~]\s?§\s?[A-Z]?\d+(?:\.\d+)*)*)")
 
 
 def ref_errors(rel: str, text: str, sections: dict[str, set[str]]) -> list[str]:
@@ -121,11 +136,12 @@ def ref_errors(rel: str, text: str, sections: dict[str, set[str]]) -> list[str]:
     out, folder = [], rel.rpartition("/")[0]
     skill = "/".join(rel.split("/")[:3]) if rel.startswith(K + "/") else ""
     for i, line in enumerate(text.split("\n"), 1):
-        for name, sec in re.findall(r"`([\w./-]+)`(?: Skill)?\s*§\s?([A-Z]?\d+(?:\.\d+)*)", line):
+        for name, chapter, secs in REF.findall(line):
             tries = [name, f"{K}/{name}", f"{K}/{name}/SKILL.md", f"{skill}/{name}", posixpath.normpath(f"{folder}/{name}")]
             target = next((t for t in tries if t in sections), None)
-            if target and sec not in sections[target]:
-                out.append(f"{rel}:{i}：{target} 沒有 §{sec}")
+            for sec in re.findall(r"[A-Z]?\d+(?:\.\d+)*", secs) if target else []:
+                if chapter + sec not in sections[target]:
+                    out.append(f"{rel}:{i}：{target} 沒有 {chapter}§{sec}")
     return out
 
 
@@ -232,10 +248,8 @@ def run_check(item: tuple[str, list[str]]) -> tuple[str, int, str]:
 
 
 def cmd_check(_: argparse.Namespace) -> int:
-    fails: list[str] = []
-    if DST.is_dir():
-        diff, extra = mirror_diff()
-        fails += [f"鏡像不同：{n}" for n in diff] + [f".agents 多出：{n}" for n in extra]
+    diff, extra = mirror_diff()  # .agents/ 整個不見時，每個檔都會列為不同
+    fails = [f"鏡像不同：{n}" for n in diff] + [f".agents 多出：{n}" for n in extra]
     texts = {p.relative_to(REPO).as_posix(): read(p) for p in docs()}
     sections = {rel: section_ids(text) for rel, text in texts.items() if rel.endswith(".md")}
     for rel, text in texts.items():
@@ -435,6 +449,10 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         (ref_errors(f"{K}/a/references/x.md", "見 `b` §1、`b` §2\n`../SKILL.md` §3、`y.md` §4、`沒這檔.md` §9\n",
                     {f"{K}/b/SKILL.md": {"1"}, f"{K}/a/SKILL.md": set(), f"{K}/a/references/y.md": {"4"}}),
          [f"{K}/a/references/x.md:1：{K}/b/SKILL.md 沒有 §2", f"{K}/a/references/x.md:2：{K}/a/SKILL.md 沒有 §3"]),
+        (section_ids("## 二、甲\n#### 4.3 乙\n## 三、丙\n### 1 丁\n"), {"二", "4.3", "二4.3", "三", "1", "三1"}),
+        (ref_errors("x.md", "`b.md` §1、§2～§3\n`AGENTS.md` 二 §4.3、`AGENTS.md`「三、丙」§4.3、`AGENTS.md` 二、§1\n",
+                    {"b.md": {"1", "3"}, "AGENTS.md": {"1", "4.3", "二1", "二4.3", "三1"}}),
+         ["x.md:1：b.md 沒有 §2", "x.md:2：AGENTS.md 沒有 三§4.3"]),
         (unused("- a@example.com", [], set(), date(2026, 12, 24)), []),
         (company_keys("7276小糸製作所"), ["7276", "小糸製作所"]),
         (company_keys("TLK印尼電信"), ["TLK", "印尼電信"]),

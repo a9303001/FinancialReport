@@ -60,11 +60,11 @@ description: 用金融廳 EDINET API v2 下載日股（含 J-REIT 投資法人�
 - `--full-scan`：不分申報窗口，從今天逐個平日往回掃，份數湊滿就停（最新一期沒出現時用，見 §1 步驟 4）。
 - `--include-amendments`：一併下載訂正報告書（檔名加 `_Amend{docID}`；會自動全掃）。
 - `--workers N`：平行數（預設 4；限流由全域節流控制，不必調）。
-- 只有 `download`：`--ticker T`（檔名用的代碼，預設證券代碼前 4 碼）、`--force`（已存在也重抓）。
+- 只有 `download`：`--ticker T`（檔名用的代碼，預設證券代碼前 4 碼；非上場公司用 EDINET コード）、`--force`（已存在也重抓；轉檔前要先刪同名舊 `.md`，腳本會印出是哪個，因為 Convert2md 看到 `.md` 就略過）。
 - 只有 `download`：`--format pdf,xbrl,csv,english,attach`（逗號分隔，預設 `pdf` = 完整版報告書）。`csv` 是 XBRL→CSV 財務數據 zip，做數字分析最好用；`english` 是英文版，多數公司沒有。
 - 只有 `download`：`--out DIR`（預設：repo 根目錄下「代碼開頭、下一字不是數字」的唯一資料夾，如 `3445RS`；找不到就自動建 `{代碼}{社名}`）、`--no-create`（找不到資料夾時報錯）。
 
-結束碼：`0` 成功、`1` 一般錯誤、`2` API key 錯誤、`3` 腳本 bug（`SCRIPT_BUG`）。
+結束碼：`0` 成功、`1` 一般錯誤（含 `verify` 有 ❌、`selftest` 有 FAIL）、`2` API key 錯誤、`3` 腳本 bug（`SCRIPT_BUG`）。
 
 ## 3. API key 放哪裡
 
@@ -182,5 +182,5 @@ API 文件：EDINET API 仕様書 v2 `https://disclosure2dl.edinet-fsa.go.jp/gui
 
 ## 10. 變更紀錄
 
+- 2026-12-29（RewriteDocs）：修 `--force` 重抓後不印 `CONVERT2MD_SCOPE`、同名舊 `.md` 還在時 `verify` 拿舊檔當通過；非上場公司的代碼被截成 4 碼而撞名；日期與時間統一用台北時間；selftest 補案例。
 - 2026-12-24（RewriteDocs 第 5 輪）：修上次留下、還沒轉檔的 PDF 被 `verify` 當成通過；改正 ZIP 格式的驗證說明；selftest 補案例。
-- 2026-12-24（RewriteDocs 第 4 輪）：修每日清單快取把「當天存的半份清單」在 7 天後當成完整版而漏件；`verify --code` 認得 EDINET コード；上次沒轉檔的 PDF 會再印 `CONVERT2MD_SCOPE`；只剩 `_EDINET` 檔時不重複下載；selftest 補案例。

@@ -55,6 +55,8 @@ DATE_PREFIX_RE = re.compile(r"^(\d{4})(\d{2})(\d{2})?_")
 META_MARK = "<!-- collectState:meta -->"
 DIGEST_MARK = "輿情新聞"
 CID_RE = re.compile(r"\(cid:\d+\)")
+CHARSET_RE = re.compile(rb"""(?:charset|encoding)\s*=\s*["']?\s*([A-Za-z0-9_\-]+)""", re.I)
+CHARSET_ALIAS = {"gb2312": "gb18030", "gbk": "gb18030", "big5": "big5hkscs", "shift_jis": "cp932", "x-sjis": "cp932"}
 IMG_LINE_RE = re.compile(r"^\s*!\[[^\]]*\]\((?:[^)]*pdf_images[^)]*|data:[^)]*)\)\s*$")
 INLINE_DATA_IMG_RE = re.compile(r"!\[[^\]]*\]\(data:[^)]*\)")
 SHELL_HINTS = ("Just a moment", "Enable JavaScript", "enable JavaScript", "Access Denied",
@@ -273,10 +275,14 @@ def via_pandoc(src: Path) -> str:
 
 def read_text_any(src: Path) -> str:
     raw = src.read_bytes()
-    for enc in ("utf-8-sig", "cp932", "gb18030", "big5", "latin-1"):
+    # 先信檔頭宣告的編碼：Big5 網頁用 gb18030 也解得開，但全是錯字
+    m = CHARSET_RE.search(raw[:4096])
+    named = [CHARSET_ALIAS.get(c, c) for c in ([m.group(1).decode("ascii").lower()] if m else [])]
+    named = [c for c in named if not c.startswith(("iso-8859", "latin", "windows-125"))]  # 這幾種什麼都解得開，不可信
+    for enc in ["utf-8-sig", *named, "cp932", "gb18030", "big5", "latin-1"]:
         try:
             return raw.decode(enc)
-        except UnicodeDecodeError:
+        except (UnicodeDecodeError, LookupError):
             continue
     return raw.decode("utf-8", "replace")
 
@@ -748,6 +754,14 @@ def cmd_selftest(_) -> int:
             bad.append("window 的待 purge 數要和 purge 一致（無日期前綴的檔也算）")
         (f / "無日期.md").unlink()
         (f / "x.pdf").write_bytes(b"%PDF")
+        for enc in ("big5", "gb2312", "shift_jis", "utf-8"):
+            t = f'<meta charset="{enc}">' + "房地市民中心"
+            (s / "e.html").write_bytes(t.encode(enc))
+            if read_text_any(s / "e.html") != t:
+                bad.append(f"宣告 {enc} 的網頁要照宣告解碼")
+        (s / "e.html").write_bytes('<meta charset="iso-8859-1">不動産'.encode("cp932"))
+        if "不動産" not in read_text_any(s / "e.html"):
+            bad.append("誤標 iso-8859-1 的日文網頁仍要解得出來")
         if cmd_check(ns) != 1:
             bad.append("殘留 PDF 時 check 應失敗")
         try:

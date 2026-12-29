@@ -31,6 +31,8 @@ SPECIAL_CODES = {"financial-holding", "reit", "property-developer", "holding-com
                  "captive-finance", "conglomerate", "no-exact-fit"}
 MAX_LINES = 20        # 全檔行數上限（只給 AI 辨識公司與產業，不寫正文）
 MAX_LINE_CHARS = 120  # 單行字數上限，避免把長段落擠進一行來躲行數限制
+META_KEYS = {"company_folder", "business", "updated", "basis_period", "special"}
+SECTOR_KEYS = {"skill", "role", "share", "scope"}
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -77,10 +79,10 @@ def valid_skills() -> set[str]:
 
 def parse(text: str) -> tuple[dict, list[dict], str]:
     """回傳 (純量欄位, sectors 清單, 正文)。格式錯誤時拋 ValueError。"""
-    m = re.match(r"^---\n(.*?)\n---\n(.*)$", text.replace("\r\n", "\n"), re.S)
+    m = re.match(r"^---\n(.*?)\n---[ \t]*(?:\n(.*))?$", text.replace("\r\n", "\n"), re.S)
     if not m:
         raise ValueError("缺少 front matter（檔案開頭要是 --- … ---）")
-    head, body = m.group(1), m.group(2)
+    head, body = m.group(1), m.group(2) or ""      # 檔尾沒有換行也接受
     meta: dict = {}
     sectors: list[dict] = []
     in_sectors = False
@@ -126,6 +128,11 @@ def check_one(folder: Path, skills: set[str]) -> list[str]:
     for i, line in enumerate(lines, 1):
         if len(line) > MAX_LINE_CHARS:
             errs.append(f"第 {i} 行 {len(line)} 字，超過單行上限 {MAX_LINE_CHARS} 字")
+    unknown = sorted((set(meta) - META_KEYS) | {k for s in sectors for k in s if k not in SECTOR_KEYS})
+    if unknown:
+        errs.append(f"不可有其他欄位：{unknown}（可用欄位見 sector-router §3.3）")
+    if any(not line.strip() for line in text.rstrip().splitlines()):
+        errs.append("不可有空行")
     if body.strip():
         errs.append("front matter 之後不可有正文（sector.md 只給 AI 讀，說明寫進 AnalysisResult.md）")
     if meta.get("company_folder") != folder.name:
@@ -248,6 +255,10 @@ sectors:
         ("有正文", good + "\n- **主產業**：`sector-autos`\n", "不可有正文"),
         ("缺 business", good.replace("business: ", "note: "), "business 不可空白"),
         ("缺 front matter", "# 標題\n", "front matter"),
+        ("檔尾沒有換行", good.rstrip("\n"), None),
+        ("多餘欄位", good.replace("special: []", "special: []\nnote: x"), "不可有其他欄位"),
+        ("sectors 內多餘欄位", good.replace("    scope: 全部", "    scope: 全部\n    note: x"), "不可有其他欄位"),
+        ("有空行", good.replace("special: []", "special: []\n"), "不可有空行"),
     ]
     failed = 0
     with tempfile.TemporaryDirectory() as tmp:
@@ -276,9 +287,10 @@ def main() -> int:
     m.set_defaults(func=cmd_missing)
     t = sub.add_parser("selftest", help="用內建案例測試 check 的規則（不讀寫 repo）")
     t.set_defaults(func=cmd_selftest)
+    for stream in (sys.stdout, sys.stderr):        # 要在 parse_args 之前，--help 與錯誤訊息也是中文
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     args = ap.parse_args()
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
     return args.func(args)
 
 

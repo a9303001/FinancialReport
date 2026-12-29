@@ -31,15 +31,15 @@ description: 收集個股「最新財務報告（2 年報 + 1 季報）」與「
 | :--- | :--- | :--- |
 | 網路搜尋 | `WebSearch` | `search_web`／`google_search` |
 | 抓網頁 | `WebFetch` | `read_url`／`read_url_content` |
-| 指令、下載、跑腳本 | `Bash`（`curl`、`python` 等） | `run_shell_command` |
-| 讀寫檔 | `Read`／`Edit`／`Write` | `view_file`／`write_file`／`edit_file` |
+| 指令、下載、跑腳本 | `Bash`（`curl`、`python` 等） | `run_command`（Gemini CLI：`run_shell_command`） |
+| 讀寫檔 | `Read`／`Edit`／`Write` | `read_file`（舊名 `view_file`）／`write_file`／`edit_file` |
 | MCP 爬取 | `firecrawl_*`、Bright Data `web_fetch`／`search_engine`、`mcp__Apify__*`、`mcp__playwright__*`、Exa `web_search_exa` | 已連接的同名 MCP 工具 |
 | 呼叫其他 Skill | `Skill`（`edinet`、`hkexnews`、`edgar`、`mops`、`Convert2md`） | 直接讀該 skill 的 `SKILL.md` 照做 |
 
 - **內建工具** = `WebSearch`、`WebFetch`、`curl` 這類原生工具。
 - `<UA>`＝`Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36`；`curl` 一律帶 `-A "<UA>"`。
 - Claude 的 MCP 工具如果是延遲載入（deferred），先用 `ToolSearch`（例：`select:mcp__brightdata__web_fetch`）載入再呼叫；搜不到才算「環境沒連上」。
-- 路徑代號：`<REPO>` = repo 根目錄；`<SK>` = `<REPO>/.claude/skills/collectStk`（Gemini 用 `.agents/skills/collectStk`，內容相同）；`<SCRATCH>` = 暫存目錄；`<資料夾>` = 公司資料夾的絕對路徑。
+- 路徑代號：`<REPO>` = repo 根目錄；`<SK>` = `<REPO>/.claude/skills/collectStk`（Claude 與 Gemini 都用這個路徑）；`<SCRATCH>` = 暫存目錄；`<資料夾>` = 公司資料夾的絕對路徑。
 - 指令寫 `python3`；Windows 改用 `python`。
 
 本 Skill 的檔案（`.claude/skills/collectStk/` 是唯一編輯來源，`.agents/` 是鏡像）：
@@ -185,7 +185,13 @@ python3 <SK>/scripts/inventory.py "<資料夾>" --ticker {TICKER}
 | 台股 | mops skill（§7.7）：TWSE 電子書 → 官網 IR，路徑順序由 mops 經驗庫決定；「是否已公告」用 §5.1 鉅亨確認，索引落後時改查 MoneyDJ（§4.2）。興櫃只有半年報與年報 | `references/sites_tw.md` §7.7；`.claude/skills/mops/SKILL.md` |
 | 美股 | ① SEC EDGAR（§7.6，edgar skill：10-K／10-Q；ADR 20-F／6-K）② 官網 IR（SEC Filings 頁）③ 財報狗 ④ 富途 `{代號}-US/announcement`；未在 SEC 註冊的 ADR（如 HEGIY）走母國市場 | `references/sites_us_global.md` §7.6、§7.3-US |
 | 港股 | ① hkexnews skill（§7.5，年報、中期報告與最新業績公告）② 富途 `{5碼}-HK/announcement` ③ 官網 IR | `references/sites_hk_cn.md` §7.5、§7.3-HK |
-| 日股 | ① EDINET（§7.4，年報與半期報的詳細版）② 株探開示清單（決算短信：EDINET 沒有的 Q1/Q3 與最新一期速報）③ 官網 IR ④ IR Bank `irbank.net/{代碼}/ir` ⑤ 富途 `{代碼}-JP/announcement` ⑥ Ullet（最後備援：EDINET 不能用時拿有報／半期報原檔 PDF；不含 J-REIT） | `references/sites_jp.md` §7.4、§4.4、§7.3-JP |
+| 日股 | ① EDINET（§7.4）② 株探開示清單（決算短信）③ 官網 IR ④ IR Bank `irbank.net/{代碼}/ir` ⑤ 富途 `{代碼}-JP/announcement` ⑥ Ullet | `references/sites_jp.md` §7.4、§4.4、§7.3-JP |
+
+日股各來源的用途：
+
+- ① EDINET：年報與半期報的詳細版。
+- ② 株探：EDINET 沒有的 Q1/Q3，與最新一期速報。
+- ⑥ Ullet：最後備援，EDINET 不能用時拿有報／半期報原檔 PDF；不含 J-REIT。
 
 ### 7.4 日股：edinet skill → Convert2md（固定流程）
 

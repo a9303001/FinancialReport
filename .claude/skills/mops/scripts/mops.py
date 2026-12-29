@@ -37,7 +37,7 @@ import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 VERSION = "1.0.0"
@@ -183,6 +183,8 @@ def load_companies(refresh_days: int = 7) -> list[dict]:
                 pass
             if rows is None and cp.is_file():  # 抓不到 → 用舊快取
                 rows = json.loads(cp.read_text(encoding="utf-8"))
+        if rows is None:  # 不提醒的話，「API 連不上」會被看成「沒有這家公司」；興櫃 Q2 也會因市場不明而不叫 H1
+            print(f"[mops] ⚠ {market}公司清單抓不到（{url}）→ 這次查不到{market}公司，稍後重跑", file=sys.stderr)
         out += rows or []
     return out
 
@@ -813,6 +815,17 @@ def validate_pdf(data: bytes, expect: int | None) -> str | None:
     return None
 
 
+def stale_md(src: Path) -> bool:
+    """--force 重抓後同名的舊 .md 還在：Convert2md 看到 .md 會略過新 PDF，verify 就會驗到舊檔。"""
+    md = src.with_suffix(".md")
+    return src.is_file() and md.is_file() and src.stat().st_mtime > md.stat().st_mtime
+
+
+def warn_stale(src: Path) -> None:
+    if src.suffix.lower() == ".pdf" and stale_md(src):
+        print(f"  ⚠ 同名舊 .md 還在，Convert2md 會略過新檔 → 轉檔前先刪 {src.stem}.md")
+
+
 def dest_for(plan: dict, it: dict, ext: str) -> Path:
     base = it["target"] + ("_MOPS" if it.get("weak") and Path(it["weak"]).stem == it["target"] else "")
     return Path(plan["folder"]) / f"{base}.{ext}"
@@ -820,8 +833,10 @@ def dest_for(plan: dict, it: dict, ext: str) -> Path:
 
 def _try_direct(plan: dict, it: dict) -> bytes:
     st, page, ct = http_req(it["step9"], timeout=45)
-    if st != 200 or is_block_page(page):
+    if is_block_page(page):
         raise MopsError("BLOCKED", "step=9 被封鎖")
+    if st != 200:  # 站方錯誤不是 IP 封鎖，不可把環境改判成 blocked_ip
+        raise MopsError("NETWORK", f"step=9 回 HTTP {st}", url=it["step9"])
     link = find_pdf_url(decode_html(page, ct))
     if not link:
         raise MopsError("PARSE_ERROR", "step=9 頁面找不到 doc.twse.com.tw/pdf/ 連結", url=it["step9"])
@@ -881,6 +896,7 @@ def _cmd_download(a) -> int:
             it.update(status="downloaded", saved=dest.name, route=route)
             done.append(dest)
             print(f"  [ok]   {it['target']} → {dest.name}（{len(data):,} bytes，{route}）")
+            warn_stale(dest)
             ok = True
             break
         if not ok:
@@ -996,6 +1012,7 @@ def _cmd_ingest(a) -> int:
     write_summary([f"## {datetime.now():%H:%M:%S} — ingest {plan['code']}", "",
                    f"- ✅ `{dest.name}` ← `{a.src}`（{note}；{route}）"])
     print(f"[mops] ✅ {dest.name}（{note}；route {route}）")
+    warn_stale(dest)
     if kind == "pdf":
         print("[mops] NEXT → 全部落地後跑 Convert2md skill，<SCOPE>：")
         print(f"CONVERT2MD_SCOPE={folder}")
@@ -1055,6 +1072,8 @@ def _cmd_verify(a) -> int:
         name = it.get("saved") or it.get("cover") or f"{it['target']}.pdf"
         md = folder / (Path(name).stem + ".md")
         ok, note = verify_md(md, c, it)
+        if it.get("saved") and Path(name).suffix.lower() == ".pdf" and stale_md(folder / name):
+            ok, note = False, f"這是重抓前的舊檔，新的 {name} 還沒轉 → 刪掉這個 .md 再跑 Convert2md"
         if ok and it.get("file") and it["status"] in ("downloaded", "ingested") and add_source_header(md, it):
             note += "；已補來源標頭"
         bad += not ok
@@ -1111,9 +1130,10 @@ def _cmd_lessons(a) -> int:
                   f"最後成功 {s.get('last_ok', '-')}；最後失敗 {s.get('last_fail', '-')}）{('：' + s['note']) if s.get('note') else ''}"
                   f"{('｜最近訊息：' + s['last_msg']) if s.get('last_msg') else ''}")
     comps = d.get("companies", {})
-    for code in sorted(comps):
-        if a.code and code != a.code:
-            continue
+    show = [k for k in sorted(comps) if not a.code or a.code in (k, comps[k].get("name"))]  # 代號或簡稱都認得
+    if a.code and not show:
+        print(f"## {a.code}：經驗庫還沒有這家公司")
+    for code in show:
         c = comps[code]
         print(f"## {code} {c.get('name', '')}（{c.get('market', '')}）IR：{c.get('ir', '-')}；英文版晚 {c.get('en_lag_days', '?')} 天"
               + (f"（只算財報 {c['en_lag_days_fin']} 天）" if "en_lag_days_fin" in c else ""))
@@ -1174,6 +1194,9 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     check("Big5 解碼", "胡連" in decode_html("公司名稱：胡連".encode("cp950"), "text/html;charset=big5"))
     check("財報清單網址帶 check2858=Y（金控才列財報，2881 實例）",
           all("check2858=Y" in u for t, u in list_urls("2881", date(2026, 12, 11)) if t.startswith("A")))
+
+    check("日期與時間用台北時間", not hasattr(time, "tzset") or datetime.now().astimezone().utcoffset() == timedelta(hours=8),
+          str(datetime.now().astimezone()))
 
     print("[selftest] 選檔與命名")
     sel = select(rows, 2, 1, "zh")
@@ -1250,12 +1273,36 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
                 globals()["http_req"] = no_net
                 _cmd_plan(argparse.Namespace(env=None, **base))
             got = load_learned()
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said):
+                _cmd_lessons(argparse.Namespace(code="胡連"))
+                _cmd_lessons(argparse.Namespace(code="9999"))
+            globals()["load_companies"] = keep["load_companies"]
+            with contextlib.redirect_stderr(said):  # 公司清單三個 API 都連不上
+                none = load_companies()
+            globals()["http_req"] = lambda *_a, **_k: (500, b"error", "")
+            try:
+                _try_direct({}, {"step9": "u"})
+                ran.append("沒有報錯")
+            except MopsError as e:
+                ran.append(f"{e.kind}：{e}")
+            (tdp / "6279_Quarter_2026Q3.md").write_text("胡連 115年第3季 財務報告" + big, encoding="utf-8")
+            os.utime(tdp / "6279_Quarter_2026Q3.md", (1, 1))
+            save_plan(dict(pl, company={"code": "6279", "name": "胡連", "abbr": "胡連", "market": "上櫃"}, selected=pl["selected"][:1]))
+            with contextlib.redirect_stdout(io.StringIO()):
+                ran.append(_cmd_verify(argparse.Namespace(code="6279")))
+                os.utime(tdp / "6279_Quarter_2026Q3.pdf", (0, 0))  # .md 比 PDF 新＝已重轉
+                ran.append(_cmd_verify(argparse.Namespace(code="6279")))
         finally:
             globals().update(keep)
         check("既有 PDF 還沒轉檔 → verify 不可算通過", ran[0] == 1, str(ran[0]))
         check("learn --code 簡稱 → 記到代號底下", list(got["companies"]) == ["6279"], str(got["companies"]))
         r = got["routes"]["blocked_ip"].get("list.direct", {})
         check("plan --env blocked_ip 沒試直連 → 不計失敗", ran[1] == {}, str(ran[1]))
+        check("lessons --code 認得簡稱，沒有經驗時明講", "## 6279 胡連" in said.getvalue() and "還沒有這家公司" in said.getvalue(), said.getvalue())
+        check("公司清單抓不到 → 印警告，不可默默當成沒有這家公司", none == [] and "興櫃公司清單抓不到" in said.getvalue(), said.getvalue())
+        check("step=9 回 HTTP 500 → 不可說成 IP 封鎖", "HTTP 500" in ran[2] and "封鎖" not in ran[2], ran[2])
+        check("--force 重抓、舊 .md 還在 → verify 不可算通過；重轉後才通過", ran[3:] == [1, 0], str(ran[3:]))
         check("連線失敗不可記成 IP 封鎖頁", r.get("fail") == 1 and "連線失敗" in r.get("last_msg", ""), str(r))
         (tdp / "6279_Quarter_2026Q3.md").write_text("x", encoding="utf-8")
         check("已有 .md → 不必轉檔", unconverted(pl) == [])

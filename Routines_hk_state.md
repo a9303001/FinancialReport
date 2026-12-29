@@ -8,4 +8,9 @@
    - 如果失敗，就記錄原因，照樣做第 2 步，因為 `stateAnalysis` 會自己上網補資料。
 2. **分析**：執行 `stateAnalysis` Skill，參數 `hk`（等同 `hk /stateAnalysis`），整份重寫 `hk_state/AnalysisResult.md`。
    - 預期：該 Skill 的 `check` 印出 `0 個 FAIL`，並產出 `Log/stateAnalysis_HK_{yyyyMMdd}.md`。
-3. **確認已推送**：`git status --short` 沒有剩下 `hk_state/` 或 `Log/` 的變更；有就補 commit 與 push（目的地依 `github` Skill §1.3）。
+3. **確認已推送**：下面兩個指令都沒有輸出才算完成；有輸出就補 commit 與 push（目的地依 `github` Skill §1.3）。
+   ```bash
+   git status --short hk_state Log                              # 還沒 commit 的
+   git fetch origin master && git log --oneline origin/master..HEAD   # 還沒進 master 的
+   ```
+   - 雲端推工作分支後要等 `auto-merge.yml` 合併（約 1 分鐘），第二個指令才會變成沒有輸出；PR 已開好、沒有衝突留言也算完成。

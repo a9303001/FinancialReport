@@ -50,7 +50,7 @@ description: 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人�
 | `lookup` | 用 ticker／CIK／公司名找公司 | `edgar.py lookup "universal health"` |
 | `list` | 列出要抓的年報／季報、預定檔名、本機是否已有，不下載 | `edgar.py list --code UHS` |
 | `download` | 下載 + 寫執行報告 | `edgar.py download --code EVTC` |
-| `verify` | Convert2md 後驗證 `.md`＋補來源標頭＋把公司資訊寫進 `company_hints.json`（檢查項見下）；`--code` 預設上次 download 的公司 | `edgar.py verify --code EVTC` |
+| `verify` | Convert2md 後驗證 `.md`＋補來源標頭＋全部通過才把公司資訊寫進 `company_hints.json`（檢查項見下）；`--code` 預設上次 download 的公司 | `edgar.py verify --code EVTC` |
 | `lesson` | 寫一條經驗到 `references/lessons.md`（同 key 改寫、自動同步 `.agents`） | `edgar.py lesson --section company --key "TM 6-K" --text "…"` |
 | `hint` | 設定公司特例（`company_hints.json`，`download` 自動套用）；公司不再追蹤時用 `--forget` 整家移除 | `edgar.py hint --code TM --set folder=7203Toyota` |
 
@@ -61,7 +61,7 @@ description: 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人�
 - `--out DIR`：輸出資料夾。不填時依序找 `company_hints.json` 的 `folder` → repo 根目錄名稱 = ticker（或 ticker 後接中文）的唯一資料夾；都沒有就自動建 `{TICKER}`。
 - `--ticker T`：檔名用的代碼（預設 SEC ticker；`BRK-B` 這類照 SEC 寫法）。
 - `--include-amendments`：一併下載 10-K/A、10-Q/A、20-F/A（檔名加 `_Amend{accession}`）。
-- 只有 `download`：`--no-create`（找不到資料夾時報錯，不自動建）、`--force`（已存在也重抓）。
+- 只有 `download`：`--no-create`（找不到資料夾時報錯，不自動建）、`--force`（已存在也重抓；轉檔前要先刪同名舊 `.md`，腳本會印出是哪個，因為 Convert2md 看到 `.md` 就略過）。
 
 `hint` 參數：
 
@@ -70,7 +70,7 @@ description: 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人�
 
 `lesson --section` 可用 `sec`、`company`、`naming`、`convert`（對應 lessons.md 的 A～D 節）。
 
-結束碼：`0` 成功、`1` 一般錯誤、`2` 被 SEC 擋（`BLOCKED`）、`3` 腳本 bug（`SCRIPT_BUG`）。
+結束碼：`0` 成功、`1` 一般錯誤（含 `verify` 有 ❌、`selftest` 有 FAIL）、`2` 被 SEC 擋（`BLOCKED`）、`3` 腳本 bug（`SCRIPT_BUG`）。
 
 ## 3. User-Agent（SEC 規定）
 
@@ -130,6 +130,7 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 - 舊命名：`{T}_annual_{FY}`、`{T}_quarter_…`、`{T}_QuarterlyReport_…`、`{T}_10K_{期末日}`、`{T}_10Q_{期末日}`、`{T}_20F_{期末日}`、SEC 原檔名（`uhs-20260930`、`evtc-20251231`）。
 - 任意檔名的 `.md`（10-K／10-Q／20-F／40-F）：檔頭前 5000 字有 `FORM 10-K` 等字樣，且之後 4000 字內的「fiscal year／quarterly period ended {日期}」與期末日差 ≤ 7 天。
   - `AnalysisResult`、`PublicOpinion`、輿情、`_Presentation_` 等分析檔不參與判定。
+- `.md` 第一行有 `verify` 補的來源標頭時，直接用標頭寫的表單與期末日，因為 6-K 的財報附件內文沒有「FORM 6-K」。
 - 如果檔名對上但檔頭是別的表單或別期，就不算已有；新檔另存 `_EDGAR`。
 - `.htm` 已下載但還沒轉檔 → 狀態 `pending-convert`，照樣印 `CONVERT2MD_SCOPE`。
 
@@ -200,5 +201,5 @@ SEC 要求自動程式宣告 `名稱 email`，全站 ≤ 10 req/s（腳本預設
 
 ## 10. 變更紀錄
 
+- 2026-12-29（RewriteDocs）：修 `--force` 重抓後同名舊 `.md` 還在時 `verify` 拿舊檔當通過；6-K 附件轉檔後仍被當成「認不出表單」；上次沒下載到文件時 `verify` 仍更新 `last_ok`；日期與時間統一用台北時間；selftest 補案例。
 - 2026-12-24（RewriteDocs 第 5 輪）：修 `hint --set folder`（漏寫 `=`）誤刪設定、key 或數字打錯照存（`list` 之後報 `SCRIPT_BUG`）、`hint --code BRK.B` 存了讀不到；selftest 補案例。
-- 2026-12-24（RewriteDocs 第 4 輪）：修 `lesson` 改寫多行條目會留下舊子條列、`hint` 換 `sixk_doc_type` 後仍沿用舊的 6-K 判斷、`hint --note` 重複不合併、`_EX13.md` 來源網址寫成主文件；`verify --code` 認得 CIK；selftest 補案例。
