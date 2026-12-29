@@ -80,7 +80,7 @@
 - **港股的吧**：代碼寫 `hk{5碼}`（如 `list,hk02318.html`），格式相同。
 - **單篇**：`https://guba.eastmoney.com/news,{A股代碼},{post_id}.html`，用 `json.JSONDecoder().raw_decode` 解析 `post_article` 之後的 JSON，取 `post_content`。
 - **單篇回空殼**（約 2.8KB、無 `post_article`）[2026-10]：帶 `Referer: https://guba.eastmoney.com/list,{代碼}.html`、間隔 4 秒重試 1 次。連抓約 3 篇後常整批回空殼且重試無效，所以每吧單篇最多抓 3~4 篇，雙重上市股兩個吧輪流抓。
-  - 備援 [2026-12]：Bright Data `web_fetch`（`text` 格式）抓同一個單篇網址，可取得全文與發布時間；逾時（45 秒）就改 `firecrawl_scrape`（basic、markdown），同樣可取全文；再失敗才只引用列表標題。
+  - 備援 [2026-12]：第 1 篇就回空殼時，其餘各篇不再試 `curl`，直接用 Bright Data `web_fetch`（`text` 格式）抓同一個單篇網址，可取得全文與發布時間；逾時（45 秒）就改 `firecrawl_scrape`（basic、markdown），同樣可取全文；再失敗才只引用列表標題。
 - **列表回空殼**（約 2.8KB、無 `article_list`）[2026-11]：H 股吧與 A 股吧都可能發生，而且時好時壞，所以雙重上市股兩邊互為備援；純港股（無 A 股）或單一 A 股吧（如 688432）兩次皆空殼時，用 `firecrawl_scrape`（basic proxy）取完整列表表格（閱讀、評論、標題、最後更新）。
 
 ## §5.6 雪球
@@ -88,7 +88,7 @@
 1. **單篇長文** `xueqiu.com/{用戶id}/{貼文id}`：用 Bright Data `web_fetch`（`text` 格式；可跳過內建工具），第一次常回空白，重試 1 次即可取得全文與「发布于」時間 [2026-12]。個股頁不用 Bright Data，因為只會逾時或回行情框、沒有討論流。
    - 逾時（45 秒）時改 `firecrawl_scrape`（`proxy: stealth`、`waitFor: 5000`）抓單篇網址，可取全文，但沒有「发布于」時間，要用討論流的相對時間推算 [2026-12]。
 2. **個股頁討論流** `https://xueqiu.com/S/{代號}`（單篇的 Bright Data 失敗或回 `bad_endpoint`（KYC）時也走這步）[2026-12]：
-   - 用 `firecrawl_scrape`，`proxy: stealth`、`formats: ["markdown"]`、`waitFor: 5000`（必須帶：不帶時只回行情頁框、沒有討論流），可取作者、相對時間（「N小时前」或 `MM-DD HH:MM`）、單篇網址與摘要。
+   - 用 `firecrawl_scrape`，`proxy: stealth`、`formats: ["markdown"]`、`waitFor: 5000`（必須帶：不帶時只回行情頁框、沒有討論流；帶了仍只有頁框時，改 `waitFor: 10000`、`maxAge: 0` 重試 1 次），可取作者、相對時間（「N小时前」或 `MM-DD HH:MM`）、單篇網址與摘要。
    - Apify 與 Playwright 略過（見 §4.3 雪球條）。
 3. **第 1、2 步的工具不可用**（預檢停用或失敗）→ 直接用 Exa `web_search_exa`（query 寫「雪球 {公司名} {代號} 讨论 {年月}」）[2026-11]：
    - 會回傳雪球單篇頁的索引全文，含「发布于 YYYY-MM-DD HH:MM」、回覆數與部分留言（Exa `Published` 欄位標 `Z` 但實為北京時間，以「发布于」為準）。
