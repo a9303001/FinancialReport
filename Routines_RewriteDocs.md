@@ -48,7 +48,7 @@ git ls-files .claude ':(glob)*'      # .claude/ 全部檔案＋根目錄全部�
 ```
 
 1. **Skill 文件** `.claude/skills/**/*.md` → §2.1、§2.2、§2.6；`references/` 另外依 §2.3 逐條清。
-2. **腳本** `.claude/skills/*/scripts/*`、`.claude/scripts/*`、`.claude/mcp-patch/*` → §2.4，行為不變。
+2. **腳本** `.claude/skills/*/scripts/*`、`.claude/scripts/*` → §2.4，行為不變。
 3. **資料與範本** `references/*.json`、`mops/learned.json`、`.env.example` → 清掉過時、沒在用、重複、錯誤的條目。
    - 腳本維護的檔用它的子指令改。移除整家公司：`edgar.py hint --code <T> --forget`、`mops.py learn --code <T> --forget`。
 4. **根目錄 `*.md`**（含本檔）→ §2.1、§2.2、§2.6。
@@ -112,7 +112,7 @@ git ls-files .claude ':(glob)*'      # .claude/ 全部檔案＋根目錄全部�
 
 ### 2.3 刪除過時與沒在用的內容（每個檔、每次都做）
 
-每個檔只留「下次照做會用到」的內容。符合 A 或 B 就**直接刪除**：不搬到別處，也不加「已失效」註記留著，因為 git 找得回來。
+每個檔只留「下次照做會用到」的內容。符合 A 或 B 就**直接刪除**：不搬到別處，也不加「已失效」註記留著，因為 git 找得回來（`master` 的歷史從 2026-12-25 的重建點開始）。
 
 **A. 過時**（適用任何檔案）
 
@@ -198,7 +198,8 @@ git grep -lF "<網域或關鍵字>" -- . ':!.claude' ':!.agents' ':!History' ':!
 
 - **權限**：`.agents/settings.json` 只是鏡像，Gemini 不讀它。流程需要新授權時，在報告「待使用者確認」附上可貼的規則。
   - 設定位置：CLI 是 `~/.gemini/antigravity-cli/settings.json`；App 是 Settings → Permissions。
-  - 格式是 `動作(目標)`，和 Claude 不同，例：`command(git)`、`mcp(yfinance/*)`。
+  - CLI 的格式是 `動作(目標)`，和 Claude 不同，例：`command(git)`、`mcp(yfinance/*)`。
+  - App 不貼這個格式：進 Terminal commands 或 MCP tools 子頁，只填目標（例：`git`、`yfinance/*`）。
 - **MCP 與 hook**：使用者要先在 Antigravity 信任這個資料夾，否則 repo 裡的這兩種設定會被略過；規則與 Skill 不受影響。
 - 不建立 `GEMINI.md`，因為 Antigravity 已經會讀 `AGENTS.md`，兩份都有時會全部載入，變成重複規則。
 - 這張表與下面的上限來自官方文件，每次執行先核對一次，有變就改這一節：
@@ -294,7 +295,7 @@ Windows 用 `python` 代替 `python3`；下列指令用 bash 執行（Windows �
 
 ```bash
 git fetch origin master && git merge --no-edit origin/master
-git update-ref refs/rewritedocs/base HEAD        # 記住改前版本；存在 git 裡，換 shell 也讀得到
+git update-ref refs/rewritedocs/base HEAD         # 記住改前版本；存在 git 裡，換 shell 也讀得到
 git log --oneline -5 --grep=RewriteDocs          # 看上次做到哪
 python3 .claude/scripts/docs_check.py check      # 預期：0 個 FAIL
 python3 .claude/scripts/docs_check.py long       # 過長行清單
@@ -303,7 +304,9 @@ python3 .claude/scripts/docs_check.py unused     # 沒在用的條目清單
 
 - 跑 §2.6 第 2 點的三個指令，記下改前的數字；超過 800 行或 46,080 bytes 的 `.md` 這次一定要處理完，列為該組的第一件事。
 - 核對 §2.6 第 1 點列的官方文件，讀取表與上限有變就先改本檔。
+- 雲端是淺層 clone 時先跑 `git fetch --unshallow origin master`，否則 `git log` 找不到上次的 commit 與報告。
 - 讀最近一份 `Log/RewriteDocs_Summary_*.md`（被刪就用 `git log -- Log/` 找），把「未完成」「沒有修改的檔」「待使用者確認」列進這次的待辦；上次沒改到的檔這次優先看。
+  - 找不到就當作沒有上次的待辦，在報告總覽寫明，照常全做。
 - 如果有另一個 session 正在做同一件事（open PR 或遠端分支有 `docs(RewriteDocs)` commit），就以它的結果為起點，先做它沒改的檔。
 - 基準線有錯就先修，不是你造成的也一起修好；鏡像不同時依 §4 第 5 條。
 
@@ -325,7 +328,7 @@ python3 .claude/scripts/docs_check.py unused     # 沒在用的條目清單
 | D | `collectStk`、`Convert2md`、`ArrangePublicOpinionMd`、`InvestFolder` | 守住行數上限；`collectStk/references/` 逐條查有沒有在用 |
 | E | `StockAnalysis` | `SKILL.md` 只留規則與流程，新細節寫進 `references/`（`fcf`、`reit_dpu`、`writing_rules`、`layout`、`final_check`） |
 | F | `collectState`、`stateAnalysis` | 守住字元上限與樣板骨架 |
-| G | `.claude/scripts/`、`.claude/mcp-patch/`、設定檔 | 腳本依 §2.4；設定檔（含根目錄 `.mcp.json`）依 §2.5、§2.6 |
+| G | `.claude/scripts/`、設定檔 | 腳本依 §2.4；設定檔（含根目錄 `.mcp.json`）依 §2.5、§2.6 |
 | H | 根目錄其餘檔案 | 最後做，才能反映 A～G |
 
 每個 Skill 的做法：文件與腳本一起看 → 照 §2.1 改文件 → 照 §2.3 清 `references/` 與經驗庫 → 照 §2.4 改腳本 → 照 §2.6 確認兩邊能用。

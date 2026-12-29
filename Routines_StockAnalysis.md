@@ -82,8 +82,7 @@ Step 5  逐間 commit & push → 全部做完後回覆摘要（§6）
    TZ=Asia/Taipei date "+%Y/%m/%d %H:%M:%S"      # Linux / macOS
    [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId((Get-Date),'Taipei Standard Time').ToString('yyyy/MM/dd HH:mm:ss')   # Windows PowerShell
    ```
-2. 同步最新資料：`git fetch origin master && git merge --no-edit FETCH_HEAD`（雲端 feature 分支也能拿到 `master` 最新內容；本機在 `master` 上用 `git pull` 也可以）。
-   - 如果有未提交變更，就先 `git stash`，同步後 `git stash pop`。
+2. 同步最新資料：依 `github` Skill §1.1 併入最新 `master`（有未提交變更時的 `git stash` 做法也在那裡）。
    - 如果網路失敗，就重試最多 4 次（間隔 2／4／8／16 秒）；仍失敗就記錄後用本機資料繼續。
 
 ### Step 1 — 鎖定今日公司
@@ -142,7 +141,7 @@ git commit -m "StockAnalysis: 執行日期 {日} - {COMPANY_NAME}"   # 例：Sto
 
 - 只 add 該公司資料夾（`AnalysisResult.md`、`sector.md`、SKILL §7 修正過的同資料夾 md），不用 `git add -A`，避免帶進暫存檔或別的變更。
 - **推送**依 `github` Skill §1.3：先 merge 最新 `master`，雲端推工作分支並開 PR（會自動合併進 `master`），本機推 `master`。不 force push。
-- push 被拒 → `git fetch origin <分支> && git merge --no-edit FETCH_HEAD` 後重推；網路失敗的重試規則同 Step 0 第 2 點。
+- push 被拒 → 照 `github` Skill §1.3 第 3 步；網路失敗的重試規則同 Step 0 第 2 點。
 - （選配）執行日誌 `Log/StockAnalysis_Summary_{yyyyMMdd}.md`：本輪公司、成功／失敗、檢查器結果與實測行數、資料缺口。
 
 ---

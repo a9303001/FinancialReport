@@ -16,14 +16,14 @@ Read order for a single company (same as `index.md` §5):
 1. `AnalysisResult.md` — latest deep-dive analysis, timestamp on line 1
 2. Latest annual report, then latest quarterly / interim report
 3. `<YYYY>_PublicOpinion.md` — market sentiment
-4. `sector.md` — a hint only; re-classify the sector from the latest reports
+4. `sector.md` — the sector classification; use it as is, and classify from the latest reports only when the file is missing
 
 ## Core documents
 
 - [index.md](https://raw.githubusercontent.com/a9303001/FinancialReport/master/index.md): Main AI entry point — §3 file naming, §4 company list, §5 retrieval protocol, §7 output contract, §8 FAQ, §9 raw URL for every company.
 - [README.md](https://raw.githubusercontent.com/a9303001/FinancialReport/master/README.md): Human-oriented overview — quick start, repository layout, skills and scheduled routines, per-model reading guidance, copy-paste prompts, crawler policy.
 - [AGENTS.md](https://raw.githubusercontent.com/a9303001/FinancialReport/master/AGENTS.md): The rule file — read before producing any analysis: stock and REIT rules, required metrics and formulas, response language.
-- [sector-router](https://raw.githubusercontent.com/a9303001/FinancialReport/master/.claude/skills/sector-router/SKILL.md): Classify a stock's industry first, then load the matching guide `.claude/skills/sector-<name>/SKILL.md` (18 sectors).
+- [sector-router](https://raw.githubusercontent.com/a9303001/FinancialReport/master/.claude/skills/sector-router/SKILL.md): Take the industry from the company's `sector.md` (classify only when it is missing), then load the matching guide `.claude/skills/sector-<name>/SKILL.md` (18 sectors).
 - [robots.txt](https://raw.githubusercontent.com/a9303001/FinancialReport/master/robots.txt): Crawler policy. AI crawlers are explicitly allowed.
 
 ## Example company entries
