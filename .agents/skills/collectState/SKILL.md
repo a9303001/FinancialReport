@@ -96,15 +96,15 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 
 **A 官方／政策**
 - 日銀 `boj.or.jp`：金融政策會合（年 8 次）、短觀（4/7/10/12 月）
-- 10 年 JGB：財務省 `mof.go.jp/jgbs/reference/interest_rate/jgbcm.csv`（當月）、`…/data/jgbcm_all.csv`（歷史），cp932（每營業日）[2026-11]
-- CPI（含民営家賃）：`stat.go.jp/data/cpi/sokuhou/tsuki/pdf/zenkoku.pdf` 固定網址每月覆寫（20 日前後）[2026-11]
+- 10 年 JGB：財務省 `mof.go.jp/jgbs/reference/interest_rate/jgbcm.csv`（當月）、`…/data/jgbcm_all.csv`（歷史），cp932（每營業日）[2026-12]
+- CPI（含民営家賃）：`stat.go.jp/data/cpi/sokuhou/tsuki/pdf/zenkoku.pdf` 固定網址每月覆寫（20 日前後）[2026-12]
 - 國交省 `mlit.go.jp`：不動產價格指數（月底，落後約 3～4 個月）、地價公示／基準地價（3/9 月）、建築著工 `mlit.go.jp/report/press/content/kencha{令和年}{月2碼}.pdf`（月底）[2026-12]
-- 不動產經濟研究所新築公寓：列表 `fudousankeizai.co.jp/mansion`，PDF 在 `/share/mansion/{id}/…pdf`（中旬）[2026-11]
-- 東日本 REINS 月例速報：`reins.or.jp` 用 curl／Exa／Firecrawl 都失敗（憑證鏈不完整；TLS 驗證保持開啟）→ 改用 `jutaku-s.com`＋`prbase-realestate.com` 交叉核對（10 日前後）[2026-11]
-- 毎月勤労統計 `mhlw.go.jp/toukei/itiran/roudou/monthly/…/houdou*.pdf`（上旬）、內閣府 GDP `esri.cao.go.jp/…/gaiyou*.pdf`（季後中旬）[2026-11]
+- 不動產經濟研究所新築公寓：列表 `fudousankeizai.co.jp/mansion`，PDF 在 `/share/mansion/{id}/…pdf`（中旬）[2026-12]
+- 東日本 REINS 月例速報：`reins.or.jp` 用 curl／Exa／Firecrawl 都失敗（憑證鏈不完整；TLS 驗證保持開啟）→ 改用 `jutaku-s.com`＋`prbase-realestate.com` 交叉核對（10 日前後）[2026-12]
+- 毎月勤労統計 `mhlw.go.jp/toukei/itiran/roudou/monthly/…/houdou*.pdf`（上旬）、內閣府 GDP `esri.cao.go.jp/…/gaiyou*.pdf`（季後中旬）[2026-12]
 - 經產省商業動態 `meti.go.jp/statistics/tyo/syoudou/`：首頁「更新情報」列最新一期，`curl` 要帶完整瀏覽器 User-Agent，否則回 403（速報月底、確報次月中旬）[2026-12]
-- 東京 Kantei：`kantei.ne.jp/report/`，租金 `report/rent/{id}/`（月中）、70㎡ 價格 `report/70m2/{id}/`（下旬）[2026-11]
-- 三鬼商事都心 5 區辦公室 ⭐：`e-miki.com/rent/assets/prt/21_{yyyyMM}.pdf`（號數月＝內容前月；每月第 2 個週四更新）[2026-12]；同期可補オフィスビル総研、ザイマックス總研空室月報（月初，PDF 可 curl）[2026-12]
+- 東京 Kantei：`kantei.ne.jp/report/`，租金 `report/rent/{id}/`（月中）、70㎡ 價格 `report/70m2/{id}/`（下旬）[2026-12]
+- 三鬼商事都心 5 區辦公室 ⭐：`e-miki.com/rent/assets/prt/21_{yyyyMM}.pdf`（號數月＝內容前月）[2026-12]。多為每月第 2 個週四更新，確切日看 `e-miki.com/rent/` 首頁「次回更新」。同期可補オフィスビル総研、ザイマックス總研空室月報（月初，PDF 可 curl）[2026-12]
 - JNTO 訪日外客：`jnto.go.jp/news/press/{yyyyMMdd}_monthly.html`（中旬）。`curl` 用預設 User-Agent 可讀，帶瀏覽器 User-Agent 反而回 403；備援用 Exa `web_fetch_exa` [2026-12]
 - 稅制大綱（12 月）、金融廳法規（不定期）
 
@@ -112,7 +112,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - 每月固定抓、可 curl [2026-12]：
   - ARES 月報 `ares.or.jp/action/monthly/pdf/ares_monthly_report_{yyyyMM}.pdf`（每月 11 日前後）
   - JPX 東證 REIT 指數 factsheet `jpx.co.jp/markets/indices/factsheets/files/102_fac2_REIT.pdf`（看 `Last-Modified`）
-  - ニッセイアセット J-REIT 月報 `nam.co.jp/news/mpdf/{yyMMdd}_tjj.pdf` [2026-11]
+  - ニッセイアセット J-REIT 月報 `nam.co.jp/news/mpdf/{yyMMdd}_tjj.pdf` [2026-12]
 - 智庫，官網可 curl、自行找最新一篇 [2026-12]：第一生命經研 `dlri.co.jp`、信金中金 `scbri.jp`、JREI `reinet.or.jp`、ニッセイ基礎研 `nli-research.co.jp`、三井住友トラスト基礎研 `smtri.jp`、大和總研 `dir.co.jp`。
 - 顧問行：Cushman & Wakefield 東京 MarketBeat 可 curl [2026-11]；CBRE、JLL、Savills、Colliers 用搜尋找公開摘要 [2026-12]。
 - 大和AM 英文月報只能取 Exa 索引 [2026-11]。
@@ -120,8 +120,11 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 **C 新聞**：日經、Reuters／Bloomberg、東洋経済、住宅新報 `jutaku-s.com`、株探 J-REIT 市況、Yahoo JP ニュース。
 
 **D REIT 市場**（口徑見 `stateAnalysis/references/jp.md`「REIT 市場口徑」）
-- 要收的數字：東證 REIT 指數（含用途別子指數）與市場平均殖利率、NAV 倍率（JAPAN-REIT.COM）；市場平均 LTV、出租率、增資額（ARES 月報）；JPX 投資部門別 REIT 売買（外資、銀行、投信）；日銀持有與賣出；指數納入剔除。
-- 指數日次：直接 curl `stock-marketdata.com/reit.html`，並交叉核對日經（日經頁是 JS）[2026-12]。
+- 要收的數字：
+  - 東證 REIT 指數（含用途別子指數）、市場平均殖利率與 NAV 倍率（JAPAN-REIT.COM）。
+  - 市場平均 LTV、出租率、增資額（ARES 月報）；日銀持有與賣出；指數納入剔除。
+  - JPX 投資部門別 REIT 売買（外資、銀行、投信）：`jpx.co.jp/markets/statistics-equities/investor-type/03.html`（每月第 8 營業日 15:30，可 curl）[2026-12]。
+- 指數日次：`stock-marketdata.com/reit.html`，先 curl；雲端常被重設連線，就改用 Exa `web_fetch_exa`。再交叉核對日經（日經頁是 JS）[2026-12]。
 - 市場事件（增資、合併、TOB）：株探開示列表 `kabutan.jp/stock/news?code={代碼}&nmode=3`，真實發布日看連結路徑 `/disclosures/pdf/{yyyymmdd}/` [2026-11]。
 
 **E 輿情**：5ch、X、Yahoo JP 掲示板、note、Reddit、PTT／Dcard／Mobile01。
@@ -138,14 +141,17 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
   - 3M HIBOR：`monthly-statistical-bulletin/er-ir/hk-interbank-ir-daily`（有延遲）
   - 連不上時改讀銀行公會 API `hkab.org.hk/api/hibor?year={YYYY}&month={M}&day={D}`（JSON，全天期當日定盤；`curl` 要帶完整瀏覽器 User-Agent，否則回 403）[2026-12]
 - HKMA 貨幣與按揭統計新聞稿（每月）[2026-11]
-- 差估署 RVD Excel：`rvd.gov.hk/doc/en/statistics/his_data_{n}.xls`（3 住宅租金、4 住宅售價、8 寫字樓租金、9 寫字樓售價、12 零售；「所有類別」第 29 欄；`Last-Modified`＝發布日；需 `xlrd`）（月底）[2026-11]
-- 土地註冊處、統計處（零售、失業、GDP、CPI）新聞稿：經 `info.gov.hk/gia/general/{yyyyMM}/{dd}.htm` 按日索引找（只掃窗口內約 30 頁，請求最少）[2026-11]
-- 中原 CCL：`hk.centanet.com/CCI/index`，漲跌號解析 `window.__NUXT__`（每週五）[2026-11]
-- 美國 FOMC：`federalreserve.gov/newsevents/pressreleases/monetary{yyyyMMdd}a.htm`（年 8 次）[2026-11]
+- 差估署 RVD Excel：`rvd.gov.hk/doc/en/statistics/his_data_{n}.xls`（3 住宅租金、4 住宅售價、8 寫字樓租金、9 寫字樓售價、12 零售；「所有類別」第 29 欄；`Last-Modified`＝發布日；需 `xlrd`）（月底）[2026-12]
+- 土地註冊處、統計處（零售、失業、GDP、CPI）新聞稿：經 `info.gov.hk/gia/general/{yyyyMM}/{dd}.htm` 按日索引找（只掃窗口內約 30 頁，請求最少）[2026-12]
+- 中原 CCL：`hk.centanet.com/CCI/index`，漲跌號解析 `window.__NUXT__`（每週五）[2026-12]
+- 美國 FOMC：`federalreserve.gov/newsevents/pressreleases/monetary{yyyyMMdd}a.htm`（年 8 次）[2026-12]
 - 旅發局訪港旅客：官方數字常找不到，只有媒體摘要（月中）[2026-11]
 - 施政報告、預算案、印花稅／樓市措施：`info.gov.hk`（不定期）
 
-**B 研究報告**：可 curl [2026-12]：萊坊 PDF 在 `content.knightfrank.com`（要有完整檔案網址，根目錄回 400）、Savills `pdf.savills.asia`、JLL 新聞稿 `jll.com.hk`。CBRE、高力回 403，只能取索引；戴德梁行、美聯／中原研究 [未驗證]；評級機構對港 REIT 的公開評論。
+**B 研究報告** [2026-12]
+- 可 curl：萊坊 `content.knightfrank.com` 與 Savills `pdf.savills.asia`（都要完整 PDF 網址，根目錄回 400／403）、JLL 新聞稿 `jll.com.hk`、戴德梁行新聞稿 `media-outreach.com/news/industry/property/`。
+- 只能取索引：CBRE、高力（回 403）、中原研究頁（擋 `curl`）。
+- 評級機構對港 REIT 的公開評論。
 
 **C 新聞**：香港經濟日報、信報、明報、AAStocks、新浪港股、Reuters／Bloomberg、智通財經、KPMG 稅務快訊。AAStocks 冷門 REIT 列表常停在數月前 → 改用 Exa [2026-11]。
 
@@ -162,7 +168,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
   - 首選 `curl` `etnet.com.hk/www/tc/stocks/sector_reit.php`（伺服器渲染的報價、市值、周息率，一次請求）。
   - 核對 HKEX：curl `hkex.com.hk/market-data/securities-prices/real-estate-investment-trusts`，grep `return "evL…"` 取 token。
     - 再打（Referer `hkex.com.hk`）：`www1.hkex.com.hk/hkexwidget/data/getreitfilter?lang=eng&token={token}&sort=5&order=0&all=1&qid=1&callback=cb`
-- 恒生 REIT 指數沒有免授權來源，以 HKEX 殖利率表代替 [2026-11]
+- 恒生 REIT 指數（HSREIT）月底值與殖利率：`curl -L` `hsi.com.hk/static/uploads/contents/en/dl_centre/factsheets/reite.pdf`（每月 PDF，只有 3 檔成分股）；日值沒有免授權來源，以上面的報價表代替 [2026-12]
 
 **E 輿情**
 - 平台：LIHKG（地產台、財經台）、香港討論區 `discuss.com.hk`、高登、雪球、東方財富股吧（`hk00823` 等）、moomoo／長橋社區、X、Reddit（r/HongKong，經 Apify）、Mobile01。PTT 不必試，因為幾乎沒有港 REIT 討論。
@@ -176,13 +182,13 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 ## 5. 中國房地產（hk 必跑；cn 也適用）
 
 優先序：官方 ＞ 國際投行／評級 ＞ 專業機構 ＞ 媒體 ＞ 論壇。同樣只收窗口內發布的資料。
-- **房價**：NBS 70 城新建／二手（逐城）`stats.gov.cn/sj/zxfb/{yyyyMM}/t{yyyyMMdd}_{id}.html`，解讀頁 `/sj/sjjd/`（每月 15～17 日）[2026-11]
+- **房價**：NBS 70 城新建／二手（逐城）`stats.gov.cn/sj/zxfb/{yyyyMM}/t{yyyyMMdd}_{id}.html`，解讀頁 `/sj/sjjd/`（每月 15～17 日）[2026-12]
 - **銷售／開發**：NBS 銷售面積與金額、開發投資、新開工、到位資金、待售面積（同上）
-- **民間價格與租金 ⭐**：中指 `cih-index.com/news/…`：百城價格、50 城租金（月初）；NBS CPI 房租（9～10 日）[2026-11]
+- **民間價格與租金 ⭐**：中指 `cih-index.com/news/…`：百城價格、50 城租金（月初）；NBS CPI 房租（9～10 日）[2026-12]
 - **房企**：克而瑞百強（月底）[2026-12]；萬科、碧桂園、恒大、融創等展期／重組（HKEXnews、財新、Reuters）
 - **信貸**：PBOC 居民中長期貸款（月中）、LPR（20 日）
 - **政策**：收儲、白名單、限購、城中村改造、土地制度（`gov.cn`、`mohurd.gov.cn`、`mnr.gov.cn`）
-- **財政**：財政部土地出讓收入 `gks.mof.gov.cn/tongjishuju/…`（每月 19～20 日）[2026-11]
+- **財政**：財政部土地出讓收入 `gks.mof.gov.cn/tongjishuju/…`（每月 19～20 日）[2026-12]
 - **一線商辦**：萊坊各城季報 PDF、JLL、高力、戴德梁行、CBRE（季後 2～4 週）
 - **機構預測**：Fitch、S&P、Moody's、UBS、GS、MS、Reuters Poll
 - **輿情**：雪球、東方財富股吧房地產板塊、淘股吧、新浪股吧、X、Reddit

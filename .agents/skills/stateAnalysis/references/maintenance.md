@@ -10,15 +10,15 @@
 - **新國家依序做**：
   1. 照上列欄位寫 `references/{cc}.md`。
   2. 把加碼禁用詞寫進 `<TOOLS>` 的 `COUNTRY_JARGON`。
-  3. 跑 `python3 <TOOLS> selftest` 到 0 FAIL。
+  3. 依 §8 第 3 條鏡像並跑 `selftest` 到 0 FAIL。
   4. 在 `collectState` §4 加該國站點，再開始分析。
 
 ## §8 維護
 
-1. 國家門檻、市場口徑、錨點改 `references/{cc}.md`；禁用詞同步 `COUNTRY_JARGON`。
+1. 國家門檻、市場口徑、錨點改 `references/{cc}.md`。禁用詞：各國加碼同步 `COUNTRY_JARGON`，SKILL.md §5.8 共通詞同步 `COMMON_JARGON`。
 2. 版面改 `<TPL>`、行數改 §4.1，同步 `<TOOLS>` 的 `TITLES`／`ZERO_FIELDS`／`FORCED`／`MARKET_FIELDS`／`AI_BLOCKS`／`AI_ONLY`／`BUDGET`。
-3. 每次改完跑 `python3 <TOOLS> selftest`，必須 0 FAIL（它會比對 §4.1 預算、樣板骨架、國家模組與兩份 Skill 是否相同）。
+3. 只改 `.claude/`，改完先跑 `python3 .claude/scripts/docs_check.py sync` 鏡像到 `.agents/`（Gemini 讀的那份），再跑 `python3 <TOOLS> selftest`，必須 0 FAIL。
+   - 順序不可對調，因為 selftest 會比對兩份 Skill，還沒鏡像就一定 FAIL；它也比對 §4.1 預算、樣板骨架、禁用詞與國家模組。
 4. 站點細節寫回 `collectState` §4／§5 或 `collectStk` §4（`collectStk/references/` 對應市場檔），本 Skill 不記。
-5. 只改 `.claude/`，再跑 `python3 .claude/scripts/docs_check.py sync` 鏡像到 `.agents/`，因為 Gemini 讀 `.agents/`，兩份必須完全相同。
-6. `<OUT>` 列在 collectState `state_tools.py` 的 `PROTECTED`；改輸出檔名或待辦位置（第十五章「第十四章：待辦與本次清償」）時，要同步 `collectState` §2 第 3 步（盤點）。
-7. 本 Skill 讀者是一般人，所以必須有名詞小辭典。本 Skill 的寫作規則（白話（英文）術語寫法、零 code block、總體金額免每單位化）和 StockAnalysis 不同時，以本 Skill 為準。
+5. `<OUT>` 列在 collectState `state_tools.py` 的 `PROTECTED`；改輸出檔名或待辦位置（第十五章「第十四章：待辦與本次清償」）時，要同步 `collectState` §2 第 3 步（盤點）。
+6. 本 Skill 讀者是一般人，所以必須有名詞小辭典。本 Skill 的寫作規則（白話（英文）術語寫法、零 code block、總體金額免每單位化）和 StockAnalysis 不同時，以本 Skill 為準。

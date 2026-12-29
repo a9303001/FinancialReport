@@ -15,7 +15,7 @@
             給 AI 看的只能在最後的第十五章（第七、八、十、十一、十三、十四章最後一行放連結、錨點與小標對得上）
             --draft：寫作中使用，時間戳與樣板殘留降為 WARN
   selftest  維護自檢：SKILL.md §4.1 預算＝BUDGET、樣板骨架＝TITLES／ZERO_FIELDS／FORCED、
-            樣板第十章含 MARKET_FIELDS、樣板第十五章區塊與連結、序列計算與個股代號比對、國家模組與 COUNTRY_JARGON 對得上、.claude／.agents 兩份相同
+            樣板第十章含 MARKET_FIELDS、樣板第十五章區塊與連結、序列計算與個股代號比對、禁用詞（SKILL.md §5.8、國家模組）與腳本對得上、.claude／.agents 兩份相同
 
 用法（路徑用絕對路徑）：
   python state_analysis_tools.py skeleton --cc jp > <SCRATCH>/draft.md   # 不可直接導向 AnalysisResult.md，會清掉長期記憶
@@ -981,6 +981,15 @@ def cmd_selftest(_a) -> int:
                      "一般人區加碼禁用詞", "五盞燈", "四階段"):
             if must not in ref:
                 fails.append(f"references/{cc}.md 缺「{must}」")
+
+        line = next((x for x in ref.splitlines() if "**一般人區加碼禁用詞**" in x), "")
+        lost = [w for w in COUNTRY_JARGON.get(cc, []) if w not in line]
+        if lost:
+            fails.append(f"references/{cc}.md「一般人區加碼禁用詞」沒寫到：" + "、".join(lost) + "（COUNTRY_JARGON 會擋）")
+    ban = text.partition("### 5.8 ")[2].partition("\n## ")[0]
+    lost = [w for w in COMMON_JARGON if w.lower() not in ban.lower()]
+    if lost:
+        fails.append("SKILL.md §5.8 沒寫到 COMMON_JARGON 的：" + "、".join(lost))
 
     # 4. 計算與比對
     demo = ["- **租金 60 個月 MoM 序列（甲｜乙；新 → 舊）**", "  - 2026-06：+0.10%｜−0.10%", "  - 2026-05：+0.10%｜−0.10%",

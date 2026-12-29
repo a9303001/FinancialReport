@@ -96,7 +96,7 @@ Step 5  逐間 commit & push → 全部做完後回覆摘要（§6）
    有就讀它當資料來源，並在摘要註記「資料夾與輪替表不同步，請跑 `Routines_Move2History.md`」；兩處都沒有就建立空資料夾，記下「本機無資料，全靠 deep research」。
    報告一律寫到根目錄的 `OUTPUT`。
 2. **年報／季報**：依 `index.md` §3 的檔名樣式找（新制 `*_AnnualReport_*.md`、`*_Quarter_*.md`；另有舊制、港股中期報告、台股 MOPS 原檔、美股 10-K／10-Q 等樣式）。
-   缺檔照樣分析，並在第 8、11 段寫明缺哪一期與可能原因。
+   缺檔照樣分析，並在第 8 段與第 11 段 AI 區（`ai-11`，放在第 12 段）寫明缺哪一期與可能原因。
 3. **輿情檔**：找 `{YYYY}_PublicOpinion.md`、`{yyyyMM}_輿情新聞.md`。缺檔就用 web search 補足並記錄。
 4. **上一版報告**：找 `AnalysisResult.md`。不存在 → 首輪（第 1 段「跟上次比」寫 `首輪`）；存在 → 記下上一版的結論與貴不貴，供「跟上次比」使用。
 5. **`EXTRA_ANALYSIS` 題數 N**：數編號題目；值為「無」時 N＝0。Step 4 驗收要用。
@@ -150,7 +150,7 @@ git commit -m "StockAnalysis: 執行日期 {日} - {COMPANY_NAME}"   # 例：Sto
 
 - **網頁抓取被擋或逾時** → 依 `.claude/skills/collectStk/SKILL.md` §3.1 的固定順序換工具（站點捷徑 → 內建 → Firecrawl → Bright Data → Apify → Playwright → 搜尋索引）；
   MCP 額度用盡就停用該工具改用下一個。全部失敗就寫「查無＋原因」。
-- **本機沒有年報／季報** → 照樣分析，缺口寫進第 8、11 段（可用 `edinet`／`hkexnews`／`edgar`／`mops` 補下載，見 `AGENTS.md` 二 §4.3）。
+- **本機沒有年報／季報** → 照樣分析，缺口寫進第 8 段與第 11 段 AI 區（可用 `edinet`／`hkexnews`／`edgar`／`mops` 補下載，見 `AGENTS.md` 二 §4.3）。
 - **檢查器 FAIL 修不完**（例：行數壓不下來）→ 依 SKILL §8.3.3 順序刪減，保護項目（SKILL §8.3.2）最後才動。
 - **某公司整段失敗** → 標 ❌ 並記錄原因，繼續下一間，不中斷整輪。
 - **git 同步或 push 失敗** → 依 Step 0／Step 5 的重試規則；仍失敗就記錄錯誤，在摘要標 ❌。
