@@ -1,7 +1,7 @@
 ---
 company_folder: 2971ES-CON日本REIT
 business: ES-CON 日本 REIT（エスコンジャパンリート，日股 2971）：J-REIT，零售、底地、飯店；贊助商エスコン
-updated: 2026-12-06
+updated: 2027-01-01
 basis_period: 第 19 期（2026/7 期）有價證券報告書＋決算短信
 special: [reit]
 sectors:
