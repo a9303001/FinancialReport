@@ -16,6 +16,8 @@
   - 判讀：入口頁的「Total records: 1」是找到 1 家公司，不是 1 筆申報；申報筆數要看 `NSAllFormList.aspx` 頁尾的「Total records」。
   - 交易代碼 3104「Services」：以單位支付酬金，不是自掏腰包買進。
   - 代碼 1203（A+H 股公司的 A 股類別大股東減持，如 01816 廣東恆健）：附代價 CNY 且第 27 欄寫「可交换公司债券进入换股期」時，是可交換債持有人換股，不是二級市場拋售。
+  - 董事 Form 3A 代碼 1101「purchased」不一定是自掏腰包：先看第 34 欄 Supplementary information，寫「vested … Key Employee Share Purchase Plan」就是員工持股計畫歸屬（例：02318 馬明哲 2026-12-16）。
+  - 投行長倉（UBS、JPMorgan）單日跳升要連看隔日申報：02318 的 UBS 12-15 為 8.09%、12-16 即回到 6.96%，媒體只報前半段會誤導。
   - 代碼 1201「sale」搭代價 3102「Assets other than cash」：要看大股東 Form 2 第 27 欄 Supplementary information（例：春泉管理人以基金單位派實物股息）；新浪／智通自動快訊一律寫成「減持」，不可直接當市場拋售。
 - **東方財富公告 API** `np-anotice-stock.eastmoney.com/api/security/ann?sr=-1&page_size=40&page_index=1&ann_type=A&client_source=web&stock_list={A股代碼}` [2026-12]
   - 做法：**A 股公告／季報第一站**（子公司為 A 股時也適用，如 3445 ↔ 688432），JSON，`curl` 可讀；取 `list[].notice_date`、`art_code`、`title`。
@@ -30,6 +32,7 @@
   - 列表：`curl -L` 抓 `aastocks.com/tc/stocks/analysis/stock-aafn/{代號}/0/hk-stock-news/1`（SSR，約 20 則；`http://` 會 302）。
   - 單篇：`.../stock-aafn-con/{代號}/{來源}/{ID}/hk-stock-news`，正文就在 SSR HTML（`og:description` 只有約 50 字，不要只取它）。
   - 異動快訊：`aastocks.com/tc/stocks/news/aamm-content/{id}/price-dropped`（`id` 前 6 碼為 yyMMdd）不在個股新聞列表內 → 用 `WebSearch`「{公司名} {代號} 急跌 {月日}」找網址，`curl -L` 可取標題與分鐘級時間；約 3 週後頁面只剩框架，只能引用搜尋標題。
+  - 發布時間：取單篇 HTML 內第一個 `ConvertToLocalTime({dt:'yyyy/MM/dd HH:mm'`；內文的股價與沽空比率是開頁當天的即時值，Exa 也會拿它誤標日期（例：NOW.1517721 花旗報告實為 2026-04-15，被標成 2026-12-25）。
   - 限制：`/hk-stock-news/2` 回傳與第 1 頁相同，無法翻頁。
 - **富途新聞列表** `futunn.com/hk/stock/{5碼}-HK/news` [2026-11]
   - 做法：`curl` 有 SSR 時解析 `li.news-item` 的 `news-title`、`news-source` 與時間 span（已是香港時間，不換算）。
