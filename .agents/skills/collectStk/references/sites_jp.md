@@ -77,6 +77,7 @@
 
 - **共通**：J-REIT 經審計英文財報常在官網英文 IR 庫，無 cid 問題。決算後約 1 個月內英文頁常只有 Summary of accounts；頁頂「As of …」日期不會更新，不能判斷新舊。英文版未出時，日文 IR 庫的「資産運用報告」PDF 約決算後 3~3.5 週上架，可直接當該期年報。
 - **ES-CON（2971）** [2026-12]：英文 `escon-reit.jp/en/ir/library.html`「Asset Management Reports」欄；日文 `escon-reit.jp/ja/ir/library.html`（`/ir/library.html` 只是殼或回 S3 403）。
+  - 借款現況（財報之間的更新）：`escon-reit.jp/ja/finance/index.html`，SSR，`curl` 可讀，逐筆列金額、利差、借入日與到期日；`loans.html` 只有圖表、沒有數字。
 - **HCM（3455）** [2026-12]
   - 英文：`hcm3455.co.jp/en/ir/library.html`「Semi-annual report」欄。
   - 借款現況（財報之間的更新）：`/ja/finance/index.html`（固定比率、平均殘存年數）與 `/ja/finance/loans.html`（逐筆利率與到期日），SSR，`curl` 可讀（2026-12-27 看到的是 12-01 現況）；用來抓即將到期的低利借款。決算與付息日看 `/ja/ir/schedule.html`。
