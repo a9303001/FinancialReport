@@ -73,7 +73,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
   - 業績：`final-results`、`interim-results`、`quarterly-results`。
   - 股數：`monthly-return`（月報表：已發行股份／基金單位數 → 每股化用）、`next-day`（翌日披露報表：回購、增發）。
 
-結束碼：`0` 成功、`1` 一般錯誤（含 `verify` 有 ❌、`selftest` 有 FAIL）、`3` 腳本 bug（`SCRIPT_BUG`）。
+結束碼：`0` 成功、`1` 一般錯誤（含 `verify` 有 ❌、`selftest` 有 FAIL）、`2` 參數打錯（只印 `usage:`）、`3` 腳本 bug（`SCRIPT_BUG`）。
 
 ## 3. API、分類代碼與中英文版（2026-12 實測）
 
@@ -205,7 +205,7 @@ description: 用港交所披露易（HKEXnews）官方 JSON API 下載港股（�
 > 一行一條：`[yyyy-mm] 情況 → 做法／結果`。同一主題已有一行時直接改寫那一行（`Edit`），不追加重複的。直接刪掉：失效的、沒在用的（公司已移到 `History/`）、已寫進 §1～§7 或腳本已自動處理的。兩個 `LEARN` 標記由 `hkexnews.py` 讀取，必須原樣保留。
 
 <!-- LEARN:START -->
-- [2026-12] 港股 REIT（01426、87001）沒有季度業績；01426 的 Q1/Q3「營運數據」公告不屬 13600，要用 `search --keyword "Operating Statistics"` 另找。
+- [2027-01] 港股 REIT（01426、87001）沒有季度業績；01426 每季（1、4、7、10 月底）發的「營運數據」公告不屬 13600，要用 `search --keyword "Operating Statistics"` 另找。
 <!-- LEARN:END -->
 
 ## 9. 執行後經驗回寫與自我修正（每次執行完都要做）

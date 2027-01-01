@@ -28,7 +28,7 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 1. **自檢**：`M selftest --offline`（約 1 秒）。如果有 FAIL，就先依 §9 修好再繼續。
 2. **讀經驗**：`M lessons --code {代號}`，看這家公司與各路徑的過往經驗；如果有公司專屬經驗（IR 網址、上架時差），就照著用。
 3. **取清單**：`M plan --code {代號}`。如果結束碼 0，就到步驟 5；如果結束碼 4（`NEED_MCP=list`），就原指令重跑一次；仍是 4 才做步驟 4。
-4. **MCP 取清單**：對腳本印出的網址跑 `firecrawl_scrape`（§4.1；標「選抓」的那頁只在年報不足 2 份時才抓），每頁存一個檔 → `M plan --code {代號} --html <檔1> <檔2> …`。如果解析失敗，就換 §4 下一條路徑，並加 `--route` 註明用哪條。
+4. **MCP 取清單**：對腳本印出的網址跑 `firecrawl_scrape`（§4.1；標「選抓」的頁（6～12 月才有）只在年報不足 2 份時才抓），每頁存一個檔 → `M plan --code {代號} --html <檔1> <檔2> …`。如果解析失敗，就換 §4 下一條路徑，並加 `--route` 註明用哪條。
 5. **看計畫**：plan 輸出每份是「已有」還是「待下載」。如果全部已有，就跳到步驟 9（有印 `CONVERT2MD_SCOPE=`＝還有 PDF 沒轉檔，先做步驟 8）。缺口（年報不足、興櫃無 Q1/Q3、英文版未出）照抄進報告。
 6. **下載**：`M download --code {代號}`。如果結束碼 0，就到步驟 8；如果結束碼 4（`NEED_MCP=pdf`），就加 `--try-direct` 重跑一次（已落地的檔不會重抓）；仍是 4 才對還缺的檔做步驟 7。
 7. **MCP 取 PDF**：照腳本印出的 ①②③ 逐份做（§4.2），最後 `M ingest …` 落地。如果某路徑失敗，就 `M learn --route … --fail --note "…"` → 換下一條（§4.3）。
@@ -81,7 +81,7 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 - `verify`：`--code`（預設上次 plan 的公司）。檢查 ≥10KB、CID < 50、前 3 萬字有公司名／代號、季報期別字樣；來源標頭含原始 PDF 網址、清單大小、上傳日、路徑。
 - `lessons`：`--code`（代號或簡稱）只顯示這家公司的經驗（不填 = 列出全部公司；路徑統計一律全部列出）。
 
-結束碼：`0` 成功、`1` 一般錯誤（含 `verify` 有 ❌、`selftest` 有 FAIL）、`3` 腳本 bug（`SCRIPT_BUG`）、`4` 需要 AI 走 MCP（看最後一行 `NEED_MCP=list|pdf`）。
+結束碼：`0` 成功、`1` 一般錯誤（含 `verify` 有 ❌、`selftest` 有 FAIL）、`2` 參數打錯（只印 `usage:`）、`3` 腳本 bug（`SCRIPT_BUG`）、`4` 需要 AI 走 MCP（看最後一行 `NEED_MCP=list|pdf`）。
 
 ## 3. 命名與既有檔判定
 
@@ -120,12 +120,17 @@ description: 台股（上市／上櫃／興櫃，含 KY）年報（股東會年�
 | `pdf.apify_markdown_mcp` | AI | 同 §4.2 但 `formats: ["markdown"]`、`get-dataset-items` 的 `fields: "markdown"`；全文 Markdown 用 `ingest` 直接存 `.md`（不經 Convert2md）；大檔易逾時 |
 | `pdf.company_ir` | AI | 官網 IR（`references/sources.md` §S4、`M lessons` 的 IR 網址）；`curl` 下載後 `M ingest --code {代號} --target {目標檔名} --from <pdf>` |
 
-Apify token 設法（擇一，由使用者設定）：環境變數 `APIFY_TOKEN`；`.claude/skills/mops/.env`（`APIFY_TOKEN=…`，已被 .gitignore 排除）；或雲端 network secret（host `api.apify.com`）+ 環境變數 `MOPS_APIFY_PROXY_AUTH=1`。
+Apify token 設法（擇一，由使用者設定）：
+
+- 環境變數 `APIFY_TOKEN`。
+- `.claude/skills/mops/.env` 或 `~/.config/mops/.env`（`APIFY_TOKEN=…`；repo 內的已被 .gitignore 排除）。
+- 雲端 network secret（host `api.apify.com`）+ 環境變數 `MOPS_APIFY_PROXY_AUTH=1`。
 
 ### 4.1 MCP 取清單（`NEED_MCP=list`）
 
-1. 對 plan 印出的網址（A 今年、A 去年、F 今年、F 去年；F 前年標「選抓」）呼叫 `firecrawl_scrape`：`formats: ["html"]`、`proxy: "stealth"`、`maxAge: 0`、`onlyMainContent: false`。同一則回應可平行送出。
-2. 每頁存一個檔：工具結果被自動存成檔案時直接用那個路徑；否則把回傳的 `html` 用 Write 寫到 `<SCRATCH>/mops_{代號}_{A115|F114…}.html`。只有表頭沒資料列的頁（該年度沒申報）也照樣傳入，不影響。
+1. 對 plan 印出的網址（A 今年、A 去年、F 今年、F 去年、F 前年）呼叫 `firecrawl_scrape`：`formats: ["html"]`、`proxy: "stealth"`、`maxAge: 0`、`onlyMainContent: false`。同一則回應可平行送出。
+   - F 前年在 1～5 月必抓，因為今年的年報多半還沒上傳，少抓就只剩 1 份年報；6 月起腳本標「選抓」。
+2. 每頁存一個檔：工具結果被自動存成檔案時直接用那個路徑；否則把回傳的 `html` 用 Write 寫到 `<SCRATCH>/mops_{代號}_{A115|F114…}.html`。該年度還沒申報的頁只寫「查無所需資料」（1～4 月的今年頁多半如此），照樣傳入，不影響。
 3. `M plan --code {代號} --html <所有檔>`。
 
 ### 4.2 MCP 取 PDF（`NEED_MCP=pdf`，每份照做）
@@ -154,6 +159,8 @@ Apify token 設法（擇一，由使用者設定）：環境變數 `APIFY_TOKEN`
 - 法定期限（證交法 §36）：年度財報 3 月底前；第 1／2／3 季財報各季結束後 45 天內（5/15、8/14、11/14 前後）。
 - 董事會通過到 TWSE 上傳可能隔 1 天～1 週以上；「是否已公告」用鉅亨重訊確認（`references/sources.md` §S3）。
 - 股東會年報：股東常會前上傳，多數公司 5～6 月；所以 1～5 月時「最新 2 份年報」通常是前年與大前年度，最新年度財務數字看 `Q4`（年度財報）。
+- 永續專章：實收資本額 100 億元以上的公司（如 2881）從 2027 年起在股東會資料另傳「永續專章」，它不是年報，腳本會排除。
+  - 實際檔名代碼還沒看過 [未驗證]：第一次出現時核對 `plan` 有沒有選錯，並把代碼補進 `references/sources.md` §S2。
 - 興櫃：只有半年報（H1）與年度財報，沒有 Q1／Q3；轉上櫃後才開始有季報（OpenAPI `DateOfListing` 可確認，如 2249 於 2026-10-22 轉上櫃）。
 - 英文版：通常晚中文 1～1.5 個月；`plan` 會依經驗庫的 `en_lag_days_fin` 提醒。
 - TWSE PDF 多有加密（copy:no），`convert_pdf_to_markdown` 仍可正常轉檔（6279 Q3 實測 0 CID）。
@@ -224,5 +231,5 @@ Apify token 設法（擇一，由使用者設定）：環境變數 `APIFY_TOKEN`
 
 ## 10. 變更紀錄
 
+- 2027-01-01（RewriteDocs）：修 1～5 月仍把 F 前年清單頁標成「選抓」，照做只拿到 1 份年報；「永續專章」不再可能被當成年報；selftest 補案例。
 - 2026-12-29（RewriteDocs）：修 `--force` 重抓後同名舊 `.md` 還在時 `verify` 拿舊檔當通過；step=9 回 HTTP 錯誤被說成 IP 封鎖；公司清單 API 連不上時默默當成查無公司；`lessons --code 簡稱` 查不到；selftest 補案例。
-- 2026-12-24（RewriteDocs 第 5 輪）：修上次留下、還沒轉檔的 PDF 被 `verify` 當成通過；`learn --code 簡稱` 記到讀不到的 key；沒試直連或單純斷線被記成「封鎖頁」失敗；selftest 補案例。
