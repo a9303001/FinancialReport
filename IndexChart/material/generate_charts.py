@@ -2,6 +2,10 @@
 # -*- coding: utf-8 -*-
 """產生 IndexChart/IndexChartResult.md 所需之 13 張總經與估值長期走勢圖（上限 30 年，支援排程自動執行）。
 
+目錄配置：
+  - IndexChart/：只放 IndexChart.md、IndexChartResult.md 與 13 張 PNG 圖表。
+  - IndexChart/material/：放本腳本、tw_house_price_sinyi.csv 與 summary_stats.json。
+
 輸出於 IndexChart/：
   1. 五大股市席勒本益比（CAPE）PNG（5 張）：
      - cape_tw.png（台股 TAIEX：TWSE C02001 ＋ 主計總處 CPI 自算，19 年月資料）
@@ -21,11 +25,11 @@
      - real_house_price_cn.png（BIS / FRED QCNR628BIS，21.25 年）
 
 用法：
-  python3 IndexChart/generate_charts.py                  # 全自動排程模式（單源失敗保留舊圖並記錯）
-  python3 IndexChart/generate_charts.py --strict         # 任一來源失敗即回傳非零碼
-  python3 IndexChart/generate_charts.py --only reit      # 僅重跑指定大類
-  python3 IndexChart/generate_charts.py --selftest       # 離線邏輯自測
-  python3 IndexChart/generate_charts.py --verify-result  # 驗收 IndexChart/IndexChartResult.md 版面與圖檔
+  python3 IndexChart/material/generate_charts.py                  # 全自動排程模式（單源失敗保留舊圖並記錯）
+  python3 IndexChart/material/generate_charts.py --strict         # 任一來源失敗即回傳非零碼
+  python3 IndexChart/material/generate_charts.py --only reit      # 僅重跑指定大類（cape|reit|house）
+  python3 IndexChart/material/generate_charts.py --selftest       # 離線邏輯自測
+  python3 IndexChart/material/generate_charts.py --verify-result  # 驗收 IndexChart/ 版面、圖檔與目錄結構
 """
 from __future__ import annotations
 
@@ -47,18 +51,23 @@ import zipfile
 from html.parser import HTMLParser
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib import font_manager as fm
-from matplotlib.patheffects import withStroke
-import openpyxl
-import xlrd
+# 繪圖與 Excel 套件採延遲載入，讓 --selftest 與 --verify-result 僅靠標準函式庫即可執行
+matplotlib = plt = fm = withStroke = openpyxl = xlrd = None
 
-HERE = Path(__file__).resolve().parent
-RESULT_MD = HERE / "IndexChartResult.md"
-STATS_JSON = HERE / "summary_stats.json"
-SINYI_CSV = HERE / "tw_house_price_sinyi.csv"
+MATERIAL_DIR = Path(__file__).resolve().parent
+CHART_DIR = MATERIAL_DIR.parent
+RESULT_MD = CHART_DIR / "IndexChartResult.md"
+STATS_JSON = MATERIAL_DIR / "summary_stats.json"
+SINYI_CSV = MATERIAL_DIR / "tw_house_price_sinyi.csv"
+EXPECTED_PNGS = frozenset({
+    "cape_tw.png", "cape_hk.png", "cape_cn.png", "cape_jp.png", "cape_us.png",
+    "reit_hk.png", "reit_us.png", "reit_jp.png",
+    "real_house_price_hk.png", "real_house_price_tw.png",
+    "real_house_price_jp.png", "real_house_price_us.png", "real_house_price_cn.png",
+})
+ALLOWED_ROOT_FILES = frozenset({"IndexChart.md", "IndexChartResult.md"}) | EXPECTED_PNGS
+MAX_RESULT_LINES = 800
+MAX_RESULT_BYTES = 46_080
 
 TZ8 = dt.timezone(dt.timedelta(hours=8))
 MAX_YEARS = 30
@@ -113,6 +122,23 @@ def fetch(url: str, *, browser_ua: bool = True, timeout: int = 30) -> bytes:
     raise err
 
 
+def _ensure_chart_deps() -> None:
+    global matplotlib, plt, fm, withStroke, openpyxl, xlrd
+    if plt is not None:
+        return
+    try:
+        import matplotlib as _mpl
+        _mpl.use("Agg")
+        import matplotlib.pyplot as _plt
+        from matplotlib import font_manager as _fm
+        from matplotlib.patheffects import withStroke as _withStroke
+        import openpyxl as _openpyxl
+        import xlrd as _xlrd
+    except ModuleNotFoundError as e:
+        sys.exit(f"[錯誤] 缺少套件 {e.name}，請先安裝：pip install matplotlib xlrd openpyxl")
+    matplotlib, plt, fm, withStroke, openpyxl, xlrd = _mpl, _plt, _fm, _withStroke, _openpyxl, _xlrd
+
+
 def pick_font() -> str:
     have = {f.name for f in fm.fontManager.ttflist}
     for name in FONTS:
@@ -122,6 +148,7 @@ def pick_font() -> str:
 
 
 def init_mpl() -> None:
+    _ensure_chart_deps()
     plt.rcParams.update({
         "font.family": pick_font(),
         "axes.unicode_minus": False,
@@ -1127,18 +1154,28 @@ def draw_real_house_chart(
 
 
 # ───────────────────────── 5. 自測與結果檔驗收 ─────────────────────────
+def _cape_subtitle(st: dict) -> str:
+    rel = "高於" if st["latest"] >= st["median"] else "低於"
+    span = round(st["span_years"])
+    return f"最新 {st['latest']:.1f} 倍｜{rel}近 {span} 年中位數 {st['median']:.1f} 倍（第 {st['percentile']:.0f} 百分位）"
+
+
 def selftest() -> int:
     s = [(2000.5, 10.0, "2000-06"), (2010.5, 20.0, "2010-06"), (2020.5, 30.0, "2020-06")]
     st = calc_series_stats(s)
     assert st["median"] == 20.0 and st["high"] == 30.0 and st["low"] == 10.0
+    assert "高於" in _cape_subtitle(st)
+    assert "低於" in _cape_subtitle({**st, "latest": 15.0})
     assert _parse_siblis_period("Nov 2026") == (2026, 11)
     assert _parse_siblis_period("2006 Dec") == (2006, 12)
     assert len(clip_years([(1990.5, 1.0, "1990"), (2000.5, 2.0, "2000"), (2025.5, 3.0, "2025")], 30)) == 2
     assert _extract_10y_val({"ind_pricing_10y**": 3.39}) == 3.39
+    assert MATERIAL_DIR.name == "material" and CHART_DIR.name == "IndexChart"
+    assert SINYI_CSV.parent == MATERIAL_DIR and STATS_JSON.parent == MATERIAL_DIR and RESULT_MD.parent == CHART_DIR
     assert SINYI_CSV.exists(), f"缺少 {SINYI_CSV}"
     pb_check = ((1.0 - 0.3475) / 0.3475) * (0.4848 / 0.4486)
     assert 2.0 < pb_check < 2.1
-    log("selftest: OK (7/7)")
+    log("selftest: OK (10/10)")
     return 0
 
 
@@ -1147,15 +1184,34 @@ def verify_result() -> int:
         log(f"FAIL: 找不到 {RESULT_MD}")
         return 1
     md = RESULT_MD.read_text(encoding="utf-8")
+    lines = md.splitlines()
+    size_bytes = len(md.encode("utf-8"))
     fails: list[str] = []
 
-    table_lines = [i + 1 for i, l in enumerate(md.splitlines()) if l.lstrip().startswith("|") or "<table" in l.lower()]
+    if len(lines) > MAX_RESULT_LINES:
+        fails.append(f"IndexChartResult.md {len(lines)} 行超過上限 {MAX_RESULT_LINES}")
+    if size_bytes > MAX_RESULT_BYTES:
+        fails.append(f"IndexChartResult.md {size_bytes} bytes 超過上限 {MAX_RESULT_BYTES}")
+
+    # 驗證目錄精簡規則：IndexChart/ 只保留 IndexChart.md、IndexChartResult.md、13 張 PNG 與 material/
+    for entry in sorted(CHART_DIR.iterdir()):
+        if entry.name.startswith("."):
+            continue
+        if entry.is_dir():
+            if entry.name != "material":
+                fails.append(f"IndexChart/ 不應有額外子資料夾：{entry.name}/（請移至 IndexChart/material/）")
+        elif entry.name not in ALLOWED_ROOT_FILES:
+            fails.append(f"IndexChart/ 不應放非圖表／非報告檔案：{entry.name}（請移至 IndexChart/material/）")
+
+    table_lines = [i + 1 for i, l in enumerate(lines) if l.lstrip().startswith("|") or "<table" in l.lower()]
     if table_lines:
         fails.append(f"含禁用表格列：{table_lines[:5]}")
 
     imgs = re.findall(r"!\[[^\]]*\]\(([^)]+)\)", md)
-    if len(imgs) != 13:
-        fails.append(f"應嵌入 13 張 PNG，實得 {len(imgs)} 張")
+    if len(imgs) != 13 or set(imgs) != EXPECTED_PNGS:
+        missing = sorted(EXPECTED_PNGS - set(imgs))
+        extra = sorted(set(imgs) - EXPECTED_PNGS)
+        fails.append(f"應嵌入指定 13 張 PNG（實得 {len(imgs)} 張，缺 {missing}，多 {extra}）")
     for img in imgs:
         p = RESULT_MD.parent / img
         if not p.exists() or p.stat().st_size < 20_000:
@@ -1180,19 +1236,26 @@ def verify_result() -> int:
     if sorted(links) != sorted(anchors) or len(links) != len(set(links)) or not anchors:
         fails.append(f"AI 連結與錨點不符：links={links}, anchors={anchors}")
 
+    stale_paths = [
+        p for p in ("IndexChart/generate_charts.py", "IndexChart/summary_stats.json", "IndexChart/tw_house_price_sinyi.csv")
+        if p in md
+    ]
+    if stale_paths:
+        fails.append(f"含舊路徑（應改為 IndexChart/material/...）：{stale_paths}")
+
     ta_terms = ["均線", "RSI", "KD", "MACD", "布林", "支撐位", "壓力位", "K 線", "K線", "頭肩", "W 底", "爆量", "量縮", "52 週", "52週"]
     hits = [t for t in ta_terms if t in md]
     if hits:
         fails.append(f"含禁用技術分析詞彙：{hits}")
 
     if "30 秒跨市場總覽" in md:
-        fails.append("不應包含已移除的「30 秒跨市場總覽」區塊")
+        fails.append("不應包含重複摘要區塊「30 秒跨市場總覽」")
 
     if fails:
         for f in fails:
             log(f"FAIL: {f}")
         return 1
-    log(f"verify-result: OK ({len(md.splitlines())} 行, {len(imgs)} 張 PNG 皆在第一章置頂, {len(anchors)} 個 AI 錨點, 0 表格, 0 技術分析)")
+    log(f"verify-result: OK ({len(lines)} 行, {size_bytes} bytes, {len(imgs)} 張 PNG 皆在第一章置頂, 目錄精簡通過, {len(anchors)} 個 AI 錨點, 0 表格, 0 技術分析)")
     return 0
 
 
@@ -1243,8 +1306,7 @@ def main() -> int:
             st = calc_series_stats(pts)
             return draw_cape_chart(
                 pts, "美國標普 500 席勒本益比（US CAPE）",
-                f"最新 {st['latest']:.1f} 倍｜高於近 30 年中位數 {st['median']:.1f} 倍（第 {st['percentile']:.0f} 百分位）",
-                src, HERE / "cape_us.png",
+                _cape_subtitle(st), src, CHART_DIR / "cape_us.png",
             )
 
         log("1/5 產製美股 CAPE（cape_us.png）...")
@@ -1258,8 +1320,7 @@ def main() -> int:
                 st = calc_series_stats(pts)
                 return draw_cape_chart(
                     pts, "台灣加權指數席勒本益比（Taiwan CAPE）",
-                    f"最新 {st['latest']:.1f} 倍｜高於近 {st['span_years']:.0f} 年中位數 {st['median']:.1f} 倍（第 {st['percentile']:.0f} 百分位）",
-                    src, HERE / "cape_tw.png",
+                    _cape_subtitle(st), src, CHART_DIR / "cape_tw.png",
                 )
 
             log("2/5 產製台股 CAPE（cape_tw.png）...")
@@ -1273,21 +1334,17 @@ def main() -> int:
             for code, title_zh in (("jp", "日本股市席勒本益比（Japan CAPE）"), ("cn", "中國大陸股市席勒本益比（China CAPE）")):
                 pts = sib[code]
                 st = calc_series_stats(pts)
-                rel = "高於" if st["latest"] >= st["median"] else "低於"
                 summary["cape"][code] = draw_cape_chart(
-                    pts, title_zh,
-                    f"最新 {st['latest']:.1f} 倍｜{rel}近 {st['span_years']:.0f} 年中位數 {st['median']:.1f} 倍（第 {st['percentile']:.0f} 百分位）",
-                    "Siblis Research（cape-ratios-by-country）", HERE / f"cape_{code}.png", is_annual=True,
+                    pts, title_zh, _cape_subtitle(st),
+                    "Siblis Research（cape-ratios-by-country）", CHART_DIR / f"cape_{code}.png", is_annual=True,
                 )
 
         def _cape_hk():
             pts, src = load_cape_hk()
             st = calc_series_stats(pts)
-            rel = "高於" if st["latest"] >= st["median"] else "低於"
             return draw_cape_chart(
                 pts, "香港恒生指數席勒本益比（Hong Kong CAPE）",
-                f"最新 {st['latest']:.1f} 倍｜{rel}近 {st['span_years']:.0f} 年中位數 {st['median']:.1f} 倍（第 {st['percentile']:.0f} 百分位）",
-                src, HERE / "cape_hk.png", is_annual=True,
+                _cape_subtitle(st), src, CHART_DIR / "cape_hk.png", is_annual=True,
             )
 
         log("5/5 產製港股 CAPE（cape_hk.png）...")
@@ -1303,7 +1360,11 @@ def main() -> int:
             ("hk", load_reit_hk, "香港 REIT 籃子：P/B、殖利率與公債利率比值"),
         ):
             log(f"產製 REIT 三合一圖（reit_{code}.png）...")
-            res = _run_step(f"reit_{code}", lambda l=loader, t=title, c=code: draw_reit_3panel(l(), t, HERE / f"reit_{c}.png"), errors, args.strict)
+            res = _run_step(
+                f"reit_{code}",
+                lambda l=loader, t=title, c=code: draw_reit_3panel(l(), t, CHART_DIR / f"reit_{c}.png"),
+                errors, args.strict,
+            )
             if res:
                 summary["reit"][code] = res
 
@@ -1315,23 +1376,28 @@ def main() -> int:
             ("us", "US", "美國", None),
             ("cn", "CN", "中國", (2016.0, "2016 Q1 後改看二手房 →")),
         ]
+
+        def _run_bis_house(bis_cc: str, zh: str, code: str, brk):
+            pts, src = load_bis_real_house(bis_cc)
+            return draw_real_house_chart(pts, zh, src, CHART_DIR / f"real_house_price_{code}.png", break_info=brk)
+
         for code, bis_cc, zh, brk in bis_specs:
             log(f"產製{zh}實質房價指數（real_house_price_{code}.png）...")
             res = _run_step(
                 f"house_{code}",
-                lambda cc=bis_cc, z=zh, c=code, b=brk: draw_real_house_chart(*load_bis_real_house(cc), z, HERE / f"real_house_price_{c}.png", break_info=b) if False else (lambda pts_src: draw_real_house_chart(pts_src[0], z, pts_src[1], HERE / f"real_house_price_{c}.png", break_info=b))(load_bis_real_house(cc)),
+                lambda cc=bis_cc, z=zh, c=code, b=brk: _run_bis_house(cc, z, c, b),
                 errors, args.strict,
             )
             if res:
                 summary["house"][code] = res
 
         if cpi_tw is not None:
+            def _run_tw_house():
+                pts, src = load_tw_real_house(cpi_tw)
+                return draw_real_house_chart(pts, "台灣", src, CHART_DIR / "real_house_price_tw.png")
+
             log("產製台灣實質房價指數（real_house_price_tw.png）...")
-            res = _run_step(
-                "house_tw",
-                lambda: (lambda pts_src: draw_real_house_chart(pts_src[0], "台灣", pts_src[1], HERE / "real_house_price_tw.png"))(load_tw_real_house(cpi_tw)),
-                errors, args.strict,
-            )
+            res = _run_step("house_tw", _run_tw_house, errors, args.strict)
             if res:
                 summary["house"]["tw"] = res
 

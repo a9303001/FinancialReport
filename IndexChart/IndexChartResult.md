@@ -124,24 +124,23 @@
   - 來源：BIS 實質住宅價格指數（2010 年平均＝100），取自 FRED：`QHKR628BIS`（30.0 年：1996 Q3–2026 Q3）、`QJPR628BIS`（30.0 年：1996 Q2–2026 Q2）、`QUSR628BIS`（30.0 年：1996 Q3–2026 Q3）、`QCNR628BIS`（21.25 年：2005 Q2–2026 Q3，BIS 完整歷史）。
   - 口徑斷點：日本 2008 Q2 前為住宅地價、後為住宅成交價；中國 2016 Q1 前含新屋、後為 70 城二手房。
 - **台灣（`IndexChart/real_house_price_tw.png`，25.5 年：2001 Q1 ～ 2026 Q3，103 筆）**：
-  - 來源：信義房價指數全台季指數（`https://www.sinyinews.com.tw/quarterly`，存於 `IndexChart/tw_house_price_sinyi.csv`，基期 2016 Q1＝100）÷ 主計總處月 CPI（`cpiidx.xls` 轉季平均），換算 `2010 年平均＝100`。
+  - 來源：信義房價指數全台季指數（`https://www.sinyinews.com.tw/quarterly`，存於 `IndexChart/material/tw_house_price_sinyi.csv`，基期 2016 Q1＝100）÷ 主計總處月 CPI（`cpiidx.xls` 轉季平均），換算 `2010 年平均＝100`。
   - 未滿 30 年原因：台灣不在 BIS 資料庫；信義全台季指數始於 2001 Q1，內政部全國住宅價格指數（`pip.moi.gov.tw/Publicize/Info/E1060`）始於 2012 Q3（2024 Q4 頂點 150.98 → 2026 Q2=144.68，與信義見頂回落趨勢一致）。
 
 <a id="ai-4"></a>
 ### 3.4 排程執行紀錄、腳本指令與下輪待辦
 
-- **本輪排程狀態（遷回頂層 `IndexChart/` 並精簡為圖表置頂＋各類判讀版面）**：
-  - 執行時間：`2027/01/01 15:27:00 (UTC+8)`｜來源錯誤數：`0`｜全部 13 張 PNG 置於第一章最上方並通過 `--verify-result`。
+- **本輪排程狀態（目錄精簡：`IndexChart/` 只留規則、結果與 13 張 PNG，其餘收進 `IndexChart/material/`）**：
+  - 資料更新時間：`2027/01/01 15:27:00 (UTC+8)`｜來源錯誤數：`0`｜全部 13 張 PNG 置於第一章最上方並通過 `--verify-result`。
 - **排程執行指令**：
-  - 離線自測：`python3 IndexChart/generate_charts.py --selftest`
-  - 全自動產圖：`python3 IndexChart/generate_charts.py`（預設單源失敗保留舊圖並記錄於 `summary_stats.json["errors"]`；嚴格模式加 `--strict`）
-  - 結果檔驗收：`python3 IndexChart/generate_charts.py --verify-result`
+  - 離線自測：`python3 IndexChart/material/generate_charts.py --selftest`
+  - 全自動產圖：`python3 IndexChart/material/generate_charts.py`（預設單源失敗保留舊圖並記錄於 `IndexChart/material/summary_stats.json` 的 `errors`；嚴格模式加 `--strict`）
+  - 結果檔驗收：`python3 IndexChart/material/generate_charts.py --verify-result`
   - 全庫文件驗收：`python3 .claude/scripts/docs_check.py check`
 - **產出檔案清單**：
-  - 規則與結果：`IndexChart/IndexChart.md`、`IndexChart/IndexChartResult.md`
-  - 程式與資料：`IndexChart/generate_charts.py`、`IndexChart/tw_house_price_sinyi.csv`、`IndexChart/summary_stats.json`
-  - 13 張 PNG：`IndexChart/` 下 `cape_{tw,hk,cn,jp,us}.png`、`reit_{hk,us,jp}.png`、`real_house_price_{hk,tw,jp,us,cn}.png`
+  - `IndexChart/` 展示與入口：`IndexChart/IndexChart.md`、`IndexChart/IndexChartResult.md` 與 13 張 PNG（`cape_{tw,hk,cn,jp,us}.png`、`reit_{hk,us,jp}.png`、`real_house_price_{hk,tw,jp,us,cn}.png`）
+  - `IndexChart/material/` 程式與資料：`IndexChart/material/generate_charts.py`、`IndexChart/material/tw_house_price_sinyi.csv`、`IndexChart/material/summary_stats.json`
 - **下輪排程待辦**：
-  - 檢查 `https://www.sinyinews.com.tw/quarterly` 是否公布 2026 Q4 信義房價指數，若有則補入 `IndexChart/tw_house_price_sinyi.csv`。
+  - 檢查 `https://www.sinyinews.com.tw/quarterly` 是否公布 2026 Q4 信義房價指數，若有則補入 `IndexChart/material/tw_house_price_sinyi.csv`。
   - 檢查 TWSE `202612_C02001.zip`、Nareit `2026 Q4` T-Tracker、ARES `2026-12` Databook 與 BIS `2026 Q4` 是否發布。
   - 若日後取得免費公開的 20～30 年恒指 P/E 歷史序列，可擴充 `cape_hk.png` 年限。
