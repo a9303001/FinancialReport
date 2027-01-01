@@ -13,10 +13,10 @@
      - cape_cn.png（陸股：Siblis Research，20 年）
      - cape_jp.png（日股：Siblis Research，20 年）
      - cape_us.png（美股 S&P 500：Robert Shiller 官方 ie_data.xls，30 年月資料）
-  2. 三地 REIT 估值與利率比值 PNG（3 張三合一縱向對齊：P/B 或 P/NAV、殖利率、殖利率÷10年公債利率）：
-     - reit_hk.png（香港前五大 REIT 市值加權籃子 ＋ HKMA 10 年公債利率）
-     - reit_us.png（Nareit All Equity REITs ＋ FRED GS10）
-     - reit_jp.png（ARES J-REIT Databook ＋ 日本財務省 10 年 JGB，負／近零利率期間遮罩）
+  2. 三地 REIT 估值 PNG（3 張二合一縱向對齊：P/B 或 P/NAV、殖利率）：
+     - reit_hk.png（香港前五大 REIT 市值加權籃子）
+     - reit_us.png（Nareit All Equity REITs）
+     - reit_jp.png（ARES J-REIT Databook）
   3. 五地實質房價指數（已扣通膨，2010 年平均＝100）PNG（5 張）：
      - real_house_price_hk.png（BIS / FRED QHKR628BIS，30 年）
      - real_house_price_tw.png（信義房價指數全台季指數 ÷ 主計總處 CPI，25.5 年）
@@ -81,7 +81,6 @@ INK = "#191919"
 INK2 = "#666666"
 GRID = "#e6e6e6"
 BASE = "#9c9c9c"
-SHADE = "#f1f3f5"
 
 FONTS = [
     "Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei",
@@ -454,23 +453,6 @@ def load_cape_hk() -> tuple[list[tuple[float, float, str]], str]:
 
 
 # ───────────────────────── 2. 資料抓取：REIT（美、日、港） ─────────────────────────
-def load_fred_monthly(series_id: str) -> dict[tuple[int, int], float]:
-    txt = fetch(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}", browser_ua=False).decode("utf-8", "replace")
-    out: dict[tuple[int, int], float] = {}
-    for row in csv.reader(io.StringIO(txt)):
-        if len(row) < 2:
-            continue
-        m = re.fullmatch(r"(\d{4})-(\d{2})-\d{2}", row[0].strip())
-        if not m:
-            continue
-        try:
-            v = float(row[1])
-        except ValueError:
-            continue
-        out[(int(m.group(1)), int(m.group(2)))] = v
-    return out
-
-
 def load_reit_us() -> dict:
     wb_dy = xlrd.open_workbook(
         file_contents=fetch("https://www.reit.com/sites/default/files/returns/MonthlyHistoricalReturns.xls")
@@ -485,18 +467,8 @@ def load_reit_us() -> dict:
         y, m, _, _, _, _ = xlrd.xldate_as_tuple(dv, wb_dy.datemode)
         dy_map[(y, m)] = float(yv)
 
-    gs10 = load_fred_monthly("GS10")
-
     dy_pts = clip_years(
         [(ym_to_x(y, m), v, fmt_ym(y, m)) for (y, m), v in sorted(dy_map.items())],
-        MAX_YEARS,
-    )
-    ratio_pts = clip_years(
-        [
-            (ym_to_x(y, m), dy_map[(y, m)] / gs10[(y, m)], fmt_ym(y, m))
-            for (y, m) in sorted(dy_map)
-            if (y, m) in gs10 and gs10[(y, m)] > 0.1
-        ],
         MAX_YEARS,
     )
 
@@ -567,31 +539,9 @@ def load_reit_us() -> dict:
     return {
         "pb": pb_pts,
         "dy": dy_pts,
-        "ratio": ratio_pts,
-        "rate_short": "美 10Y 公債",
         "pb_short": "股價淨值比（P/B，GAAP 帳面）",
-        "source": "Nareit（MonthlyHistoricalReturns / T-Tracker All Equity REITs）、FRED GS10",
+        "source": "Nareit（MonthlyHistoricalReturns / T-Tracker All Equity REITs）",
     }
-
-
-def load_jgb_10y_monthly() -> dict[tuple[int, int], float]:
-    raw = fetch("https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/historical/jgbcme_all.csv").decode("utf-8", "replace")
-    by_month: dict[tuple[int, int], float] = {}
-    lines = raw.splitlines()
-    hdr_idx = next(i for i, ln in enumerate(lines) if ln.startswith("Date,"))
-    rd = csv.DictReader(lines[hdr_idx:])
-    for row in rd:
-        ds = (row.get("Date") or "").strip()
-        v10 = (row.get("10Y") or "").strip()
-        m = re.fullmatch(r"(\d{4})/(\d{1,2})/(\d{1,2})", ds)
-        if not m:
-            continue
-        try:
-            val = float(v10)
-        except ValueError:
-            continue
-        by_month[(int(m.group(1)), int(m.group(2)))] = val
-    return by_month
 
 
 def load_reit_jp() -> dict:
@@ -625,116 +575,15 @@ def load_reit_jp() -> dict:
         if isinstance(nav_v, (int, float)) and nav_v > 0:
             nav_map[ym] = float(nav_v)
 
-    jgb = load_jgb_10y_monthly()
     pb_pts = clip_years([(ym_to_x(y, m), v, fmt_ym(y, m)) for (y, m), v in sorted(nav_map.items())], MAX_YEARS)
     dy_pts = clip_years([(ym_to_x(y, m), v, fmt_ym(y, m)) for (y, m), v in sorted(dy_map.items())], MAX_YEARS)
 
-    ratio_pts: list[tuple[float, float, str]] = []
-    masked_spans: list[tuple[float, float]] = []
-    cur_start: float | None = None
-    for (y, m) in sorted(dy_map):
-        if (y, m) not in jgb:
-            continue
-        x = ym_to_x(y, m)
-        rate = jgb[(y, m)]
-        if rate <= 0.25:
-            ratio_pts.append((x, float("nan"), fmt_ym(y, m)))
-            if cur_start is None:
-                cur_start = x
-        else:
-            if cur_start is not None:
-                masked_spans.append((cur_start, x))
-                cur_start = None
-            ratio_pts.append((x, dy_map[(y, m)] / rate, fmt_ym(y, m)))
-    if cur_start is not None:
-        masked_spans.append((cur_start, ratio_pts[-1][0]))
-
-    ratio_pts = clip_years(ratio_pts, MAX_YEARS)
     return {
         "pb": pb_pts,
         "dy": dy_pts,
-        "ratio": ratio_pts,
-        "masked_spans": masked_spans,
-        "rate_short": "日 10Y 公債",
         "pb_short": "股價淨資產比（P/NAV）",
-        "source": "ARES J-REIT Databook、日本財務省（MOF 10Y JGB）",
+        "source": "ARES J-REIT Databook",
     }
-
-
-def _extract_10y_val(rec: dict) -> float | None:
-    for prefix in ("ind_pricing_10y", "closing_ref_rate_10y"):
-        for k, v in rec.items():
-            if k.startswith(prefix) and isinstance(v, (int, float)) and v > 0:
-                return float(v)
-    return None
-
-
-def load_hkma_10y_monthly() -> dict[tuple[int, int], float]:
-    rates: dict[tuple[int, int], float] = {}
-
-    for off in (0, 100, 200, 300):
-        u1 = f"https://api.hkma.gov.hk/public/market-data-and-statistics/monthly-statistical-bulletin/efbn/efbn-yield-endperiod?pagesize=100&offset={off}"
-        recs = json.loads(fetch(u1).decode()).get("result", {}).get("records", [])
-        if not recs:
-            break
-        for r in recs:
-            ym_s = str(r.get("end_of_month", ""))
-            v = r.get("efn_10y")
-            m = re.fullmatch(r"(\d{4})-(\d{2})", ym_s)
-            if m and isinstance(v, (int, float)) and v > 0:
-                rates[(int(m.group(1)), int(m.group(2)))] = float(v)
-
-    def _fetch_gov_page(off: int) -> list[dict]:
-        u = f"https://api.hkma.gov.hk/public/market-data-and-statistics/monthly-statistical-bulletin/gov-bond/instit-bond-price-yield-daily?segment=Benchmark&pagesize=100&offset={off}"
-        try:
-            return json.loads(fetch(u, timeout=15).decode()).get("result", {}).get("records", [])
-        except Exception:
-            return []
-
-    gov_daily: dict[tuple[int, int], tuple[str, float]] = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
-        for recs in ex.map(_fetch_gov_page, range(300, 3400, 100)):
-            for r in recs:
-                ds = str(r.get("end_of_day", ""))
-                v = _extract_10y_val(r)
-                m = re.fullmatch(r"(\d{4})-(\d{2})-\d{2}", ds)
-                if m and v is not None:
-                    ym = (int(m.group(1)), int(m.group(2)))
-                    if ym not in gov_daily or ds > gov_daily[ym][0]:
-                        gov_daily[ym] = (ds, v)
-    for ym, (_, v) in gov_daily.items():
-        rates[ym] = v
-
-    u3 = "https://api.hkma.gov.hk/public/market-data-and-statistics/monthly-statistical-bulletin/ibpgsbp/instit-bond-price-yield-endperiod-ibpgsbp-hkd?segment=Benchmark&pagesize=100"
-    for r in json.loads(fetch(u3).decode()).get("result", {}).get("records", []):
-        ym_s = str(r.get("end_of_month", ""))
-        v = _extract_10y_val(r)
-        m = re.fullmatch(r"(\d{4})-(\d{2})", ym_s)
-        if m and v is not None:
-            rates[(int(m.group(1)), int(m.group(2)))] = v
-
-    u4 = "https://api.hkma.gov.hk/public/market-data-and-statistics/monthly-statistical-bulletin/financial/monetary-statistics?pagesize=100"
-    for r in json.loads(fetch(u4).decode()).get("result", {}).get("records", []):
-        ym_s = str(r.get("end_of_month", ""))
-        v = r.get("yield_govbond_10y")
-        m = re.fullmatch(r"(\d{4})-(\d{2})", ym_s)
-        if m and m.group(2) != "00" and isinstance(v, (int, float)) and v > 0:
-            rates[(int(m.group(1)), int(m.group(2)))] = float(v)
-
-    u5 = "https://api.hkma.gov.hk/public/market-data-and-statistics/monthly-statistical-bulletin/ibpgsbp/instit-bond-price-yield-daily-ibpgsbp-hkd?segment=Benchmark&pagesize=60"
-    latest_d: dict[tuple[int, int], tuple[str, float]] = {}
-    for r in json.loads(fetch(u5).decode()).get("result", {}).get("records", []):
-        ds = str(r.get("end_of_day", ""))
-        v = _extract_10y_val(r)
-        m = re.fullmatch(r"(\d{4})-(\d{2})-\d{2}", ds)
-        if m and v is not None:
-            ym = (int(m.group(1)), int(m.group(2)))
-            if ym not in latest_d or ds > latest_d[ym][0]:
-                latest_d[ym] = (ds, v)
-    for ym, (_, v) in latest_d.items():
-        rates.setdefault(ym, v)
-
-    return rates
 
 
 def load_reit_hk() -> dict:
@@ -798,23 +647,12 @@ def load_reit_hk() -> dict:
         if w_sum > 0 and (used >= 3 or ym < (2010, 6)):
             pb_pts.append((ym_to_x(ym[0], ym[1]), v_sum / w_sum, fmt_ym(ym[0], ym[1])))
 
-    hk10y = load_hkma_10y_monthly()
     dy_pts = clip_years([(ym_to_x(y, m), v, fmt_ym(y, m)) for (y, m), v in sorted(dy_map.items())], MAX_YEARS)
-    ratio_pts = clip_years(
-        [
-            (ym_to_x(y, m), dy_map[(y, m)] / hk10y[(y, m)], fmt_ym(y, m))
-            for (y, m) in sorted(dy_map)
-            if (y, m) in hk10y and hk10y[(y, m)] > 0.15
-        ],
-        MAX_YEARS,
-    )
     return {
         "pb": clip_years(pb_pts, MAX_YEARS),
         "dy": dy_pts,
-        "ratio": ratio_pts,
-        "rate_short": "港 10Y 公債",
         "pb_short": "股價淨值比（P/B，前五大市值加權）",
-        "source": "CompaniesMarketCap（領展/置富/冠君/陽光/泓富市值加權）、香港金管局（HKMA 10Y）",
+        "source": "CompaniesMarketCap（領展/置富/冠君/陽光/泓富市值加權）",
     }
 
 
@@ -954,38 +792,32 @@ def draw_cape_chart(
     return st
 
 
-def draw_reit_3panel(
+def draw_reit_2panel(
     data: dict,
     market_title: str,
     out_path: Path,
 ) -> dict:
     pb_pts = data["pb"]
     dy_pts = data["dy"]
-    ratio_pts = data["ratio"]
-    ratio_valid = [p for p in ratio_pts if not math.isnan(p[1])]
 
     st_pb = calc_series_stats(pb_pts)
     st_dy = calc_series_stats(dy_pts)
-    st_ratio = calc_series_stats(ratio_valid)
 
-    all_xs = [p[0] for p in pb_pts] + [p[0] for p in dy_pts] + [p[0] for p in ratio_valid]
+    all_xs = [p[0] for p in pb_pts] + [p[0] for p in dy_pts]
     x_min, x_max = min(all_xs), max(all_xs)
     xticks = _nice_xticks(x_min, x_max)
 
-    fig = plt.figure(figsize=(6.6, 8.9), dpi=300, facecolor="white")
+    fig = plt.figure(figsize=(6.6, 6.4), dpi=300, facecolor="white")
     panels = [
-        (pb_pts, st_pb, data["pb_short"], "x", BLUE, 0.655),
-        (dy_pts, st_dy, "股利／分配殖利率（%）", "%", TEAL, 0.375),
-        (ratio_pts, st_ratio, f"殖利率 ÷ {data['rate_short']}（倍）", "x", AMBER, 0.095),
+        (pb_pts, st_pb, data["pb_short"], "x", BLUE, 0.525),
+        (dy_pts, st_dy, "股利／分配殖利率（%）", "%", TEAL, 0.135),
     ]
 
     for idx, (pts, st, ylabel, unit, color, bottom) in enumerate(panels):
-        ax = fig.add_axes([0.10, bottom, 0.86, 0.212])
-        valid = [p for p in pts if not math.isnan(p[1])]
+        ax = fig.add_axes([0.10, bottom, 0.86, 0.295])
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
-        v_ys = [p[1] for p in valid]
-        lo, hi = min(v_ys), max(v_ys)
+        lo, hi = min(ys), max(ys)
         span_y = max(hi - lo, hi * 0.25 if hi > 0 else 1.0)
         y_bot = max(0.0, lo - span_y * 0.30) if lo > span_y * 0.35 else (lo - span_y * 0.28)
         y_top = hi + span_y * 0.28
@@ -1006,22 +838,8 @@ def draw_reit_3panel(
         med = st["median"]
         ax.axhline(med, color=INK2, lw=1.0, ls=(0, (4, 3)), alpha=0.8, zorder=2)
 
-        if idx == 2 and data.get("masked_spans"):
-            for s0, s1 in data["masked_spans"]:
-                ax.axvspan(s0, s1, color=SHADE, zorder=0)
-                if s1 - s0 >= 1.5:
-                    ax.text(
-                        (s0 + s1) / 2, (y_bot + y_top) * 0.52,
-                        "負／近零利率\n(≤0.25%) 略過",
-                        fontsize=7.8, color=INK2, ha="center", va="center",
-                        bbox=dict(boxstyle="round,pad=0.25", fc="white", ec=BASE, lw=0.6, alpha=0.92),
-                    )
-
         ax.plot(xs, ys, color=color, lw=1.9, solid_capstyle="round", solid_joinstyle="round", zorder=4)
-        ax.fill_between(
-            xs, y_bot, [y if not math.isnan(y) else y_bot for y in ys],
-            where=[not math.isnan(y) for y in ys], color=color, alpha=0.06, zorder=1,
-        )
+        ax.fill_between(xs, y_bot, ys, color=color, alpha=0.06, zorder=1)
 
         fmt_u = (lambda v: f"{v:.2f}%") if unit == "%" else (lambda v: f"{v:.2f}x")
         ax.set_title(
@@ -1029,31 +847,31 @@ def draw_reit_3panel(
             loc="left", fontsize=9.1, fontweight="bold", color=INK, pad=6,
         )
 
-        last_pt = valid[-1]
-        hi_pt = max(valid, key=lambda p: p[1])
-        lo_pt = min(valid, key=lambda p: p[1])
+        last_pt = pts[-1]
+        hi_pt = max(pts, key=lambda p: p[1])
+        lo_pt = min(pts, key=lambda p: p[1])
         _annotate_point(ax, last_pt[0], last_pt[1], f"{fmt_u(last_pt[1])}", color, ha="right", va="bottom", dx=4, dy=7)
         if abs(hi_pt[0] - last_pt[0]) > (x_max - x_min) * 0.08:
             hi_ha = "left" if hi_pt[0] < x_min + (x_max - x_min) * 0.16 else ("right" if hi_pt[0] > x_max - (x_max - x_min) * 0.16 else "center")
             _annotate_point(ax, hi_pt[0], hi_pt[1], f"高 {fmt_u(hi_pt[1])}({hi_pt[2][:4]})", RED, ha=hi_ha, va="bottom", dy=6)
         if abs(lo_pt[0] - last_pt[0]) > (x_max - x_min) * 0.08:
             lo_ha = "left" if lo_pt[0] < x_min + (x_max - x_min) * 0.16 else ("right" if lo_pt[0] > x_max - (x_max - x_min) * 0.16 else "center")
-            near_bottom = (lo_pt[1] - y_bot) < (y_top - y_bot) * 0.18
+            near_bottom = (lo_pt[1] - y_bot) < (y_top - y_bot) * 0.15
             _annotate_point(
                 ax, lo_pt[0], lo_pt[1], f"低 {fmt_u(lo_pt[1])}({lo_pt[2][:4]})", INK2,
                 ha=lo_ha, va="bottom" if near_bottom else "top", dy=7 if near_bottom else -8,
             )
 
-    fig.text(0.035, 0.975, market_title, fontsize=14.2, fontweight="bold", color=INK, va="top")
+    fig.text(0.035, 0.966, market_title, fontsize=14.2, fontweight="bold", color=INK, va="top")
     pb_tag = "P/NAV" if "P/NAV" in data["pb_short"] else "P/B"
     fig.text(
-        0.035, 0.935,
-        f"最新 {pb_tag} {st_pb['latest']:.2f}x（中位 {st_pb['median']:.2f}x）｜殖利率 {st_dy['latest']:.2f}%（中位 {st_dy['median']:.2f}%）｜殖利率÷公債 {st_ratio['latest']:.2f}x（中位 {st_ratio['median']:.2f}x）",
+        0.035, 0.910,
+        f"最新 {pb_tag} {st_pb['latest']:.2f}x（中位 {st_pb['median']:.2f}x）｜殖利率 {st_dy['latest']:.2f}%（中位 {st_dy['median']:.2f}%）",
         fontsize=9.1, color=INK, va="top",
     )
     fig.text(
-        0.035, 0.016,
-        f"資料來源：{data['source']}\n涵蓋區間：{pb_tag} {st_pb['start']}～{st_pb['end']}｜殖利率與利率比值 {st_dy['start']}～{st_dy['end']}",
+        0.035, 0.022,
+        f"資料來源：{data['source']}\n涵蓋區間：{pb_tag} {st_pb['start']}～{st_pb['end']}｜殖利率 {st_dy['start']}～{st_dy['end']}",
         fontsize=7.6, color=INK2, va="bottom", linespacing=1.45,
     )
 
@@ -1061,7 +879,7 @@ def draw_reit_3panel(
     fig.savefig(tmp, facecolor="white")
     plt.close(fig)
     tmp.replace(out_path)
-    return {"pb": st_pb, "dy": st_dy, "ratio": st_ratio}
+    return {"pb": st_pb, "dy": st_dy}
 
 
 def draw_real_house_chart(
@@ -1169,7 +987,6 @@ def selftest() -> int:
     assert _parse_siblis_period("Nov 2026") == (2026, 11)
     assert _parse_siblis_period("2006 Dec") == (2006, 12)
     assert len(clip_years([(1990.5, 1.0, "1990"), (2000.5, 2.0, "2000"), (2025.5, 3.0, "2025")], 30)) == 2
-    assert _extract_10y_val({"ind_pricing_10y**": 3.39}) == 3.39
     assert MATERIAL_DIR.name == "material" and CHART_DIR.name == "IndexChart"
     assert SINYI_CSV.parent == MATERIAL_DIR and STATS_JSON.parent == MATERIAL_DIR and RESULT_MD.parent == CHART_DIR
     assert SINYI_CSV.exists(), f"缺少 {SINYI_CSV}"
@@ -1247,6 +1064,11 @@ def verify_result() -> int:
     hits = [t for t in ta_terms if t in md]
     if hits:
         fails.append(f"含禁用技術分析詞彙：{hits}")
+
+    # AI 區可留變更紀錄，只查給人看的部分
+    human_md = md[:ai_sec.start()] if ai_sec else md
+    if "利率比值" in human_md or re.search(r"殖利率\s*÷", human_md):
+        fails.append("給人看的章節不應包含殖利率 ÷ 利率比值（2027-01-01 起移除）")
 
     if "30 秒跨市場總覽" in md:
         fails.append("不應包含重複摘要區塊「30 秒跨市場總覽」")
@@ -1355,14 +1177,14 @@ def main() -> int:
     if args.only in ("all", "reit"):
         summary.setdefault("reit", {})
         for code, loader, title in (
-            ("us", load_reit_us, "美國權益型 REIT：P/B、殖利率與公債利率比值"),
-            ("jp", load_reit_jp, "日本 J-REIT：P/NAV、殖利率與公債利率比值"),
-            ("hk", load_reit_hk, "香港 REIT 籃子：P/B、殖利率與公債利率比值"),
+            ("us", load_reit_us, "美國權益型 REIT：P/B 與殖利率"),
+            ("jp", load_reit_jp, "日本 J-REIT：P/NAV 與殖利率"),
+            ("hk", load_reit_hk, "香港 REIT 籃子：P/B 與殖利率"),
         ):
-            log(f"產製 REIT 三合一圖（reit_{code}.png）...")
+            log(f"產製 REIT 二合一圖（reit_{code}.png）...")
             res = _run_step(
                 f"reit_{code}",
-                lambda l=loader, t=title, c=code: draw_reit_3panel(l(), t, CHART_DIR / f"reit_{c}.png"),
+                lambda l=loader, t=title, c=code: draw_reit_2panel(l(), t, CHART_DIR / f"reit_{c}.png"),
                 errors, args.strict,
             )
             if res:
