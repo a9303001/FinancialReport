@@ -77,6 +77,13 @@ def valid_skills() -> set[str]:
             if p.is_dir() and p.name.startswith("sector-") and p.name != "sector-router"}
 
 
+def put(d: dict, key: str, val: str) -> None:
+    """同一欄位出現兩次就擋下：*.md 用 merge=union，合併後會留下兩個 updated，讀檔時只剩後面那個。"""
+    if key in d:
+        raise ValueError(f"欄位重複：{key}（多半是 merge 留下兩個版本，只留較新的）")
+    d[key] = val
+
+
 def parse(text: str) -> tuple[dict, list[dict], str]:
     """回傳 (純量欄位, sectors 清單, 正文)。格式錯誤時拋 ValueError。"""
     m = re.match(r"^---\n(.*?)\n---[ \t]*(?:\n(.*))?$", text.replace("\r\n", "\n"), re.S)
@@ -93,8 +100,7 @@ def parse(text: str) -> tuple[dict, list[dict], str]:
             key, _, val = raw.partition(":")
             key, val = key.strip(), val.strip()
             in_sectors = key == "sectors"
-            if not in_sectors:
-                meta[key] = val
+            put(meta, key, val)
             continue
         if not in_sectors:
             raise ValueError(f"無法解析的縮排行：{raw!r}")
@@ -104,9 +110,10 @@ def parse(text: str) -> tuple[dict, list[dict], str]:
             continue
         kv = re.match(r"^\s+(\w+):\s*(.*)$", raw)
         if kv and sectors:
-            sectors[-1][kv.group(1)] = kv.group(2).strip()
+            put(sectors[-1], kv.group(1), kv.group(2).strip())
         else:
             raise ValueError(f"sectors 內無法解析的行：{raw!r}")
+    meta.pop("sectors", None)
     return meta, sectors, body
 
 
@@ -258,6 +265,8 @@ sectors:
         ("檔尾沒有換行", good.rstrip("\n"), None),
         ("多餘欄位", good.replace("special: []", "special: []\nnote: x"), "不可有其他欄位"),
         ("sectors 內多餘欄位", good.replace("    scope: 全部", "    scope: 全部\n    note: x"), "不可有其他欄位"),
+        ("merge 留下兩個 updated", good.replace("special: []", "updated: 2025-12-01\nspecial: []"), "欄位重複：updated"),
+        ("sectors 內欄位重複", good.replace("    scope: 全部", "    scope: 全部\n    role: secondary"), "欄位重複：role"),
         ("有空行", good.replace("special: []", "special: []\n"), "不可有空行"),
     ]
     failed = 0
