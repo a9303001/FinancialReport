@@ -83,6 +83,10 @@ FinancialReport/
 │   ├── 0.Index.md                 #   資料索引（自動產生）
 │   ├── <yyyyMM>_<CC>_輿情新聞.md   #   月度輿情與新聞彙整
 │   └── <yyyyMMdd>_<類型>_<來源>_<標題>.md  # 單篇新聞／報告／官方數據（已轉 Markdown）
+├── IndexChart/                    # 總經與估值長期圖表：五大股市 CAPE、三地 REIT 估值、五地實質房價
+│   ├── IndexChartResult.md        #   13 張圖與判讀（先讀這個）
+│   ├── IndexChart.md              #   產出圖表的 routine
+│   └── material/                  #   程式與原始資料
 ├── Log/                           # 排程執行紀錄與彙總
 ├── Prompt/                        # 維護規則（prompt.md：兩張輪替表必須同步）與參考文件
 ├── Analysis/                      # 選股、REIT 殖利率篩選（Reit_Hk.md、Reit_Jp.md）、持股追蹤的 routine 與結果檔
@@ -194,6 +198,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `Routines_Move2History.md` | 不定期 | 讓根目錄公司資料夾集合等於輪替表；不在表上的移入 `History/`（雙向搬移、不刪資料） |
 | `Routines_jp_state.md`／`Routines_hk_state.md` | 排程 | 依序跑 `collectState` → `stateAnalysis`（hk 含中國房地產），更新 `<cc>_state/AnalysisResult.md` |
 | `Routines_RewriteDocs.md` | 排程 | 最佳化 `.claude/` 與根目錄的所有檔案，刪掉過時與沒在用的內容，同步到 `.agents/`，再用 `docs_check.py` 驗證；仍有效的規則不變 |
+| `IndexChart/IndexChart.md` | 排程 | 更新五大股市 CAPE、港美日 REIT 估值、五地實質房價共 13 張圖，並整份重寫 `IndexChart/IndexChartResult.md` |
 | `hourAnalysis.md` | 臨時 | 使用者臨時指定的個股分析清單，逐一執行 `StockAnalysis` |
 | `Analysis/Reit_Hk.md`／`Analysis/Reit_Jp.md` | 不定期 | 港股 REIT 殖利率 Top10／日股 REIT 殖利率 Top20（篩出後按配息品質排序，每檔一個詳細檔）篩選與分析 |
 
@@ -210,7 +215,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 4. 執行 `StockAnalysis` Skill 產生 `AnalysisResult.md`（`sector.md` 不存在時會自動生成）。
 5. 如果公司原本在 `History/`，跑 `Routines_Move2History.md` 把它搬回根目錄。
 6. 同步索引：更新 [`index.md`](index.md) §4 公司清單與 §9 直通網址（中文資料夾補 percent-encoded 網址，可用 `python3 -c "import urllib.parse;print(urllib.parse.quote('資料夾名'))"` 產生），公司數有變時同步 [`llms.txt`](llms.txt) 與本檔。
-7. 跑 `python3 .claude/scripts/docs_check.py check`，預期 0 個 FAIL；它會比對輪替表、公司數與 §9 網址，漏改哪一處會直接列出來。
+7. 跑 `python3 .claude/scripts/docs_check.py check`，預期 0 個 FAIL；它會比對輪替表、公司數、§9 網址與資料夾說明，漏改哪一處會直接列出來。
 
 ---
 

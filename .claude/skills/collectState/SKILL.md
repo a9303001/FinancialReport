@@ -49,7 +49,9 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 1. **準備**：解析 `cc` → 建 `<FOLDER>` → `git fetch origin master && git merge --no-edit FETCH_HEAD`（失敗就記錄後繼續）。
 2. **窗口與清理**（必須在收集前做，因為窗口外的檔不該被拿來去重或盤點）：
    - `python3 <TOOLS> window --folder <FOLDER> --scratch <SCRATCH>` → 印出窗口與月檔檔名，並輸出 `<SCRATCH>/state_known_urls.txt`。
-   - `python3 <TOOLS> purge --folder <FOLDER>`（預設 dry-run，只列出）→ 確認清單都是窗口外的檔 → 加 `--apply` 實際刪除。判斷依據是檔名日期前綴；沒有前綴的檔改看 git 首次加入日，再沒有才看 mtime，所以看到「無日期前綴」警告要先改檔名。`0.Index.md`、`AnalysisResult.md`、`RealHousePrice.png` 受保護。
+   - `python3 <TOOLS> purge --folder <FOLDER>`（預設 dry-run，只列出）→ 確認清單都是窗口外的檔 → 加 `--apply` 實際刪除。
+     - 依檔名日期前綴判斷；沒有前綴才看 git 首次加入日，再沒有才看 mtime，所以看到「無日期前綴」警告要先改檔名。
+     - `0.Index.md`、`AnalysisResult.md`、`RealHousePrice.png` 受保護，不會刪。
 3. **盤點**（決定這次補什麼）：已收 URL 清單；`AnalysisResult.md` 第十五章「第十四章：待辦與本次清償」的 P0～P2（優先補）與第十四章的 30 天行事曆；當月（或上月）月檔中每個來源最後收到的日期；REIT 市場口徑見 §4 與 `stateAnalysis/references/{cc}.md`。
 4. **收集**（§3、§4、§5）：可分 2～3 個子代理人平行：A＝官方＋報告、B＝新聞＋REIT、C＝輿情。這裡的 A、B、C 只用來區分檔名，與 §3.2 的資料類別 A～F 無關。各子代理人寫單篇檔、manifest 與 `<SCRATCH>/digest_{A|B|C}.md`；月檔只由主代理人寫，避免互相覆蓋。
 5. **轉 Markdown**：
@@ -159,8 +161,8 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 **D REIT 市場**：只收市場層級（口徑見 `stateAnalysis/references/hk.md`「REIT 市場口徑」）：全名單收盤、殖利率、市值，以及新上市、除牌、合併、大型增資等影響整體市場的 HKEXnews 公告。
 - 上市 REIT 11 檔 [2026-12-24 核對]：00823 領展、02778 冠君、00778 置富、00435 陽光、00808 泓富、00405 越秀、01881 富豪、87001 匯賢（RMB）、01426 春泉、01503 招商局商業、02191 順豐（2026-12-24 最後交易，尚未除牌）。
   - 每次執行都核對新上市／除牌並改寫上一行，因為 `stateAnalysis/references/hk.md` 的市場範圍以這一行為準。
-  - 02191：12-23 單位持有人已通過終止、清盤與除牌；除牌日要等清盤完成並獲港交所核准（清盤期為終止後 12 個月內，最長 24 個月）。
-    - 出售物業的條件 (d)(e)(f) 到 12-23 仍未達成或豁免，最後期限 2027-03-31；逾期整案失效。每次執行查完成公告與終止生效公告（原訂 2027-01-11 前）。
+  - 02191：12-29 完成出售全部物業，終止預計 2027-01-11 前生效。
+    - 清盤預計在終止後 12 個月內完成，除牌日要等清盤完成並獲港交所核准。每次執行查終止生效與除牌公告。
     - 最後交易日之後沒有市價，所以不計入市場平均殖利率與市值加權（用其餘 10 檔）；HKEXnews 公告除牌生效後才從名單刪除。
 - 公告：用 `hkexnews` skill 搜尋再下載。
   - 搜尋：`hkexnews.py search --code {代號} --from {WINDOW_START} --type all --json`
@@ -183,9 +185,10 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 ## 5. 中國房地產（hk 必跑；cn 也適用）
 
 優先序：官方 ＞ 國際投行／評級 ＞ 專業機構 ＞ 媒體 ＞ 論壇。同樣只收窗口內發布的資料。
-- **房價**：NBS 70 城新建／二手（逐城）`stats.gov.cn/sj/zxfb/{yyyyMM}/t{yyyyMMdd}_{id}.html`，解讀頁 `/sj/sjjd/`（每月 15～17 日）[2026-12]
-- **銷售／開發**：NBS 銷售面積與金額、開發投資、新開工、到位資金、待售面積（同上）
-- **民間價格與租金 ⭐**：中指 `cih-index.com/news/…`：百城價格、50 城租金（月初）；NBS CPI 房租（9～10 日）[2026-12]
+- **房價**：NBS 70 城新建／二手（逐城）`stats.gov.cn/sj/zxfb/{yyyyMM}/t{yyyyMMdd}_{id}.html`，解讀頁 `/sj/sjjd/`（多在每月 15～18 日；2027 年例外：2 月 21 日、10 月 20 日）[2027-01]
+- **銷售／開發**：NBS 銷售面積與金額、開發投資、新開工、到位資金、待售面積（同上）；**2 月不發布**，1～2 月合併在 3 月中旬公布
+- **NBS 確切日期**：每年 12 月底公布次年「主要统计信息发布日程表」，2027 年版 `stats.gov.cn/xw/tjxw/tzgg/202612/t20261227_1966161.html` [2027-01]
+- **民間價格與租金 ⭐**：中指 `cih-index.com/news/…`：百城價格、50 城租金（月初）；NBS CPI 房租（多為 9～12 日；2027 年 2 月 16 日、10 月 14 日例外）[2027-01]
 - **房企**：克而瑞百強（月底）[2026-12]；萬科、碧桂園、恒大、融創等展期／重組（HKEXnews、財新、Reuters）
 - **信貸**：PBOC 居民中長期貸款（月中）、LPR（20 日）
 - **政策**：收儲、白名單、限購、城中村改造、土地制度（`gov.cn`、`mohurd.gov.cn`、`mnr.gov.cn`）

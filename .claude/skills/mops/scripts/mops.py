@@ -301,7 +301,9 @@ def classify_file(fn: str, desc: str = "") -> dict | None:
     m = AGM_RE.match(fn)
     if m:
         c = m.group(4).upper()
-        good_desc = "股東會年報" in desc and "前十大" not in desc
+        # 接軌永續揭露準則的公司另傳「永續專章」（2027 年起），不是年報全文；表頭「永續專章更(補)正」不算說明
+        chapter = c not in ANNUAL_CODES and "永續專章" in desc.replace("永續專章更(補)正", "")
+        good_desc = "股東會年報" in desc and "前十大" not in desc and not chapter
         if good_desc:
             lang = "en" if "英文" in desc.split("股東會年報")[0][-12:] else "zh"
         elif c in ANNUAL_CODES and "年報" not in desc:  # 沒有說明欄（Apify text 亂碼）→ 用代碼推定
@@ -320,6 +322,12 @@ def list_urls(code: str, today: date) -> list[tuple[str, str]]:
     out = [(f"A{y}", f"{DOC}?step=1&colorchg=1&co_id={code}&year={y}&seamon=&mtype=A&check2858=Y") for y in (r, r - 1)]
     out += [(f"F{y}", f"{DOC}?step=1&colorchg=1&co_id={code}&year={y}&seamon=&mtype=F&") for y in (r, r - 1, r - 2)]
     return out
+
+
+def optional_list_tag(today: date) -> str | None:
+    """MCP 取清單時可以先不抓的那一頁（開會年度 = 前年）。1～5 月多數公司今年的年報還沒上傳，
+    少抓這頁就只剩 1 份年報，還會被誤認成新上市 → 1～5 月必抓，6 月起才標選抓。"""
+    return f"F{today.year - 1911 - 2}" if today.month >= 6 else None
 
 
 def step9_url(code: str, row: dict) -> str:
@@ -703,8 +711,8 @@ def _cmd_plan(a) -> int:
                 files = []
                 urls = list_urls(code, date.today())
                 for tag, url in urls:
-                    opt = tag == urls[-1][0]
-                    print(f"  {tag}: {url}" + ("  ← 選抓：前 2 頁 F 不足 2 份「股東會年報」時才需要（1～5 月常見）" if opt else ""))
+                    opt = tag == optional_list_tag(date.today())
+                    print(f"  {tag}: {url}" + ("  ← 選抓：前 2 頁 F 不足 2 份「股東會年報」時才需要" if opt else ""))
                     if not opt:
                         files.append(f"<SCRATCH>/mops_{code}_{tag}.html")
                 print(f"  python {_self_rel()} plan --code {code} --html {' '.join(files)}")
@@ -748,7 +756,8 @@ def _cmd_plan(a) -> int:
         L.append("  - " + line)
     gaps = []
     if n_a < a.annual:
-        gaps.append(f"年報只有 {n_a}/{a.annual} 份（新上市、或今年股東會年報尚未上傳）")
+        gaps.append(f"年報只有 {n_a}/{a.annual} 份（新上市、或今年股東會年報尚未上傳"
+                    + (f"；清單檔漏了 F{date.today().year - 1913} 那頁也會這樣，補抓後重跑）" if a.html else "）"))
     if n_q < a.quarter:
         gaps.append(f"季報只有 {n_q}/{a.quarter} 份")
     if c["market"] == "興櫃":
@@ -1194,6 +1203,17 @@ def _cmd_selftest(a, parser: argparse.ArgumentParser) -> int:
     check("Big5 解碼", "胡連" in decode_html("公司名稱：胡連".encode("cp950"), "text/html;charset=big5"))
     check("財報清單網址帶 check2858=Y（金控才列財報，2881 實例）",
           all("check2858=Y" in u for t, u in list_urls("2881", date(2026, 12, 11)) if t.startswith("A")))
+
+    check("1～5 月前年度開會的清單頁必抓，6 月起才選抓（2027-01-01 實例：少抓就只剩 1 份年報）",
+          optional_list_tag(date(2027, 1, 1)) is None and optional_list_tag(date(2027, 5, 31)) is None
+          and optional_list_tag(date(2026, 6, 1)) == "F113" == list_urls("6279", date(2026, 6, 1))[-1][0])
+    check("新年度的清單頁「查無所需資料」→ 0 個檔、不是封鎖頁", parse_list("<h4>查無所需資料</h4>") == []
+          and not is_block_page("<html><h2>電子資料查詢作業</h2><h4>查無所需資料</h4></html>".encode("cp950")))
+    hdr = "上傳日期 永續專章更(補)正 2881 115 年 常會 "
+    check("永續專章不可當成年報；年報 F04 不受影響",
+          [(classify_file(f"2026_2881_20270611{c}.pdf", hdr + d) or {}).get("kind") for c, d in (
+              ("F18", "股東會年報之永續專章"), ("F04", "股東會年報(含永續專章)"), ("F99", "股東會年報"))]
+          == ["agm_other", "annual", "annual"])
 
     check("日期與時間用台北時間", not hasattr(time, "tzset") or datetime.now().astimezone().utcoffset() == timedelta(hours=8),
           str(datetime.now().astimezone()))

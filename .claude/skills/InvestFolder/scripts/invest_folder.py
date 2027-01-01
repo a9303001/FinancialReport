@@ -9,8 +9,9 @@
 共用參數
   --repo PATH         repo 根目錄（預設：本腳本往上 4 層）
   --file PATH         直接指定活頁簿（預設：自動找 Invest/ 下的持股活頁簿，見 find_workbook）
-  --year YYYY         「e 後綴＝當年股利已領完」的判定年度（預設：今年）
-  --asof YYYY-MM-DD   計算「近 12 個月實收股利」的基準日（預設：今天）
+  --year YYYY         「e 後綴＝當年股利已領完」的判定年度（預設：活頁簿最後更新的年度，
+                      見 book_year；新年度還沒更新活頁簿時，e 指的仍是去年）
+  --asof YYYY-MM-DD   計算「近 12 個月實收股利」的基準日（預設：今天，台北時間）
   --since YYYY-MM-DD  另列出這天（含）之後的個股表交易（加碼、賣出、配息、配股、減資），供持股追蹤偵測異動
 
 結束碼
@@ -139,6 +140,19 @@ def to_date(v):
             except ValueError:
                 return None
     return None
+
+
+def today_taipei() -> dt.date:
+    """台北日期：雲端容器是 UTC，台北 0～8 點會差一天，元旦早上連年度都錯。"""
+    return dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date()
+
+
+def book_year(modified: dt.datetime | None, dates, today: dt.date) -> int:
+    """活頁簿最後更新的年度（SKILL.md §2）＝存檔時間（UTC）與不晚於今天的最新交易日，取較晚者的年度。"""
+    seen = [d for d in dates if d and d <= today]
+    if modified:
+        seen.append(min((modified + dt.timedelta(hours=8)).date(), today))
+    return max(seen).year if seen else today.year
 
 
 def num(v):
@@ -384,8 +398,8 @@ def read_loan(ws_v):
 # ---------------------------------------------------------------------------
 # check / summary
 # ---------------------------------------------------------------------------
-def analyse(path: Path, year: int, repo: Path, asof: dt.date | None = None, since: dt.date | None = None):
-    asof = asof or dt.date.today()
+def analyse(path: Path, year: int | None, repo: Path, asof: dt.date | None = None, since: dt.date | None = None):
+    asof = asof or today_taipei()
     wb_v, wb_f = load(path)
     rep = Report()
     if path.name != DOC_WORKBOOK_NAME:
@@ -428,9 +442,12 @@ def analyse(path: Path, year: int, repo: Path, asof: dt.date | None = None, sinc
 
     # 個股表
     holdings = {}
-    for n in types.get(TYPE_HOLDING, []):
-        ws_v, ws_f = wb_v[n], wb_f[n]
-        h = read_holding(ws_v, ws_f)
+    read = {n: read_holding(wb_v[n], wb_f[n]) for n in types.get(TYPE_HOLDING, [])}
+    if year is None:
+        year = data["year"] = book_year(wb_v.properties.modified, [to_date(x["date"]) for h in read.values() for x in h["rows"]],
+                                        today_taipei())
+    for n, h in read.items():
+        ws_v = wb_v[n]
         if not h["layout"]:
             rep.add("DRIFT", f"個股表「{n}」表頭 {headers(ws_v, 11)} 不是 SKILL.md §4.1 的版型")
         comp = ws_v.cell(2, 3).value
@@ -462,7 +479,7 @@ def analyse(path: Path, year: int, repo: Path, asof: dt.date | None = None, sinc
             rep.add("INFO", f"「{n}」過去有配息，但近 12 個月（至 {asof}）沒有配息列，最後一次 {str(last_div)[:10]}"
                             f" → 今年未配息、尚未入帳或漏記，需對照公司公告")
         if h["dividend_done"] and not h["div_this_year"]:
-            rep.add("INFO", f"「{n}」有 e 後綴但 {year} 年沒有配息列（可能是不配息標的，如可轉債）")
+            rep.add("INFO", f"「{n}」有 e 後綴但 {year} 年沒有配息列（不配息標的如可轉債，或跨年後表名還沒拿掉 e）")
     data["holdings"] = holdings
 
     # Arr ↔ 個股表
@@ -635,6 +652,10 @@ def selftest() -> int:
         (cost_by_currency([{"currency": "TWD", "cost": -30.0}, {"currency": "USD", "cost": -5.0},
                            {"currency": "TWD", "cost": -10.0}, {"currency": "USD", "cost": None}]),
          {"TWD": 40.0, "USD": 5.0}),
+        # 元旦時活頁簿停在去年：年度要用去年；今年有新交易或新存檔才換年；未來日期（試算）不算
+        (book_year(dt.datetime(2026, 12, 28, 4), [dt.date(2026, 11, 30), dt.date(2028, 4, 14)], dt.date(2027, 1, 1)), 2026),
+        (book_year(dt.datetime(2026, 12, 28, 4), [dt.date(2027, 1, 5)], dt.date(2027, 1, 6)), 2027),
+        (book_year(dt.datetime(2026, 12, 31, 20), [], dt.date(2027, 1, 1)), 2027), (book_year(None, [None], dt.date(2027, 1, 1)), 2027),
     ]
     rows = [{"row": 2, "date": "2024-01-10", "shares": 1000, "amount": -10000, "cash_div": None, "stock_div": None,
              "sold_shares": None, "k": 1, "kind": ["buy"]},
@@ -659,7 +680,7 @@ def main(argv=None) -> int:
     ap.add_argument("cmd", choices=["selftest", "check", "summary"])
     ap.add_argument("--repo", type=Path, default=None)
     ap.add_argument("--file", type=Path, default=None)
-    ap.add_argument("--year", type=int, default=dt.date.today().year)
+    ap.add_argument("--year", type=int, default=None)
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--asof", type=dt.date.fromisoformat, default=None)
     ap.add_argument("--since", type=dt.date.fromisoformat, default=None)

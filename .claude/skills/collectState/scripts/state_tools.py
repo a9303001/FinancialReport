@@ -671,6 +671,8 @@ def cmd_check(a) -> int:
             issues.append(f"日期在未來（{d} > {today}）：{rel} → 檔名要用原文發布日")
         text = p.read_text(encoding="utf-8", errors="replace")
         pub = parse_published(read_meta(p).get("published"))
+        if kind == "day" and META_MARK in text[:3000] and not pub:
+            issues.append(f"標頭的發布日是空的或格式不對（要 YYYY-MM-DD）：{rel}")
         if pub and kind == "day" and (pub < cutoff or pub > today):
             issues.append(f"標頭發布日 {pub} 不在窗口 {cutoff}～{today}：{rel}")
         if DIGEST_MARK not in p.name and META_MARK not in text[:3000]:
@@ -756,6 +758,11 @@ def cmd_selftest(_) -> int:
         if "窗口外待 purge：1 個" not in cap.buffer.getvalue().decode("utf-8"):
             bad.append("window 的待 purge 數要和 purge 一致（無日期前綴的檔也算）")
         (f / "無日期.md").unlink()
+        nd = f / "20261216_News_A_nodate.md"
+        nd.write_text(META_MARK + "\n- **發布日**：N/A\n\n---\n\n" + body, encoding="utf-8")
+        if cmd_check(ns) != 1:
+            bad.append("標頭沒有發布日時 check 應失敗")
+        nd.unlink()
         (f / "x.pdf").write_bytes(b"%PDF")
         for enc in ("big5", "gb2312", "shift_jis", "utf-8"):
             t = f'<meta charset="{enc}">' + "房地市民中心"

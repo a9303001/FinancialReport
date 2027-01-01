@@ -24,11 +24,12 @@
 - `ROTATION_FILE`：`Routines_collectStk.md`（輪替表，唯一真實依據 / Single Source of Truth）
 - `HISTORY_DIR`：`History`
 - `EXCLUDE_DIRS`（非公司資料夾，兩個方向都不搬）：
-  - `History`、`Analysis`、`Invest`（個人持股活頁簿，見 `InvestFolder` Skill）、`IndexChart`（總經與估值長期圖表）、`Log`、`Prompt`、`StkScreenerResult`、`HkReitScreenerResult`、`JpReitScreenerResult`、`discard`
-  - 任何以 `ScreenerResult` 結尾的資料夾（選股結果）
+  - `History`、`Analysis`、`Invest`（個人持股活頁簿，見 `InvestFolder` Skill）、`IndexChart`（總經與估值長期圖表）、`Log`、`Prompt`、`discard`
+  - 任何以 `ScreenerResult` 結尾的資料夾（選股與 REIT 篩選結果，例：`StkScreenerResult`、`HkReitScreenerResult`、`JpReitScreenerResult`）
   - 任何以 `_state` 結尾的資料夾（`collectState` Skill 的國家層級資料，如 `jp_state`、`hk_state`）
   - 任何以 `.` 開頭的隱藏資料夾（`.git`、`.claude`、`.agents`、`.github` …）
   - 這份清單和 `ArrangePublicOpinionMd`、`sector-router/scripts/sector_md.py` 的排除清單一致；改一處要三處一起改。
+  - 根目錄新增非公司資料夾時，另外在 `README.md` 目錄結構與 `index.md` §4.3 補說明，因為 `docs_check.py check` 會檢查。
 - `TODAY`：台北時間的當日日期（`TZ=Asia/Taipei date +%F`），格式 `YYYY-MM-DD`（用於合併註記）
 
 ---

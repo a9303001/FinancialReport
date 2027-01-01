@@ -4,11 +4,11 @@
 用法：
   python .claude/skills/collectStk/scripts/selfcheck.py          # 只檢查
   python .claude/skills/collectStk/scripts/selfcheck.py --fix    # 檢查 + 自動修可機械修正的項目
-  python .claude/skills/collectStk/scripts/selfcheck.py selftest  # 用暫存資料夾測鏡像同步
+  python .claude/skills/collectStk/scripts/selfcheck.py selftest  # 用暫存資料夾測鏡像同步與章節引用檢查
 
 檢查項目（ERROR 會讓結束碼 = 1）：
   E1 SKILL.md / references 提到的 references/*.md、scripts/*.py、其他 skill 腳本路徑都存在
-  E2 collectStk 內文的 §編號引用都對得到章節；其他 skill 引用「collectStk §X」也對得到
+  E2 collectStk 內文的 §編號引用都對得到章節；其他 skill（SKILL.md 與 references/）引用「collectStk §X」也對得到
   E3 .claude/skills/*/scripts/*.py 全部能編譯（所有 skill）
   E4 .claude/skills 與 .agents/skills 每個 skill 資料夾內容相同、鏡像沒有多出的 skill（--fix：以 .claude 為準複製過去、刪多出的）
   E5 git 追蹤了 .env（API key 外洩風險）
@@ -95,9 +95,13 @@ def check_refs() -> None:
                     continue  # 引用的是別的檔案／skill 的章節
                 if not _ok(m.group(1), ids):
                     errors.append(f"E2 {f.relative_to(REPO)}:{ln} 引用 §{m.group(1)}，但沒有這個章節")
+    check_refs_other(ids)
+
+
+def check_refs_other(ids: set[str]) -> None:
     # 其他 skill 對 collectStk 的引用（只檢查「collectStk」之後同一句內的 §）
-    for f in sorted(MASTER.glob("*/SKILL.md")):
-        if f.parent == SKILL:
+    for f in sorted([*MASTER.glob("*/SKILL.md"), *MASTER.glob("*/references/*.md")]):
+        if f.relative_to(MASTER).parts[0] == SKILL.name:
             continue
         for ln, line in enumerate(f.read_text(encoding="utf-8").split("\n"), 1):
             for m in re.finditer(r"collectStk`?[（(]?([^。；\n]{0,80})", line):
@@ -192,7 +196,7 @@ def check_downloaders() -> None:
 def _run_selftest(name: str, code: str) -> str | None:
     py = SKILLS / name / "scripts" / f"{name}.py"
     if not py.is_file():
-        return None
+        return f"{code} 找不到 {py.relative_to(REPO)}，{name} 的下載與自檢都不能用"
     try:
         r = subprocess.run([sys.executable, str(py), "selftest", "--offline"], capture_output=True,
                            text=True, encoding="utf-8", errors="replace", timeout=120)
@@ -234,9 +238,9 @@ def check_warnings(fix: bool) -> None:
 
 
 def selftest() -> int:
-    """在暫存資料夾測 E4 的偵測與 --fix：內容同步、多出的檔刪除、鏡像自己的 .env 保留。"""
-    global MASTER, MIRROR
-    old, bad = (MASTER, MIRROR), []
+    """在暫存資料夾測 E4 的偵測與 --fix（內容同步、多出的檔刪除、鏡像自己的 .env 保留）與 E2 的跨 skill 引用。"""
+    global MASTER, MIRROR, REPO
+    old, bad = (MASTER, MIRROR, REPO), []
     with tempfile.TemporaryDirectory() as tmp:
         MASTER, MIRROR = Path(tmp) / "a", Path(tmp) / "b"
         for p, text in ((MASTER / "x/SKILL.md", "new"), (MASTER / "x/scripts/s.py", "1"), (MIRROR / "x/SKILL.md", "old"),
@@ -252,10 +256,19 @@ def selftest() -> int:
         left = sorted(str(p.relative_to(MIRROR).as_posix()) for p in MIRROR.rglob("*") if p.is_file())
         if errors or left != ["x/.env", "x/SKILL.md", "x/scripts/s.py"]:
             bad.append(f"--fix 後鏡像內容不對：{left}（{errors}）")
-    MASTER, MIRROR = old
+        errors.clear()
+        MASTER, REPO = Path(tmp) / "c", Path(tmp)      # 別的 skill 的 references 引用不存在的章節也要抓到
+        ref = MASTER / "x/references/r.md"
+        ref.parent.mkdir(parents=True)
+        ref.write_text("見 collectStk §3.1\n見 collectStk §99.9\n", encoding="utf-8")
+        check_refs_other(defined_sections())
+        if len(errors) != 1 or "§99.9" not in errors[0]:
+            bad.append(f"references 的章節引用檢查不對：{errors}")
+        errors.clear()
+    MASTER, MIRROR, REPO = old
     for b in bad:
         print("FAIL", b)
-    print(f"selftest：{'FAIL' if bad else 'OK（2 個案例）'}")
+    print(f"selftest：{'FAIL' if bad else 'OK（3 個案例）'}")
     return 1 if bad else 0
 
 

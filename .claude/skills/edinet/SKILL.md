@@ -64,7 +64,7 @@ description: 用金融廳 EDINET API v2 下載日股（含 J-REIT 投資法人�
 - 只有 `download`：`--format pdf,xbrl,csv,english,attach`（逗號分隔，預設 `pdf` = 完整版報告書）。`csv` 是 XBRL→CSV 財務數據 zip，做數字分析最好用；`english` 是英文版，多數公司沒有。
 - 只有 `download`：`--out DIR`（預設：repo 根目錄下「代碼開頭、下一字不是數字」的唯一資料夾，如 `3445RS`；找不到就自動建 `{代碼}{社名}`）、`--no-create`（找不到資料夾時報錯）。
 
-結束碼：`0` 成功、`1` 一般錯誤（含 `verify` 有 ❌、`selftest` 有 FAIL）、`2` API key 錯誤、`3` 腳本 bug（`SCRIPT_BUG`）。
+結束碼：`0` 成功、`1` 一般錯誤（含 `verify` 有 ❌、`selftest` 有 FAIL）、`2` API key 錯誤、`3` 腳本 bug（`SCRIPT_BUG`）。參數打錯時也是 `2`，但只印 `usage:`、不寫錯誤報告 → 改參數重跑，不是 key 壞了。
 
 ## 3. API key 放哪裡
 

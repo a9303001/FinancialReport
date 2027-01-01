@@ -70,7 +70,7 @@ description: 用 SEC EDGAR 官方 API 下載美股（含 ADR／外國發行人�
 
 `lesson --section` 可用 `sec`、`company`、`naming`、`convert`（對應 lessons.md 的 A～D 節）。
 
-結束碼：`0` 成功、`1` 一般錯誤（含 `verify` 有 ❌、`selftest` 有 FAIL）、`2` 被 SEC 擋（`BLOCKED`）、`3` 腳本 bug（`SCRIPT_BUG`）。
+結束碼：`0` 成功、`1` 一般錯誤（含 `verify` 有 ❌、`selftest` 有 FAIL）、`2` 被 SEC 擋（`BLOCKED`）、`3` 腳本 bug（`SCRIPT_BUG`）。參數打錯時也是 `2`，但只印 `usage:`、不寫錯誤報告 → 改參數重跑，不是被擋。
 
 ## 3. User-Agent（SEC 規定）
 

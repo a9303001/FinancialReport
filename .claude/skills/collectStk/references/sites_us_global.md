@@ -32,7 +32,7 @@
 - **American City Business Journals** `bizjournals.com`（如 Washington Business Journal）[2026-12]
   - 做法：`firecrawl_scrape` 回 200 但正文在付費牆後，取 metadata（`publish-date`、`description`、`ta:card-*` 社群摘要）當摘要並註明付費牆；`WebFetch` 回「unable to fetch」。
   - 備援：正文改用 Exa `web_search_exa` 找同事件的地方電視台／校園報（FOX 5 DC、WJLA、GW Hatchet 可回全文）。
-- **Yahoo Finance（美股新聞）** [2026-12]
+- **Yahoo Finance（美股新聞）** [2027-01]
   - 做法：`curl -L` 或 `WebFetch` 抓 `finance.yahoo.com/quote/{代號}/news/`（約 12 則標題），單篇文章頁也可讀。
   - 補充：yfinance `get_yahoo_finance_news` 美股可用（UHS 實測回 10 則，含標題、摘要、網址，沒有發布時間；會混入同業新聞，要逐則核對），時間到單篇頁取。
   - 限制：其他市場曾回「No news found」或誤配同名人物，不用。
@@ -83,7 +83,7 @@
 - **版面**：要限定時用 `withinCommunity`（依序試 `wallstreetbets`、`stocks`、`investing` 或產業版）；不限定時是全站搜尋。
 - **取結果**：`get-dataset-items`（`fields: "title,communityName,postUrl,createdAt,authorName,upVotes,commentsCount"`，需要內文再取 `body`）。
 - **排除**：`AutoModerator` 制式文、純表情回覆、標題與內文都沒提到該公司的貼文；r/TickerWorth、r/EverHint 等是平台自動生成文，要標明。大型雇主（如 UHS）用公司全名搜尋會被 r/jobboardsearch 徵才機器人貼文洗版，一律排除 [2026-12]。
-- **無實質討論時** [2026-12]：用 `curl -L` 讀 `adanos.com/stocks/{代號}`（不加 `-L` 只拿到 308 轉址），取近 7 天 Reddit／X／News 各自的提及數佐證 ⭕。
+- **無實質討論時** [2027-01]：用 `curl -L` 讀 `adanos.com/stocks/{代號}`（不加 `-L` 只拿到 308 轉址），取近 7 天 Reddit／X／News 各自的提及數佐證 ⭕。
 - **成本與除錯** [2026-11]：約 20 秒完成、約 0.003 CU。失敗原因用 `ReadMcpResourceTool` 讀 `https://api.apify.com/v2/actor-runs/{runId}/log`。
 - **Actor 下架時**：用 Apify `search-actors`（keywords `Reddit posts`）挑月用量高、有評分的替代品。
 

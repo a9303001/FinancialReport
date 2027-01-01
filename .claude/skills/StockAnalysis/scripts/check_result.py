@@ -25,6 +25,7 @@ from __future__ import annotations
 import os
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]  # <REPO>/.claude/skills/StockAnalysis/scripts/check_result.py
@@ -39,7 +40,7 @@ FCF_READ_RE = re.compile(r"^- \*\*FCF 判讀[^*]*\*\*：\s*\S")
 # SKILL.md §3.3：已移除的指標（每股／每口／每單位 FCF 中位數，以及用它算的常態 FCF Yield）；「FCF Margin 中位數」不受影響
 FCF_MEDIAN_RE = re.compile(r"(每股|每口|每單位) ?FCF ?(的 ?)?([（(]?近? ?[5五] ?年[）)]? ?(的 ?)?)?中位|常態 ?FCF ?Yield")
 # SKILL.md §3.3.4：FCF 算式（FCF 還原小標，或「FY20XX：OCF … − CapEx …」逐年算式）只放第 12 段的「第 4 段：計算過程」
-FCF_CALC_RE = re.compile(r"^- \*\*[^*]*FCF[^*]*(還原|OCF − CapEx，)|^\s+- (FY\d{4}|TTM)[^：]*：.*OCF.*−.*(CapEx|CAPEX)")
+FCF_CALC_RE = re.compile(r"^- \*\*[^*]*FCF[^*]*(還原|OCF [−–-] CapEx，)|^\s+- (FY\d{4}|TTM)[^：]*：.*OCF.*[−–-].*(CapEx|CAPEX)")
 # SKILL.md §4.3：4.1 不寫計算過程。先拿掉每股口徑（每股 ÷ 15.20 億股），再找公式字樣、代入算式、CAGR 次方式；
 # 沒有代入數字的比率名稱（DPU ÷ EPU、NOI ÷ 取得價 5.6%）不算。
 SEC41_RE = re.compile(r"^### 4\.1 每股數據與必備數據")
@@ -148,6 +149,11 @@ def check_text(text: str, extra: int = 0) -> tuple[list[str], list[str], str]:
     # F01 時間戳
     if not lines or not TS_RE.match(lines[0]):
         fails.append("F01 第 1 行不是時間戳 `> **更新時間（Last Updated）：yyyy/MM/dd HH:mm:ss (UTC+8)**`（§4.1）")
+    else:
+        try:
+            datetime.strptime(lines[0].split("：", 1)[1][:19], "%Y/%m/%d %H:%M:%S")
+        except ValueError:
+            fails.append(f"F01 時間戳的日期或時間不存在：{lines[0][:60]}（§4.1）")
     n_ts = sum("更新時間（Last Updated）" in ln for ln in lines)
     if n_ts > 1:
         fails.append(f"F01 時間戳出現 {n_ts} 次，全檔只能 1 行（§4）")
@@ -607,6 +613,7 @@ def selftest() -> int:
         cases.append((name, any(x.startswith(code) for x in fs), fs))
 
     expect("缺時間戳", GOOD.split("\n", 1)[1], "F01")
+    expect("時間戳日期不存在", GOOD.replace("2026/12/02 09:15:00", "2026/13/45 09:15:00"), "F01")
     expect("缺主標題", GOOD.replace("# 測試公司（9999．東證）投資分析", "測試公司"), "F02")
     expect("段落順序錯", GOOD.replace("## 3. 利多與風險速覽", "## 13. 利多與風險速覽"), "F03")
     expect("段落標題改字", GOOD.replace("## 4. 關鍵數字", "## 4. 關鍵財務數據總覽"), "F03")
@@ -634,6 +641,7 @@ def selftest() -> int:
     expect("第 12 段沒有 FCF 算式", GOOD.replace(calc, "內容\n\n"), "F13")
     expect("FCF 算式放第 6 段", GOOD.replace("## 6. 深入分析\n\n內容", "## 6. 深入分析\n\n" + calc), "F13")
     expect("FCF 算式放第 4 段", GOOD.replace(read_line, read_line + calc), "F13")
+    expect("FCF 算式用半形減號也要擋", GOOD.replace(read_line, read_line + "  - FY2025：OCF 15.0 - CapEx 5.5 ＝ FCF 9.5\n"), "F13")
     expect("FCF 判讀只寫在第 12 段", GOOD.replace(read_line, "").replace(calc, read_line + calc), "F10")
     expect("仍有第 7 段公式還原", GOOD.replace("## 8. 財報", "## 7. 公式還原\n\n內容\n\n## 8. 財報"), "F03")
     expect("仍有第 13 段計算過程", GOOD + "\n## 13. 計算過程（給 AI 看）\n\n內容\n", "F03")

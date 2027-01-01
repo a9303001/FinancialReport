@@ -152,6 +152,12 @@ def duplicate_headings(text: str) -> list[str]:
     return [h for h, n in Counter(heads).items() if n > 1]
 
 
+def duplicate_bullets(text: str) -> list[str]:
+    """緊鄰兩條同一個粗體標籤的條列：兩邊改了同一條的數字時，merge=union 會兩條都留下，重複標題抓不到。"""
+    labels = [m.group(1) if (m := re.match(r"(\s*- \*\*[^*]+\*\*)", x)) else "" for x in unfenced(text).split("\n")]
+    return [a.strip() for a, b in zip(labels, labels[1:]) if a and a == b]
+
+
 def rotation(name: str, text: str) -> list[tuple[int, str]]:
     if name == "Routines_collectStk.md":
         return [(int(d), f) for d, f in re.findall(r"^\| (\d+) \|[^|]*\|[^|]*\| `([^`]+)` \|", text, re.M)]
@@ -211,6 +217,18 @@ def index_errors(text: dict[str, str], active: set[str], archived: set[str], rot
     return out
 
 
+def folder_errors(text: dict[str, str], folders: set[str]) -> list[str]:
+    """根目錄的非公司資料夾都要寫進 README 與 index；新增資料夾時最容易漏，AI 就不知道它存在。"""
+    return [f"{name}：沒有說明資料夾 {f}/" for name, t in text.items() for f in sorted(folders)
+            if f"{f}/" not in t and not (f.endswith("_state") and "<cc>_state/" in t)]
+
+
+def rule_file_errors(tracked: list[str]) -> list[str]:
+    """有 CLAUDE.md 時 Claude Code 就不讀 AGENTS.md；有 GEMINI.md 時 Gemini 會把規則載入兩次。"""
+    return [f"{f}：不可建立，共通規則只放 AGENTS.md" for f in tracked
+            if f.rpartition("/")[2] in ("CLAUDE.md", "CLAUDE.local.md", "GEMINI.md")]
+
+
 def config_errors(text: dict[str, str], tracked: list[str], exists=lambda f: (REPO / f).exists()) -> list[str]:
     """設定檔：JSON 合法、MCP 兩份相同且引用的檔存在、權限規則有效不重複、個人設定沒進 git。"""
     out, data = [], {}
@@ -257,13 +275,16 @@ def cmd_check(_: argparse.Namespace) -> int:
         p = REPO / rel
         fails += size_errors(rel, text) + ref_errors(rel, text, sections)
         fails += [f"{rel}：重複標題「{h}」" for h in duplicate_headings(text)]
+        fails += [f"{rel}：緊鄰兩條相同標籤「{b}」" for b in duplicate_bullets(text)]
         if re.search(r"^(<{7} |>{7} |={7}$)", text, re.M):
             fails.append(f"{rel}：殘留 merge 衝突標記")
         if p.name == "SKILL.md":
             fails += [f"{rel}：{e}" for e in frontmatter_errors(p.parent.name, text)]
     conf = {n: read(REPO / n) for n in (".mcp.json", ".claude/mcp_config.json", ".claude/settings.json")}
-    ls = subprocess.run(["git", "-C", str(REPO), "ls-files", ".claude", ".agents"], capture_output=True, text=True)
-    fails += config_errors(conf, ls.stdout.split("\n"))
+    ls = subprocess.run(["git", "-C", str(REPO), "-c", "core.quotepath=off", "ls-files"],
+                        capture_output=True, text=True, encoding="utf-8")
+    tracked = ls.stdout.split("\n")
+    fails += config_errors(conf, tracked) + rule_file_errors(tracked)
     tables = {n: rotation(n, read(REPO / n))
               for n in ("Routines_collectStk.md", "Routines_StockAnalysis.md", "index.md")}
     base = tables["Routines_collectStk.md"]
@@ -271,8 +292,11 @@ def cmd_check(_: argparse.Namespace) -> int:
         fails.append("Routines_collectStk.md 解析不到輪替表")
     fails += [f"{n} 輪替表與 Routines_collectStk.md 不同：{sorted(set(t) ^ set(base))[:6] or '順序不同'}"
               for n, t in tables.items() if t != base]
-    fails += index_errors({n: read(REPO / n) for n in ("index.md", "README.md", "llms.txt")},
-                          *company_dirs(), len({f for _, f in base}))
+    active, archived = company_dirs()
+    fails += index_errors({n: texts[n] for n in ("index.md", "README.md", "llms.txt")},
+                          active, archived, len({f for _, f in base}))
+    top = {t.split("/")[0] for t in tracked if "/" in t and not t.startswith(".")}
+    fails += folder_errors({n: texts[n] for n in ("index.md", "README.md")}, top - active)
     with ThreadPoolExecutor(len(SELF_CHECKS)) as ex:
         for name, rc, msg in ex.map(run_check, SELF_CHECKS):
             print(f"{'PASS' if rc == 0 else 'FAIL'}  {name}（rc={rc}）{msg}")
@@ -405,7 +429,7 @@ def unused(text: str, archived: list[str], used: set[str], today: date) -> list[
 
 def cmd_unused(_: argparse.Namespace) -> int:
     active = {f for _, f in rotation("Routines_collectStk.md", read(REPO / "Routines_collectStk.md"))}
-    dirs = [REPO / f for f in active] + sorted(REPO.glob("*_state")) + [REPO / "Analysis"]
+    dirs = [REPO / f for f in active] + sorted(REPO.glob("*_state")) + [REPO / "Analysis", REPO / "IndexChart"]
     used: set[str] = set()
     for d in dirs:
         for p in d.rglob("*.md"):
@@ -484,6 +508,12 @@ def cmd_selftest(_: argparse.Namespace) -> int:
         (config_errors(good, [".claude/settings.json"], lambda f: True), []),
         (len(config_errors(broken, [".agents/settings.local.json"], lambda f: False)), 6),
         (len(config_errors({".mcp.json": "{"}, [])), 1),
+    ]
+    cases += [
+        (folder_errors({"a.md": "`Log/`、`<cc>_state/`"}, {"Log", "jp_state", "New"}), ["a.md：沒有說明資料夾 New/"]),
+        (duplicate_bullets("- **甲**：32 家\n- **甲**：31 家\n- **乙**：1\n"), ["- **甲**"]),
+        (rule_file_errors(["AGENTS.md", ".claude/CLAUDE.md", "x/GEMINI.md"]),
+         [f"{f}：不可建立，共通規則只放 AGENTS.md" for f in (".claude/CLAUDE.md", "x/GEMINI.md")]),
     ]
     bad = [i for i, (got, want) in enumerate(cases, 1) if got != want]
     for i in bad:

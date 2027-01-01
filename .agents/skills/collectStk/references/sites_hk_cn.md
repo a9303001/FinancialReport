@@ -11,7 +11,7 @@
 
 - **HKEXnews 披露易** [2026-11]
   - 做法：**港股財報與公告第一站**，有官方 JSON API，一律用 `hkexnews` skill（財報 `download`、任意公告 `search`／`fetch`）；API 細節與經驗庫都在該 skill。
-- **HKEX 權益披露** `di.hkex.com.hk` [2026-12]
+- **HKEX 權益披露** `di.hkex.com.hk` [2027-01]
   - 做法：SSR，`curl` 可讀。入口 `NSSrchCorpList.aspx?sa1=cl&scsd=dd/mm/yyyy&sced=dd/mm/yyyy&sc={5碼}&src=MAIN&lang=EN` → `NSAllFormList.aspx` → 明細 `NSForm2.aspx` / `NSForm3A.aspx?fn=...`。核實「大股東增持」類新聞最準。
   - 判讀：入口頁的「Total records: 1」是找到 1 家公司，不是 1 筆申報；申報筆數要看 `NSAllFormList.aspx` 頁尾的「Total records」。
   - 交易代碼 3104「Services」：以單位支付酬金，不是自掏腰包買進。
@@ -19,7 +19,7 @@
   - 董事 Form 3A 代碼 1101「purchased」不一定是自掏腰包：先看第 34 欄 Supplementary information，寫「vested … Key Employee Share Purchase Plan」就是員工持股計畫歸屬（例：02318 馬明哲 2026-12-16）。
   - 投行長倉（UBS、JPMorgan）單日跳升要連看隔日申報：02318 的 UBS 12-15 為 8.09%、12-16 即回到 6.96%，媒體只報前半段會誤導。
   - 代碼 1201「sale」搭代價 3102「Assets other than cash」：要看大股東 Form 2 第 27 欄 Supplementary information（例：春泉管理人以基金單位派實物股息）；新浪／智通自動快訊一律寫成「減持」，不可直接當市場拋售。
-- **東方財富公告 API** `np-anotice-stock.eastmoney.com/api/security/ann?sr=-1&page_size=40&page_index=1&ann_type=A&client_source=web&stock_list={A股代碼}` [2026-12]
+- **東方財富公告 API** `np-anotice-stock.eastmoney.com/api/security/ann?sr=-1&page_size=40&page_index=1&ann_type=A&client_source=web&stock_list={A股代碼}` [2027-01]
   - 做法：**A 股公告／季報第一站**（子公司為 A 股時也適用，如 3445 ↔ 688432），JSON，`curl` 可讀；取 `list[].notice_date`、`art_code`、`title`。
   - 限制：帶其他網域的 `Referer`（例：`finance.sina.com.cn`）會回 HTTP 567，所以不加 `Referer`。
   - PDF：`https://pdf.dfcfw.com/pdf/H2_{art_code}_1.pdf`，`curl` 可直接下載、`pdftotext` 0 個 `(cid:`。
@@ -28,7 +28,7 @@
 
 ### 新聞與報價
 
-- **AAStocks** [2026-12]
+- **AAStocks** [2027-01]
   - 列表：`curl -L` 抓 `aastocks.com/tc/stocks/analysis/stock-aafn/{代號}/0/hk-stock-news/1`（SSR，約 20 則；`http://` 會 302）。
   - 單篇：`.../stock-aafn-con/{代號}/{來源}/{ID}/hk-stock-news`，正文就在 SSR HTML（`og:description` 只有約 50 字，不要只取它）。
   - 異動快訊：`aastocks.com/tc/stocks/news/aamm-content/{id}/price-dropped`（`id` 前 6 碼為 yyMMdd）不在個股新聞列表內 → 用 `WebSearch`「{公司名} {代號} 急跌 {月日}」找網址，`curl -L` 可取標題與分鐘級時間；約 3 週後頁面只剩框架，只能引用搜尋標題。
@@ -40,7 +40,7 @@
   - 限制：只列最新 20 則（財報後熱門期約 1~2 天，冷門期約 1 個月），較早期間改看 AAStocks／股吧；很多連結只指向騰訊通用殼頁（無文章 ID）；智通回購/CCASS 快訊偶爾漏日，要與 HKEX 披露交叉核對。
 - **富途內文與個股頁** `news.futunn.com/hk/post/*`、`/quote`、`/announcement` [2026-10]
   - 做法：都是 JS 外殼，內文用 Playwright 可取全文（MT Newswires 文章仍需登入）；渲染出的發文時間是 UTC，+8 小時才是香港時間。`/community` 導向登入頁。
-- **新浪港股新聞** `stock.finance.sina.com.cn/hkstock/news/{代號}.html` [2026-12]
+- **新浪港股新聞** `stock.finance.sina.com.cn/hkstock/news/{代號}.html` [2027-01]
   - 做法：SSR，`curl`（gb18030 解碼）可讀，含券商研報標題。研報頁 `stock.finance.sina.com.cn/stock/go.php/vReport_Show/kind/search/rptid/{id}/`（SSR，gb18030）正文在 `div.blk_container`、機構/研究員/日期在 `div.creab`。
   - 報價：`curl -H "Referer: https://finance.sina.com.cn" https://hq.sinajs.cn/list=rt_hk{5碼}`（gb18030），逗號分隔依序為英文名、中文名、開、前收、高、低、現價、漲跌、漲跌%、買、賣、成交額、成交量…日期、時間；yfinance 港股最新一日 OHLC 常為空值，用它補。
   - 限制：只列約 30 則（財報後熱門期約 2 天，冷門期約 1 個月）。
@@ -66,7 +66,7 @@
 - **雪球** `xueqiu.com/S/{代號}` [2026-12]
   - 做法：照 §5.6（`firecrawl_scrape` stealth 可取討論流）。
   - 無效路徑：Apify `rag-web-browser` 只拿到 WAF JS 外殼；Playwright 回 HTTP 567「请求异常已被安全策略拦截」；Bright Data 個股頁逾時或只回行情框。
-- **東方財富股吧** `guba.eastmoney.com` [2026-12]：第一頁是 SSR，但會連續回空殼 → 照 §5.5。
+- **東方財富股吧** `guba.eastmoney.com` [2027-01]：第一頁是 SSR，但會連續回空殼 → 照 §5.5。
 - **LIHKG** [2026-12]
   - 做法：**先用 `firecrawl_scrape`**（basic、`waitFor: 4000`、markdown）抓 `lihkg.com/search?q={關鍵字}&sort=desc_create_time`，可取標題、作者、相對時間（「N 個月前」）與頁數。
   - 限制：`curl` 只拿到 JS 外殼；Playwright 開搜尋頁與頁內 `api_v2` 都回 403 Cloudflare；`api_v2` 直接打回 `error_code 5` → Firecrawl 不可用就記 ❌，不再試其他工具。

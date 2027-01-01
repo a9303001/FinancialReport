@@ -10,6 +10,7 @@
   1. 大小 < 10KB → FAIL（多半是封鎖頁或殘檔）
   2. `(cid:` 次數 ≥ 50 或佔比 ≥ 5% → FAIL（字型缺字，無法修復，改抓英文版或換來源）
   3. 前 15,000 字（約前 4 頁）找不到任何一個 --names → FAIL（抓錯公司）
+     英數名稱要整個字相符（CF 不會誤中 CFO、2881 不會誤中 12881）；Inc.、Ltd. 這類法人字尾不算公司名
   4. 刪除指向暫存 pdf_images/ 的圖片連結行（就地修改）
   5. 有 --source 且檔頭沒有來源註記 → 在第一行插入 `<!-- Source: ... -->`
 只回報、不刪檔：FAIL 的檔由 AI 依 §7.2 處置並寫進報告 §4。結束碼：全部 PASS = 0，否則 1。
@@ -28,6 +29,19 @@ IMG_RE = re.compile(r"^\s*!\[[^\]]*\]\([^)]*pdf_images[^)]*\)\s*$")
 def _norm(s: str) -> str:
     import unicodedata
     return unicodedata.normalize("NFKC", s).lower()
+
+
+# 「CF Industries Holdings, Inc.」以逗號切開會多出「Inc.」，任何美股財報都有，不可當成公司名
+GENERIC = {"inc", "ltd", "limited", "llc", "plc", "corp", "corporation", "co", "co.,ltd", "s.a", "n.v", "lp", "l.p"}
+
+
+def _has_name(name: str, head: str) -> bool:
+    """name 是否出現在 head（已 _norm）。頭尾是英文字母或數字時，同類字元不可相連。"""
+    n = _norm(name).strip()
+    if not n or n.rstrip(".") in GENERIC:
+        return False
+    edge = lambda c: "[a-z]" if c.isascii() and c.isalpha() else r"\d" if c.isdigit() else "(?!)"
+    return re.search(f"(?<!{edge(n[0])}){re.escape(n)}(?!{edge(n[-1])})".replace("(?<!(?!))", ""), head) is not None
 
 
 def check(p: Path, names: list[str], source: str | None) -> tuple[bool, list[str]]:
@@ -62,9 +76,9 @@ def check(p: Path, names: list[str], source: str | None) -> tuple[bool, list[str
         notes.append(f"CID {len(hits)} 次（未達門檻）")
     if names:
         head = _norm(text[:15000])
-        if not any(_norm(n) in head for n in names if n.strip()):
+        if not any(_has_name(n, head) for n in names):
             ok = False
-            notes.append("FAIL 前 15,000 字找不到公司名稱／代碼：" + "、".join(names))
+            notes.append("FAIL 前 15,000 字找不到公司名稱／代碼：" + "、".join(names) + "（刪檔前先確認 --names 含檔內語言的公司全名）")
     else:
         notes.append("注意：沒給 --names，沒檢查是不是抓錯公司")
     return ok, notes
@@ -77,7 +91,9 @@ def selftest() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp)
         cases = [("good", body, ["OATアグリオ"], True), ("wrong_company", body, ["Toyota"], False),
-                 ("too_small", "短", [], False), ("cid", body + "(cid:12)" * 60, ["OAT"], False)]
+                 ("too_small", "短", [], False), ("cid", body + "(cid:12)" * 60, ["OAT"], False),
+                 ("short_ticker", "Our CFO, 12881 units, Widget, Inc.\n" + body, ["CF Industries", "Inc.", "CF", "2881"], False),
+                 ("ticker_ok", "(NYSE: CF) HK2881\n" + body, ["CF"], True), ("code_ok", "HK2881\n" + body, ["2881"], True)]
         for name, text, names, want in cases:
             f = d / f"{name}.md"
             f.write_text(text, encoding="utf-8")
@@ -93,7 +109,7 @@ def selftest() -> int:
             bad.append("來源標頭或圖片連結處理不對")
     for b in bad:
         print(f"FAIL {b}")
-    print(f"selftest：{'FAIL' if bad else 'OK（5 個案例）'}")
+    print(f"selftest：{'FAIL' if bad else 'OK（8 個案例）'}")
     return 1 if bad else 0
 
 
