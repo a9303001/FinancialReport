@@ -1,4 +1,4 @@
-> **更新時間（Last Updated）：2027/01/01 19:33:06 (UTC+8)**
+> **更新時間（Last Updated）：2027/01/01 19:36:41 (UTC+8)**
 
 # 全球股市 CAPE、三地 REIT 估值與五地實質房價長期圖表（IndexChartResult）
 
@@ -108,7 +108,7 @@
 
 - **美股 REIT（`IndexChart/reit_us.png`）**：
   - 殖利率（30.0 年：1996-12 ～ 2026-12，361 筆）：Nareit `https://www.reit.com/sites/default/files/returns/MonthlyHistoricalReturns.xls`（Sheet `Index Data` Col 27）。
-  - 風險文字引用的 10 年美債利率（不入圖）：FRED `GS10`（`https://fred.stlouisfed.org/graph/fredgraph.csv?id=GS10`）；本輪核對（2027-01-01）最新為 `2026-11: 4.97%`（`Next Release Date: Jan 4, 2027`）。
+  - 風險文字引用的 10 年美債利率（不入圖）：FRED `GS10`（`https://fred.stlouisfed.org/graph/fredgraph.csv?id=GS10`）；本輪核對（2027-01-01）最新為 `2026-11: 4.97%`（`Next Release Date: Jan 4, 2027`），日資料 `DGS10` 2026-12-30 為 `5.06%`。
   - P/B（26.5 年：2000 Q1 ～ 2026 Q3，107 筆）：Nareit T-Tracker `REIT_Industry_Tracker_2026Q3.xlsx`（官網最新仍為 `Q3:2026`），取 `All Equity REITs` 之 `Debt/Book Assets`（$d_b$）、`Debt/Market Assets`（$d_m$）、`Shareholders Equity (Total)/Assets`（$e_b$），百分比轉小數後依 $\text{P/B} = \frac{1 - d_m}{d_m} \cdot \frac{d_b}{e_b}$ 計算；T-Tracker 歷史始於 2000 Q1。
 - **日股 J-REIT（`IndexChart/reit_jp.png`）**：
   - P/NAV（24.8 年：2002-02 ～ 2026-11，298 筆）與預期殖利率（25.2 年：2001-09 ～ 2026-11，303 筆）：ARES 官方 Databook（自 `https://www.ares.or.jp/action/jreit/` 動態擷取 `ares_jreit_databook_20261130.xlsx`，Sheet `マーケット指標` Col 12、13）；市場於 2001-09 創立。本輪核對官網最新仍為 `ARES J-REIT Databook（2026年11月）`。
@@ -132,10 +132,11 @@
 <a id="ai-4"></a>
 ### 3.4 排程執行紀錄、腳本指令與下輪待辦
 
-- **本輪排程狀態（2027/01/01 19:33:06 (UTC+8)）**：
-  - **結論：移除「殖利率 ÷ 公債利率」比值（使用者要求）**。三張 REIT 圖由三面板改為兩面板（P/B 或 P/NAV、殖利率），`summary_stats.json` 的 `ratio` 欄位與 FRED GS10、MOF JGB、HKMA 10Y 抓取程式一併刪除；以 `generate_charts.py --only reit` 重繪（`errors: []`）。
-  - **較上輪異動**：美股 REIT 殖利率新增 `2026-12: 3.74%`（上輪 `2026-11: 3.73%`）；日、港 REIT 的 P/B、P/NAV 與殖利率統計不變。CAPE 與房價圖本輪未重跑，沿用 2027/01/01 16:24:24 (UTC+8) 那輪的圖與數字。
-  - **目視驗收**：已檢查重繪的 `reit_jp.png`、`reit_hk.png`、`reit_us.png`，繁體中文無方框、標籤無裁切、美股 REIT P/B 大於 0（`2.03x`）。
+- **本輪排程狀態（2027/01/01 19:36:41 (UTC+8)）**：
+  - **結論：本輪無新增期別**。13 張圖連線重繪，最新期別與數值皆與上一輪（`2027/01/01 19:33:06 (UTC+8)`）相同，`errors: []`，自測 `OK (11/11)`。
+  - **腳本修正**：首次執行時 TWSE 因併發過高回 HTTP 307，漏抓的年份被年平均頂替，台股 CAPE 誤算為 `40.361` 卻回報 0 錯誤（該版未發布）。已改為低併發＋補抓，2003 年起仍缺月就報錯並保留舊圖；重跑後回到 `39.235`，與 Siblis `39.0` 吻合。
+  - **沿用的版面調整**：2027-01-01 起三張 REIT 圖為兩面板（P/B 或 P/NAV、殖利率），依使用者要求不放「殖利率 ÷ 公債利率」比值。
+  - **目視驗收**：已檢查本輪重繪有異動的 5 張 CAPE 與 5 張實質房價圖，繁體中文無方框、標籤無裁切；3 張 REIT 圖與上一輪相同（上一輪已目視檢查）。
   - **跨報告核對**：已核對 `hk_state/AnalysisResult.md`（2026/12/29）與 `jp_state/AnalysisResult.md`（2026/12/31），口徑差異已於 §3.2 註明，無矛盾。
 - **排程執行指令**：
   - 離線自測：`python3 IndexChart/material/generate_charts.py --selftest`

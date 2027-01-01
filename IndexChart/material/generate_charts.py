@@ -289,6 +289,18 @@ def load_cape_us() -> tuple[list[tuple[float, float, str]], str]:
     return pts, "Robert Shiller（Yale / shillerdata.com ie_data.xls）"
 
 
+def _check_monthly_complete(have: set[tuple[int, int]], now_yr: int, now_mon: int) -> None:
+    """TWSE 月報自 2003-01 起須連續，且最新月不得落後超過 3 個月（避免漏抓卻回報成功）。"""
+    last = max(have, default=(0, 0))
+    missing = [
+        fmt_ym(y, m) for y in range(2003, last[0] + 1) for m in range(1, 13)
+        if (y, m) <= last and (y, m) not in have
+    ]
+    lag = (now_yr - last[0]) * 12 + (now_mon - last[1])
+    if missing or lag > 3:
+        raise RuntimeError(f"TWSE 月報不完整：缺 {len(missing)} 個月 {missing[:3]}，最新 {fmt_ym(*last)}")
+
+
 def load_cape_tw(cpi: dict[tuple[int, int], float]) -> tuple[list[tuple[float, float, str]], str]:
     monthly: dict[tuple[int, int], tuple[float, float]] = {}
     annual: dict[int, tuple[float, float]] = {}
@@ -350,8 +362,21 @@ def load_cape_tw(cpi: dict[tuple[int, int], float]) -> tuple[list[tuple[float, f
         except Exception:
             return yr, None
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+    # TWSE 併發太高會回 307 限流：首輪低併發，漏抓的年份再逐一補抓
+    def _missing_years() -> list[int]:
+        return [y for y in range(2003, now_yr - 1) if any((y, m) not in monthly for m in range(1, 13))]
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
         for yr, raw in ex.map(_fetch_yr, range(2003, now_yr)):
+            if raw:
+                parse_c02001(raw, yr)
+    for wait in (3, 6, 10):
+        todo = _missing_years()
+        if not todo:
+            break
+        time.sleep(wait)
+        for yr in todo:
+            raw = _fetch_yr(yr)[1]
             if raw:
                 parse_c02001(raw, yr)
 
@@ -370,6 +395,9 @@ def load_cape_tw(cpi: dict[tuple[int, int], float]) -> tuple[list[tuple[float, f
                     break
         except Exception:
             pass
+
+    # 2003 年起必須是真正的月資料；缺月時若用年平均頂替，CAPE 會算錯，所以直接報錯、保留舊圖
+    _check_monthly_complete(set(monthly), now_yr, dt.datetime.now(TZ8).month)
 
     for yr in sorted(annual):
         if (yr, 12) not in monthly:
@@ -992,7 +1020,15 @@ def selftest() -> int:
     assert SINYI_CSV.exists(), f"缺少 {SINYI_CSV}"
     pb_check = ((1.0 - 0.3475) / 0.3475) * (0.4848 / 0.4486)
     assert 2.0 < pb_check < 2.1
-    log("selftest: OK (10/10)")
+    full = {(y, m) for y in range(2003, 2027) for m in range(1, 13)} - {(2026, 12)}
+    _check_monthly_complete(full, 2027, 1)
+    for bad in (full - {(2019, m) for m in range(1, 13)}, {k for k in full if k[0] < 2026}):
+        try:
+            _check_monthly_complete(bad, 2027, 1)
+        except RuntimeError:
+            continue
+        raise AssertionError("漏抓月份應報錯")
+    log("selftest: OK (11/11)")
     return 0
 
 
