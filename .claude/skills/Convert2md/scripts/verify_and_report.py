@@ -8,7 +8,7 @@
   最後刪 <SCRATCH>/pdf_images/。只用標準函式庫。
 """
 import json, os, re, shutil, subprocess, sys, tempfile
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 MIN_CHARS = 200  # 不含空白與圖片連結；掃描檔沒有文字層時只會轉出零星字，此時刪來源會遺失內容
 CID_RE = re.compile(r'\(cid:\d+\)')
@@ -71,7 +71,7 @@ def table(header, rows):
 def report_text(data, ok, empty, cid_fail):
     name = os.path.basename
     L = ["# PDF 轉換總結報告", "",
-         f"產生時間：{datetime.now():%Y-%m-%d %H:%M:%S}", "",
+         f"產生時間：{datetime.now(timezone(timedelta(hours=8))):%Y-%m-%d %H:%M:%S}（台北時間）", "",
          "轉換工具：PDF `pymupdf4llm-mcp` / `convert_pdf_to_markdown`；HTML `Convert2md/scripts/html2md.py`", "",
          f"掃描範圍：`{data.get('scope', data['repo'])}`", "", "## 統計", ""]
     L += table(["指標", "數量"], [

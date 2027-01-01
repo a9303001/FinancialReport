@@ -14,7 +14,7 @@
 # [{代碼} {公司名稱}] 輿情與新聞整理 ({YYYY}/{MM})
 
 - **分析月份**：YYYY/MM
-- **資料範圍**：YYYY-MM-DD ~ YYYY-MM-DD
+- **資料範圍**：YYYY-MM-DD ~ YYYY-MM-DD（更早的已收錄在 `{YYYY}_PublicOpinion.md` 時寫明）
 - **最後更新**：YYYY-MM-DD HH:MM
 
 ---
