@@ -1161,14 +1161,19 @@ def verify_result() -> int:
         if not p.exists() or p.stat().st_size < 20_000:
             fails.append(f"圖檔不存在或過小：{p}")
 
-    # 驗證「人看與圖表置頂、AI 資料全收最底」：所有圖檔必須出現在 AI 區塊標題之前
+    # 驗證「全部圖片放最上面、人看判讀居中、AI 資料全收最底」
+    sec2 = re.search(r"^##\s+二、", md, re.M)
     ai_sec = re.search(r"^##\s+.*🤖\s*給\s*AI\s*看", md, re.M)
+    if not sec2:
+        fails.append("缺少「## 二、」人看文字判讀章節")
     if not ai_sec:
         fails.append("缺少底部「🤖 給 AI 看」章節")
-    else:
-        after_ai = md[ai_sec.start():]
-        if re.search(r"!\[[^\]]*\]\(", after_ai):
-            fails.append("AI 區不應放圖表（圖表必須全數置於上方人看區）")
+    if sec2:
+        imgs_before_sec2 = re.findall(r"!\[[^\]]*\]\(([^)]+)\)", md[:sec2.start()])
+        if len(imgs_before_sec2) != 13:
+            fails.append(f"全部 13 張 PNG 必須放在最上方第一章（目前在「## 二、」之前僅有 {len(imgs_before_sec2)} 張）")
+    if ai_sec and re.search(r"!\[[^\]]*\]\(", md[ai_sec.start():]):
+        fails.append("AI 區不應放圖表（圖表必須全數置頂）")
 
     links = re.findall(r"\[[^\]]+\]\(#(ai-\d+)\)", md)
     anchors = re.findall(r'<a id="(ai-\d+)"></a>', md)
