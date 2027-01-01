@@ -1,5 +1,5 @@
 {
-  "generated_at_utc8": "2027/01/01 14:51:31 (UTC+8)",
+  "generated_at_utc8": "2027/01/01 16:23:01 (UTC+8)",
   "cape": {
     "us": {
       "count": 361,
@@ -292,5 +292,6 @@
       "from_hi_pct": -3.8,
       "yoy_pct": -2.4
     }
-  }
+  },
+  "errors": []
 }
