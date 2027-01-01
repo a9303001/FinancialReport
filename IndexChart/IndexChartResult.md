@@ -1,4 +1,4 @@
-> **更新時間（Last Updated）：2027/01/01 16:24:24 (UTC+8)**
+> **更新時間（Last Updated）：2027/01/01 19:33:06 (UTC+8)**
 
 # 全球股市 CAPE、三地 REIT 估值與五地實質房價長期圖表（IndexChartResult）
 
@@ -20,13 +20,13 @@
 
 ![美國標普 500 席勒本益比（US CAPE）](cape_us.png)
 
-### 1.2 港、美、日不動產投資信託（REIT）估值與公債利率比值
+### 1.2 港、美、日不動產投資信託（REIT）估值
 
-![香港 REIT 籃子：P/B、殖利率與公債利率比值](reit_hk.png)
+![香港 REIT 籃子：P/B 與殖利率](reit_hk.png)
 
-![美國權益型 REIT：P/B、殖利率與公債利率比值](reit_us.png)
+![美國權益型 REIT：P/B 與殖利率](reit_us.png)
 
-![日本 J-REIT：P/NAV、殖利率與公債利率比值](reit_jp.png)
+![日本 J-REIT：P/NAV 與殖利率](reit_jp.png)
 
 ### 1.3 五地實質房價指數（已扣通膨，2010 年平均＝100）
 
@@ -59,16 +59,16 @@
 
 > 🤖 給 AI 看：[五大股市 CAPE 資料來源、未滿 30 年說明與自算核對](#ai-1)
 
-### 2.2 港、美、日 REIT 估值與公債利率比值判讀
+### 2.2 港、美、日 REIT 估值判讀
 
-- **港股 REIT（前五大市值加權籃子）**：股價淨值比（P/B）17.5 年最新 **0.56 倍**（中位 0.78 倍，第 16 百分位）｜殖利率 19.1 年最新 **6.52%**（中位 7.32%）｜殖利率 ÷ 港 10Y 公債最新 **1.66 倍**（中位 3.77 倍，第 **3** 百分位）。
-  - 利多：淨值打 5.6 折折價極深、民生商場出租穩健且具互聯互通中長期題材；風險：相對港府 10 年公債優勢落入歷史第 3 百分位，利率綁定美元且商辦與內地商用物業空置仍高。
-- **美股 REIT（FTSE Nareit All Equity REITs）**：P/B 26.5 年最新 **2.03 倍**（中位 2.18 倍，美國會計準則 GAAP 建築折舊使常態高於 1 倍）｜殖利率 30.0 年最新 **3.73%**（中位 4.00%）｜殖利率 ÷ 美 10Y 公債最新 **0.75 倍**（中位 1.34 倍，第 **1** 百分位）。
-  - 利多：涵蓋資料中心、電信塔、物流與醫療等多元成長業態，營運資金（FFO）與同店淨營運收益（NOI）品質領先；風險：殖利率低於 10 年美債（比值逼近 2007 年初 0.71 倍低點），高利率同時推升再融資成本並排擠買盤。
-- **日股 REIT（J-REIT 全市場）**：股價淨資產比（P/NAV）24.8 年最新 **0.74 倍**（中位 1.06 倍，第 **5** 百分位）｜殖利率 25.2 年最新 **5.75%**（中位 4.11%，第 **91** 百分位）｜殖利率 ÷ 日 10Y 公債最新 **2.12 倍**（中位 4.41 倍，第 **12** 百分位；2016–2022 負／近零利率遮罩）。
-  - 利多：資產打 7.4 折且殖利率處歷史高檔，東京核心商辦低空置與公開收購（TOB）帶動資產重估；風險：日銀升息使 10 年與 30 年公債創近三十年新高，壓縮利差倍數並墊高換約利息成本。
+- **港股 REIT（前五大市值加權籃子）**：股價淨值比（P/B）17.5 年最新 **0.56 倍**（中位 0.78 倍，第 16 百分位）｜殖利率 19.1 年最新 **6.52%**（中位 7.32%，第 31 百分位）。
+  - 利多：淨值打 5.6 折折價極深、民生商場出租穩健且具互聯互通中長期題材；風險：殖利率已低於 19 年中位數，利率綁定美元且商辦與內地商用物業空置仍高。
+- **美股 REIT（FTSE Nareit All Equity REITs）**：P/B 26.5 年最新 **2.03 倍**（中位 2.18 倍，美國會計準則 GAAP 建築折舊使常態高於 1 倍）｜殖利率 30.0 年最新 **3.74%**（中位 4.00%，第 30 百分位）。
+  - 利多：涵蓋資料中心、電信塔、物流與醫療等多元成長業態，營運資金（FFO）與同店淨營運收益（NOI）品質領先；風險：殖利率低於約 5% 的 10 年美債，高利率同時推升再融資成本並排擠買盤。
+- **日股 REIT（J-REIT 全市場）**：股價淨資產比（P/NAV）24.8 年最新 **0.74 倍**（中位 1.06 倍，第 **5** 百分位）｜殖利率 25.2 年最新 **5.75%**（中位 4.11%，第 **91** 百分位）。
+  - 利多：資產打 7.4 折且殖利率處歷史高檔，東京核心商辦低空置與公開收購（TOB）帶動資產重估；風險：日銀升息使 10 年與 30 年公債創近三十年新高，壓縮與公債的利差並墊高換約利息成本。
 
-> 🤖 給 AI 看：[三地 REIT 資料來源、公式與利率處理細節](#ai-2)
+> 🤖 給 AI 看：[三地 REIT 資料來源、公式與核對](#ai-2)
 
 ### 2.3 五地實質房價指數（已扣通膨）判讀
 
@@ -104,21 +104,18 @@
   - 本輪核對（2027-01-01）：頁面載明 `Data through 30 November 2026 · Next update 10 Jan 2027`（恒指 CAPE `9.39`、Trailing P/E `11.74`、Forward P/E `9.55`）。
 
 <a id="ai-2"></a>
-### 3.2 三地 REIT 來源、計算公式與利率處理
+### 3.2 三地 REIT 來源、計算公式與核對
 
 - **美股 REIT（`IndexChart/reit_us.png`）**：
-  - 殖利率（30.0 年：1996-11 ～ 2026-11，361 筆）：Nareit `https://www.reit.com/sites/default/files/returns/MonthlyHistoricalReturns.xls`（Sheet `Index Data` Col 27）。
-  - 10 年公債利率：FRED `GS10`（`https://fred.stlouisfed.org/graph/fredgraph.csv?id=GS10`）；本輪核對（2027-01-01）最新為 `2026-11: 4.97%`（`Next Release Date: Jan 4, 2027`）。
+  - 殖利率（30.0 年：1996-12 ～ 2026-12，361 筆）：Nareit `https://www.reit.com/sites/default/files/returns/MonthlyHistoricalReturns.xls`（Sheet `Index Data` Col 27）。
+  - 風險文字引用的 10 年美債利率（不入圖）：FRED `GS10`（`https://fred.stlouisfed.org/graph/fredgraph.csv?id=GS10`）；本輪核對（2027-01-01）最新為 `2026-11: 4.97%`（`Next Release Date: Jan 4, 2027`）。
   - P/B（26.5 年：2000 Q1 ～ 2026 Q3，107 筆）：Nareit T-Tracker `REIT_Industry_Tracker_2026Q3.xlsx`（官網最新仍為 `Q3:2026`），取 `All Equity REITs` 之 `Debt/Book Assets`（$d_b$）、`Debt/Market Assets`（$d_m$）、`Shareholders Equity (Total)/Assets`（$e_b$），百分比轉小數後依 $\text{P/B} = \frac{1 - d_m}{d_m} \cdot \frac{d_b}{e_b}$ 計算；T-Tracker 歷史始於 2000 Q1。
 - **日股 J-REIT（`IndexChart/reit_jp.png`）**：
   - P/NAV（24.8 年：2002-02 ～ 2026-11，298 筆）與預期殖利率（25.2 年：2001-09 ～ 2026-11，303 筆）：ARES 官方 Databook（自 `https://www.ares.or.jp/action/jreit/` 動態擷取 `ares_jreit_databook_20261130.xlsx`，Sheet `マーケット指標` Col 12、13）；市場於 2001-09 創立。本輪核對官網最新仍為 `ARES J-REIT Databook（2026年11月）`。
-  - 10 年公債利率：日本財務省（MOF）`https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/historical/jgbcme_all.csv`（取月底 `10Y`）。
-  - 負／近零利率遮罩：10Y JGB ≤ 0.25%（2016–2022）設 `NaN` 並灰底遮罩，統計中位數（4.41x）採 223 個有效月。
-  - 跨報告核對：`jp_state/AnalysisResult.md`（2026/12/31 更新，採 2026-12-30 收盤與市場口徑）報 J-REIT 平均配息率約 `5.31%`、P/NAV 約 `0.83x`、10Y JGB `2.788%`（利差 `2.52` 個百分點），反映 12 月上漲與長債年末衝高；與圖表採用的 ARES 2026-11 月底官方統計（`5.75%`、`0.74x`、`2.12x`）屬日期與編製口徑差異，無矛盾。
+  - 跨報告核對：`jp_state/AnalysisResult.md`（2026/12/31 更新，採 2026-12-30 收盤與市場口徑）報 J-REIT 平均配息率約 `5.31%`、P/NAV 約 `0.83x`、10Y JGB `2.788%`（利差 `2.52` 個百分點），反映 12 月上漲與長債年末衝高；與圖表採用的 ARES 2026-11 月底官方統計（`5.75%`、`0.74x`）屬日期與編製口徑差異，無矛盾。
 - **港股 REIT（`IndexChart/reit_hk.png`）**：
   - P/B（17.5 年：2009-06 ～ 2026-12，69 筆）與殖利率（19.1 年：2007-11 ～ 2026-12，229 筆）：前五大港股 REIT 市值加權籃子（`link-reit`、`fortune-reit`、`champion-reit`、`sunlight-reit`、`prosperity-real-estate-investment-trust`），取自 `companiesmarketcap.com`；港股首檔 REIT 於 2005-11 上市。
   - 交叉驗證：2026-12 殖利率 `6.52%`、P/B `0.565x`，與 `hk_state/AnalysisResult.md`（2026/12/29 更新：全市場平均 `6.56%`、12-28 試算 `6.52%`、P/B `0.59x`、港府 10Y 公債 `4.03%`）及恒生房地產基金指數（HSREIT）月報趨勢一致。
-  - HKMA 10 年公債利率（228 個連續月點位：2007-11 ～ 2026-11）：`efbn/efbn-yield-endperiod`（1996–2015，`efn_10y`）→ `gov-bond/instit-bond-price-yield-daily?segment=Benchmark`（2014–2025-01，`ind_pricing_10y**`）→ `ibpgsbp/instit-bond-price-yield-endperiod-ibpgsbp-hkd?segment=Benchmark`（2025）→ `financial/monetary-statistics`（`yield_govbond_10y`）與 `ibpgsbp` 每日報價。
 
 <a id="ai-3"></a>
 ### 3.3 五地實質房價資料來源與口徑註記
@@ -135,9 +132,10 @@
 <a id="ai-4"></a>
 ### 3.4 排程執行紀錄、腳本指令與下輪待辦
 
-- **本輪排程狀態（2027/01/01 16:24:24 (UTC+8)）**：
-  - **結論：本輪無新增期別**。已安裝 `matplotlib`、`xlrd`、`openpyxl` 並確認 `Noto Sans CJK TC` 字型可用，完整實跑 `generate_charts.py --selftest`（`OK (10/10)`）與全量 `generate_charts.py` 連線抓檔重繪（`errors: []`，0 錯誤），全部 13 組數據最新期別與數值皆與上一輪（`2027/01/01 14:51:31 (UTC+8)`）相同，13 張 PNG 重繪內容一致。
-  - **目視驗收**：已以 `view_file` 檢查 `cape_tw.png`、`reit_jp.png`、`reit_hk.png`、`reit_us.png`、`real_house_price_tw.png`，繁體中文字型清晰無方框、美股 REIT P/B 大於 0（`2.03x`）、港股 REIT 利率比值無斷層、日本負／近零利率遮罩（2016–2022）顯示正常。
+- **本輪排程狀態（2027/01/01 19:33:06 (UTC+8)）**：
+  - **結論：移除「殖利率 ÷ 公債利率」比值（使用者要求）**。三張 REIT 圖由三面板改為兩面板（P/B 或 P/NAV、殖利率），`summary_stats.json` 的 `ratio` 欄位與 FRED GS10、MOF JGB、HKMA 10Y 抓取程式一併刪除；以 `generate_charts.py --only reit` 重繪（`errors: []`）。
+  - **較上輪異動**：美股 REIT 殖利率新增 `2026-12: 3.74%`（上輪 `2026-11: 3.73%`）；日、港 REIT 的 P/B、P/NAV 與殖利率統計不變。CAPE 與房價圖本輪未重跑，沿用 2027/01/01 16:24:24 (UTC+8) 那輪的圖與數字。
+  - **目視驗收**：已檢查重繪的 `reit_jp.png`、`reit_hk.png`、`reit_us.png`，繁體中文無方框、標籤無裁切、美股 REIT P/B 大於 0（`2.03x`）。
   - **跨報告核對**：已核對 `hk_state/AnalysisResult.md`（2026/12/29）與 `jp_state/AnalysisResult.md`（2026/12/31），口徑差異已於 §3.2 註明，無矛盾。
 - **排程執行指令**：
   - 離線自測：`python3 IndexChart/material/generate_charts.py --selftest`
@@ -148,7 +146,6 @@
   - `IndexChart/` 展示與入口：`IndexChart/IndexChart.md`、`IndexChart/IndexChartResult.md` 與 13 張 PNG（`cape_{tw,hk,cn,jp,us}.png`、`reit_{hk,us,jp}.png`、`real_house_price_{hk,tw,jp,us,cn}.png`）
   - `IndexChart/material/` 程式與資料：`IndexChart/material/generate_charts.py`、`IndexChart/material/tw_house_price_sinyi.csv`、`IndexChart/material/summary_stats.json`
 - **下輪排程待辦**：
-  - `2027-01-04` 後：重跑 `generate_charts.py`，同步 FRED `GS10`（2026-12 月均）。
   - `2027-01-08` ～ `2027-01-10` 後：追蹤 Shiller 2027-01 發布、Siblis Research 2026-12 月 CAPE 更新（台、日、陸、港）、TWSE `202612_C02001.zip` 與 ARES `2026-12` Databook。
   - `2027-01-28` 後：追蹤 FRED／BIS `QHKR628BIS`、`QJPR628BIS`、`QUSR628BIS`、`QCNR628BIS` 更新；1 月底～2 月檢查信義 `2026 Q4` 季報與 Nareit `2026 Q4` T-Tracker。
   - 若日後取得免費公開的 20～30 年恒指 P/E 歷史序列，可擴充 `cape_hk.png` 年限。

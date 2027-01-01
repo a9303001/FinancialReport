@@ -41,7 +41,7 @@
    - 每個有對應 AI 區塊的章節末行只留 `> 🤖 給 AI 看：[標題](#ai-N)`，並與底部 `<a id="ai-N"></a>` 一對一吻合。
 3. **30 年上限與缺口透明**：每條序列最多取近 30 年（`MAX_YEARS = 30`）；不足 30 年時取公開可驗證最長區間，並在圖註、人看區與 AI 區寫明實際年數與原因，不用模型記憶補值。
 4. **利多與風險並陳（`AGENTS.md` 二 §1）**：每個市場皆須同時寫出投資機會（利多）與投資風險（利空）。
-5. **不做技術分析（`AGENTS.md` 二 §8）**：只談估值水位、中位數／百分位、殖利率與利率比值、實質房價與基本面；禁寫均線、K 線、RSI／KD／MACD、支撐／壓力位、52 週高低、量價或籌碼。
+5. **不做技術分析（`AGENTS.md` 二 §8）**：只談估值水位、中位數／百分位、殖利率、實質房價與基本面；禁寫均線、K 線、RSI／KD／MACD、支撐／壓力位、52 週高低、量價或籌碼。
 6. **零表格與檔案上限**：`IndexChartResult.md` 禁用 Markdown 表格（`|` 開頭）與 HTML `<table>`，一律用 key-value 條列，且須 ≤ 800 行、≤ 46,080 bytes。
 7. **繁體中文台灣用語（`AGENTS.md` 四）**：專有名詞首次出現寫成「中文（English）」，例：席勒本益比（CAPE）、不動產投資信託（REIT）、股價淨值比（P/B）、消費者物價指數（CPI）。
 8. **雙重驗收**：產圖後必須目視檢查有異動的 PNG（首輪或改版查全 13 張），並執行 `--verify-result` 與 `docs_check.py check` 皆為 0 錯才推送。
@@ -64,21 +64,20 @@
 - `IndexChart/cape_us.png`（美股 S&P 500）
   - 主來源：Robert Shiller 耶魯大學官方 `ie_data.xls`（自 `https://shillerdata.com/` 自動擷取最新下載網址），取近 30 年月資料。
 
-### 2.2 三地 REIT 估值與利率比值 — 3 張三合一圖
+### 2.2 三地 REIT 估值 — 3 張二合一圖
 
-每張對齊同一時間軸呈現三面板：① 股價淨值比（P/B 或 P/NAV）、② 股利／分配殖利率（%）、③ 殖利率 ÷ 當地 10 年期公債利率（倍）。
+每張對齊同一時間軸呈現兩面板：① 股價淨值比（P/B 或 P/NAV）、② 股利／分配殖利率（%）。
+
+- 圖、統計與判讀都不放「殖利率 ÷ 公債利率」比值（使用者 2027-01-01 要求移除；`--verify-result` 會檢查給人看的章節）。利率只在風險文字裡敘述，引用數字時另查官方來源並在 AI 區註明日期。
 
 - `IndexChart/reit_hk.png`（港股 REIT）
   - 估值與殖利率：前五大港股 REIT 市值加權籃子（領展 0823、置富 0778、冠君 2778、陽光 0435、泓富 0808，占全港 REIT 總市值逾八成；市場始於 2005-11），自 CompaniesMarketCap 擷取月頻殖利率、市值與半年度 P/B。
-  - 10 年公債分母：香港金管局（HKMA）官方 API 串接（`efbn-yield-endperiod` → `gov-bond/instit-bond-price-yield-daily`〔`ind_pricing_10y**`〕→ `ibpgsbp` → `monetary-statistics` 與 `ibpgsbp` 每日報價）。
   - 交叉驗證：恒生房地產基金指數（HSREIT）月報與 `hk_state/AnalysisResult.md`。
 - `IndexChart/reit_us.png`（美股 REIT）
   - P/B：Nareit 季報 T-Tracker（`REIT_Industry_Tracker_*.xlsx`，All Equity REITs，2000 Q1 起），百分比轉小數後依 $\text{P/B} = \frac{1 - d_m}{d_m} \cdot \frac{d_b}{e_b}$ 計算；註明美國 GAAP 折舊使常態 P/B 高於 1 倍。
-  - 殖利率與分母：Nareit `MonthlyHistoricalReturns.xls`（近 30 年月資料）與 FRED `GS10`。
+  - 殖利率：Nareit `MonthlyHistoricalReturns.xls`（近 30 年月資料）。
 - `IndexChart/reit_jp.png`（日股 J-REIT）
   - P/NAV 與殖利率：日本不動產證券化協會（ARES）官方 `ares_jreit_databook_*.xlsx`（自 `https://www.ares.or.jp/action/jreit/` 動態擷取），取 `NAV倍率`（2002-02 起）與 `予想分配金利回り`（2001-09 起）。
-  - 10 年公債分母：日本財務省（MOF）`jgbcme_all.csv`（10Y JGB 月底值）。
-  - 負／近零利率遮罩：10Y JGB ≤ 0.25%（2016–2022）時比值失真，以灰底陰影遮罩並略過計算。
 
 ### 2.3 五地實質房價指數（已扣通膨，2010 年平均＝100）— 5 張
 
@@ -127,7 +126,7 @@
 
 ### Step 3：數據檢核與目視驗收 PNG
 
-1. 讀 `IndexChart/material/summary_stats.json`，確認 13 組數據最新日期與數值合理（美股 REIT P/B > 0、港股 REIT 利率比值無斷層、日本負利率區間已遮罩）。
+1. 讀 `IndexChart/material/summary_stats.json`，確認 13 組數據最新日期與數值合理（美股 REIT P/B > 0、港股 REIT 殖利率序列無斷層）。
 2. 用看圖工具（Claude 用 `Read`、Gemini 用 `view_file`）檢查本輪異動的 PNG（首輪或改版查全 13 張），確認繁體中文無方框、標籤不重疊、無裁切。
 
 ### Step 4：整份重寫 `IndexChart/IndexChartResult.md`
@@ -137,15 +136,15 @@
 - **檔頭**：`> **更新時間（Last Updated）：YYYY/MM/DD HH:MM:SS (UTC+8)**`、H1 標題與 1～2 行導言。
 - **`## 一、13 張總經與估值長期走勢圖（圖表置頂，上限 30 年）`**：檔頭後立刻接全部 13 張 PNG：
   - `### 1.1 五大股市席勒本益比（CAPE）`：`cape_tw.png`、`cape_hk.png`、`cape_cn.png`、`cape_jp.png`、`cape_us.png`
-  - `### 1.2 港、美、日不動產投資信託（REIT）估值與公債利率比值`：`reit_hk.png`、`reit_us.png`、`reit_jp.png`
+  - `### 1.2 港、美、日不動產投資信託（REIT）估值`：`reit_hk.png`、`reit_us.png`、`reit_jp.png`
   - `### 1.3 五地實質房價指數（已扣通膨，2010 年平均＝100）`：`real_house_price_hk.png`、`real_house_price_tw.png`、`real_house_price_jp.png`、`real_house_price_us.png`、`real_house_price_cn.png`
 - **`## 二、各類指標重點判讀（給人看）`**：
   - `### 2.1 五大股市席勒本益比（CAPE）判讀`（期間、最新值對中位數／百分位、利多與風險；末行連 `#ai-1`）
-  - `### 2.2 港、美、日 REIT 估值與公債利率比值判讀`（期間、P/B 或 P/NAV、殖利率、利率比值、利多與風險；末行連 `#ai-2`）
+  - `### 2.2 港、美、日 REIT 估值判讀`（期間、P/B 或 P/NAV、殖利率、利多與風險；末行連 `#ai-2`）
   - `### 2.3 五地實質房價指數（已扣通膨）判讀`（期間、最新指數與變動、利多與風險；末行連 `#ai-3` 與 `#ai-4`）
 - **分隔線 `---` 與 `## 三、🤖 給 AI 看（資料來源、未滿 30 年說明、公式與排程紀錄）`**：
   - `<a id="ai-1"></a>` 五大股市 CAPE 來源網址、未滿 30 年原因、台股自算公式與交叉驗證。
-  - `<a id="ai-2"></a>` 三地 REIT 來源網址、美股 P/B 恆等式、港股籃子核對、HKMA 10Y 串接與日本負利率遮罩。
+  - `<a id="ai-2"></a>` 三地 REIT 來源網址、美股 P/B 恆等式與港股籃子核對。
   - `<a id="ai-3"></a>` 五地實質房價來源網址、台灣信義 ÷ CPI 換算與內政部核對、BIS 口徑斷點。
   - `<a id="ai-4"></a>` 排程執行紀錄（時間、較上輪異動、錯誤清單）、重跑指令（指向 `IndexChart/material/`）、檔案清單與下輪待辦。
 

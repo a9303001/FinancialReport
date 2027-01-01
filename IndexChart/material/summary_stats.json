@@ -1,5 +1,5 @@
 {
-  "generated_at_utc8": "2027/01/01 16:23:01 (UTC+8)",
+  "generated_at_utc8": "2027/01/01 19:33:06 (UTC+8)",
   "cape": {
     "us": {
       "count": 361,
@@ -90,31 +90,17 @@
       },
       "dy": {
         "count": 361,
-        "start": "1996-11",
-        "end": "2026-11",
+        "start": "1996-12",
+        "end": "2026-12",
         "span_years": 30.0,
-        "latest": 3.73,
+        "latest": 3.74,
         "median": 4.0,
-        "mean": 4.718,
+        "mean": 4.71,
         "high": 10.08,
         "high_date": "2009-02",
         "low": 2.59,
         "low_date": "2021-12",
-        "percentile": 29.1
-      },
-      "ratio": {
-        "count": 361,
-        "start": "1996-11",
-        "end": "2026-11",
-        "span_years": 30.0,
-        "latest": 0.751,
-        "median": 1.343,
-        "mean": 1.499,
-        "high": 6.545,
-        "high_date": "2020-04",
-        "low": 0.714,
-        "low_date": "2007-01",
-        "percentile": 0.8
+        "percentile": 30.2
       }
     },
     "jp": {
@@ -145,20 +131,6 @@
         "low": 2.56,
         "low_date": "2007-05",
         "percentile": 90.8
-      },
-      "ratio": {
-        "count": 223,
-        "start": "2001-09",
-        "end": "2026-11",
-        "span_years": 25.17,
-        "latest": 2.122,
-        "median": 4.411,
-        "mean": 4.77,
-        "high": 15.02,
-        "high_date": "2022-10",
-        "low": 1.462,
-        "low_date": "2007-05",
-        "percentile": 11.7
       }
     },
     "hk": {
@@ -189,20 +161,6 @@
         "low": 4.085,
         "low_date": "2008-01",
         "percentile": 31.0
-      },
-      "ratio": {
-        "count": 228,
-        "start": "2007-11",
-        "end": "2026-11",
-        "span_years": 19.0,
-        "latest": 1.661,
-        "median": 3.769,
-        "mean": 4.556,
-        "high": 19.576,
-        "high_date": "2020-07",
-        "low": 1.38,
-        "low_date": "2007-12",
-        "percentile": 3.1
       }
     }
   },
