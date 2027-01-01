@@ -283,7 +283,7 @@ grep -h '^description:' .claude/skills/*/SKILL.md | wc -c       # 和改前比�
 6. **Claude 與 Gemini 的限制衝突**：取較嚴的一邊；做不到兩全時以「兩邊都能完成任務」為準，寫進報告。
 7. **某個檔改壞了**：`git checkout -- <檔案>` 還原後重做，不要讓整個任務停下來。
 8. **可能做不完**：每組做完就 commit；沒做到的檔在報告列為「未完成」，不可寫成「不用改」。下次執行先從「未完成」開始。
-9. **`master` 有新 commit 改到同一個檔**：`merge=union` 會把兩個版本都留下、不報錯 → merge 後跑 `check`（會抓重複標題），再看一次重疊的檔。
+9. **`master` 有新 commit 改到同一個檔**：`merge=union` 會把兩個版本都留下、不報錯 → merge 後跑 `check`（會抓重複標題與緊鄰的重複條列），再看一次重疊的檔。
 
 ---
 

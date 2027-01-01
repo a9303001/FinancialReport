@@ -152,6 +152,12 @@ def duplicate_headings(text: str) -> list[str]:
     return [h for h, n in Counter(heads).items() if n > 1]
 
 
+def duplicate_bullets(text: str) -> list[str]:
+    """緊鄰兩條同一個粗體標籤的條列：兩邊改了同一條的數字時，merge=union 會兩條都留下，重複標題抓不到。"""
+    labels = [m.group(1) if (m := re.match(r"(\s*- \*\*[^*]+\*\*)", x)) else "" for x in unfenced(text).split("\n")]
+    return [a.strip() for a, b in zip(labels, labels[1:]) if a and a == b]
+
+
 def rotation(name: str, text: str) -> list[tuple[int, str]]:
     if name == "Routines_collectStk.md":
         return [(int(d), f) for d, f in re.findall(r"^\| (\d+) \|[^|]*\|[^|]*\| `([^`]+)` \|", text, re.M)]
@@ -269,6 +275,7 @@ def cmd_check(_: argparse.Namespace) -> int:
         p = REPO / rel
         fails += size_errors(rel, text) + ref_errors(rel, text, sections)
         fails += [f"{rel}：重複標題「{h}」" for h in duplicate_headings(text)]
+        fails += [f"{rel}：緊鄰兩條相同標籤「{b}」" for b in duplicate_bullets(text)]
         if re.search(r"^(<{7} |>{7} |={7}$)", text, re.M):
             fails.append(f"{rel}：殘留 merge 衝突標記")
         if p.name == "SKILL.md":
@@ -504,6 +511,7 @@ def cmd_selftest(_: argparse.Namespace) -> int:
     ]
     cases += [
         (folder_errors({"a.md": "`Log/`、`<cc>_state/`"}, {"Log", "jp_state", "New"}), ["a.md：沒有說明資料夾 New/"]),
+        (duplicate_bullets("- **甲**：32 家\n- **甲**：31 家\n- **乙**：1\n"), ["- **甲**"]),
         (rule_file_errors(["AGENTS.md", ".claude/CLAUDE.md", "x/GEMINI.md"]),
          [f"{f}：不可建立，共通規則只放 AGENTS.md" for f in (".claude/CLAUDE.md", "x/GEMINI.md")]),
     ]

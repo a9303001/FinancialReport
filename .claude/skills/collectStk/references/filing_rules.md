@@ -10,7 +10,7 @@
 | :--- | :--- | :--- |
 | 年報 | `{TICKER}_AnnualReport_{FY}.{ext}` | `8433_AnnualReport_2025.pdf` |
 | 季報 | `{TICKER}_Quarter_{FY}Q{N}.{ext}` | `8433_Quarter_2026Q2.pdf` |
-| 半年報 | `{TICKER}_Quarter_{FY}H1.{ext}` | `2245_Quarter_2026H1.pdf` |
+| 半年報 | `{TICKER}_Quarter_{FY}H1.{ext}` | `00883_Quarter_2026H1.pdf` |
 | 港股業績公告（完整報告未出時的速報） | 上列檔名加 `_Results` | `02633_Quarter_2027H1_Results.md` |
 | J-REIT（6 個月一期） | `{TICKER}_AnnualReport_{YYYY}{Mon}`／`{TICKER}_Quarter_{YYYY}{Mon}`（決算短信） | `2971_AnnualReport_2026Jul` |
 | 與既有同名但文件種類不同 | 日股 `_EDINET`、美股 `_EDGAR`、港股 `_HKEX`（同名檔是中文版時英文版加 `_EN`）、台股 `_MOPS`（各下載腳本自動處理） | `2971_AnnualReport_2026Jul_EDINET.pdf` |
