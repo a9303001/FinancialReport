@@ -43,6 +43,7 @@ SELF_CHECKS = [  # (名稱, 指令)
     ("collectStk selfcheck", [f"{K}/collectStk/scripts/selfcheck.py"]),
     ("collectStk selfcheck selftest", [f"{K}/collectStk/scripts/selfcheck.py", "selftest"]),
     ("stateAnalysis selftest", [f"{K}/stateAnalysis/scripts/state_analysis_tools.py", "selftest"]),
+    ("stateAnalysis chart selftest", [f"{K}/stateAnalysis/scripts/real_house_price_chart.py", "--selftest"]),
     ("sector_md check", [f"{K}/sector-router/scripts/sector_md.py", "check"]),
     ("sector_md selftest", [f"{K}/sector-router/scripts/sector_md.py", "selftest"]),
     ("ArrangePublicOpinionMd selftest",

@@ -8,7 +8,7 @@
   window    印出本次窗口（起迄日、月檔檔名），並把 0.Index.md／既有 .md 標頭裡已收過的原文 URL
             寫到 <SCRATCH>/state_known_urls.txt，收集時用來去重（不重複下載）
   purge     刪除 {cc}_state/ 內發布日早於窗口起日（TODAY − 1 個月）的資料（預設只列出，加 --apply 才真的刪；
-            0.Index.md、AnalysisResult.md 受保護）
+            0.Index.md、AnalysisResult.md、RealHousePrice.png 受保護）
   convert   把 PDF 以外的檔案（HTML / Word / Excel / PowerPoint / RTF / TXT / CSV / JSON …）轉成 .md，
             成功才刪原檔；PDF 交給 Convert2md Skill；下載殘留暫存檔（.tmp / .part / .crdownload）直接刪
   finalize  依 manifest（可多份、可用萬用字元）幫每份 .md 補上來源標頭、移除失效圖片連結，並重建 0.Index.md；
@@ -47,8 +47,8 @@ WINDOW_MONTHS = 1
 # collectState 每次都要產生的檔（check 會確認存在）
 REQUIRED = {"0.Index.md"}
 # 不受保留期限制、不需日期前綴、不補來源標頭、不列入 0.Index.md 的檔：
-# 0.Index.md ＋ stateAnalysis Skill 產出的 AnalysisResult.md（collectState 只讀不寫；還沒產生也不算錯）
-PROTECTED = REQUIRED | {"AnalysisResult.md"}
+# 0.Index.md ＋ stateAnalysis Skill 產出的報告與房價走勢圖（collectState 只讀不寫；還沒產生也不算錯）
+PROTECTED = REQUIRED | {"AnalysisResult.md", "RealHousePrice.png"}
 FOLDER_RE = re.compile(r"^[a-z]{2,3}_state$")
 # yyyyMMdd_ 或 yyyyMM_ 開頭
 DATE_PREFIX_RE = re.compile(r"^(\d{4})(\d{2})(\d{2})?_")
@@ -421,7 +421,7 @@ def cmd_convert(a) -> int:
     created: set[Path] = set()
     for p in iter_files(folder):
         ext = p.suffix.lower()
-        if ext == ".md":
+        if ext == ".md" or (p.name in PROTECTED and p.parent == folder):
             continue
         if ext in JUNK_EXT:  # 下載中斷的殘檔，不是內容
             p.unlink()
@@ -718,15 +718,18 @@ def cmd_selftest(_) -> int:
         for n in ("20261215_News_A_x.md", "20261101_News_B_old.md", "AnalysisResult.md",
                   "202612_JP_輿情新聞.md", "202611_JP_輿情新聞.md"):
             (f / n).write_text(body, encoding="utf-8")
+        (f / "RealHousePrice.png").write_bytes(b"\x89PNG")
+        os.utime(f / "RealHousePrice.png", (0, 0))  # 很舊也不可被 purge 刪掉
         ns = argparse.Namespace(folder=str(f), today="2026-12-24", months=1, scratch=str(s), apply=False,
                                 manifest=[str(s / "m*.jsonl")])
         cmd_purge(ns)
-        if len(list(f.iterdir())) != 5:
+        if len(list(f.iterdir())) != 6:
             bad.append("purge dry-run 不可刪檔")
         ns.apply = True
         cmd_purge(ns)
         left = {p.name for p in f.iterdir()}
-        if left != {"202611_JP_輿情新聞.md", "202612_JP_輿情新聞.md", "20261215_News_A_x.md", "AnalysisResult.md"}:
+        if left != {"202611_JP_輿情新聞.md", "202612_JP_輿情新聞.md", "20261215_News_A_x.md", "AnalysisResult.md",
+                    "RealHousePrice.png"}:
             bad.append(f"purge --apply 後剩 {left}")
         s.mkdir()
         (s / "m1.jsonl").write_text(json.dumps({"file": "20261215_News_A_x.html", "url": "https://e.com/a_(b)",

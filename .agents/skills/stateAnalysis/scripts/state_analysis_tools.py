@@ -12,6 +12,7 @@
             「上次：」、好壞消息小標、3 件事）、五個強制輸出行（且放章首）、「白話重點」零術語且在章首、
             名詞小辭典涵蓋佐證區（五～十四章）術語、一行數字過多、第十章 REIT 市場必備欄位、
             〇章與第十章市場燈號一致、不得有個股燈號或逐檔區塊、長序列格式與長度、連續空行、逐章行數預算、
+            第一章的房價走勢圖（RealHousePrice.png）有放且圖檔存在、
             給 AI 看的只能在最後的第十五章（第七、八、十、十一、十三、十四章最後一行放連結、錨點與小標對得上）
             --draft：寫作中使用，時間戳與樣板殘留降為 WARN
   selftest  維護自檢：SKILL.md §4.1 預算＝BUDGET、樣板骨架＝TITLES／ZERO_FIELDS／FORCED、
@@ -50,6 +51,7 @@ SKILL_MAX_CHARS = 25_000
 THRESHOLD = -0.10  # 達標月：MoM ≥ −0.10%（＝ Idx(t) ≥ Idx(t−1) × 0.999）
 EPS = 1e-9
 LIST_MAX = 12  # 同類問題最多列幾處
+CHART_FILE = "RealHousePrice.png"  # real_house_price_chart.py 的輸出；第一章要放這張圖
 SERIES_LEN = {"40 個月": 40, "60 個月": 60}
 
 # ───────────────────────── 骨架（references/output_template.md） ─────────────────────────
@@ -115,7 +117,7 @@ PLACEHOLDER_RE = re.compile(r"<(?![!/\s]|table|br|a id=)[^<>\n]{1,40}>")
 
 # 逐章行數上限（SKILL.md §4.1；空行也算）。PRE＝第一個 `##` 之前的前置行。
 BUDGET = {
-    PRE: 7, "〇": 10, "一": 28, "二": 24, "三": 24, "四": 6,
+    PRE: 7, "〇": 10, "一": 32, "二": 24, "三": 24, "四": 6,
     "五": 45, "六": 55, "七": 14, "八": 18, "九": 26, "十": 30,
     "十一": 30, "十二": 28, "十三": 8, "十四": 14, "附": 31, "十五": 190,
 }
@@ -331,6 +333,21 @@ def check_market(lines: list[str], sec: dict, fails: list[str], warns: list[str]
         fails.append(brief(block, "疑似逐檔區塊（`### <燈號> …`）；刪掉，改寫成市場整體或用途類別一行"))
     if len(tickers) > TICKER_SOFT:
         warns.append(brief(tickers, f"個股代號出現 {len(tickers)} 次 > {TICKER_SOFT}（個股只能當市場事件一行）"))
+
+
+def check_chart(lines: list[str], sec: dict, folder: Path, fails: list[str]) -> None:
+    """第一章要有房價走勢圖，且圖檔真的在報告旁邊；畫不出來時要寫 `📈 …N/A（原因）`。"""
+    if THERMO_CH not in sec:
+        return  # 缺章由 check_skeleton 報
+    rows = lines[slice(*sec[THERMO_CH])]
+    if any("📈" in x and "N/A（" in x for x in rows):
+        return
+    if not any(x.startswith("![") and x.rstrip().endswith(f"]({CHART_FILE})") for x in rows):
+        fails.append(f"第{THERMO_CH}章缺房價走勢圖 `![…]({CHART_FILE})`（跑 real_house_price_chart.py；畫不出來寫 📈 …N/A（原因））")
+        return
+    png = folder / CHART_FILE
+    if not png.is_file() or png.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
+        fails.append(f"圖檔不存在或不是 PNG：{png}（跑 real_house_price_chart.py）")
 
 
 # ───────────────────────── 給 AI 看的區塊 ─────────────────────────
@@ -800,6 +817,9 @@ def cmd_check(a) -> int:
     # 9. 第十章 REIT 市場整體、燈號一致、不得有個股燈號
     check_market(lines, sec, fails, warns)
 
+    # 9a. 房價走勢圖（草稿在暫存目錄時，改看 {cc}_state）
+    check_chart(lines, sec, REPO / f"{cc}_state" if a.draft else path.parent, soft_fail)
+
     # 9b. 給 AI 看的集中在第十五章
     check_ai(lines, sec, fails)
 
@@ -957,6 +977,11 @@ def cmd_selftest(_a) -> int:
         af: list[str] = []
         check_ai(body, sec, af)
         fails += [f"樣板：{x}" for x in af]
+        cf: list[str] = []
+        check_chart([x for x in body if CHART_FILE not in x], sec, TPL.parent, cf)  # 沒放圖
+        check_chart(body, sec, TPL.parent, cf)  # 有放圖，但旁邊沒有圖檔
+        if len(cf) != 2 or "缺房價走勢圖" not in cf[0] or "圖檔不存在" not in cf[1]:
+            fails.append("check_chart：樣板第一章要放圖；沒放圖、沒圖檔時要各報 1 個 FAIL")
         cut = next(i for i, x in enumerate(body) if x == ai_link(PRICE_CH))
         broken = body[:cut] + ["- **口徑**：x"] + body[cut + 1:]
         af = []
