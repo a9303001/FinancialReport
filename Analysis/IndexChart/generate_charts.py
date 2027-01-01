@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""產生 IndexChart/IndexChartResult.md 所需之 13 張總經與估值長期走勢圖（上限 30 年）。
+"""產生 Analysis/IndexChartResult.md 所需之 13 張總經與估值長期走勢圖（上限 30 年，支援排程自動執行）。
 
-輸出於 IndexChart/：
+輸出於 Analysis/IndexChart/：
   1. 五大股市席勒本益比（CAPE）PNG（5 張）：
      - cape_tw.png（台股 TAIEX：TWSE C02001 ＋ 主計總處 CPI 自算，19 年月資料）
      - cape_hk.png（港股恒生指數：Siblis Research，10 年）
@@ -21,9 +21,11 @@
      - real_house_price_cn.png（BIS / FRED QCNR628BIS，21.25 年）
 
 用法：
-  python3 IndexChart/generate_charts.py
-  python3 IndexChart/generate_charts.py --only reit
-  python3 IndexChart/generate_charts.py --selftest
+  python3 Analysis/IndexChart/generate_charts.py                  # 全自動排程模式（單源失敗保留舊圖並記錯）
+  python3 Analysis/IndexChart/generate_charts.py --strict         # 任一來源失敗即回傳非零碼
+  python3 Analysis/IndexChart/generate_charts.py --only reit      # 僅重跑指定大類
+  python3 Analysis/IndexChart/generate_charts.py --selftest       # 離線邏輯自測
+  python3 Analysis/IndexChart/generate_charts.py --verify-result  # 驗收 Analysis/IndexChartResult.md 版面與圖檔
 """
 from __future__ import annotations
 
@@ -54,6 +56,7 @@ import openpyxl
 import xlrd
 
 HERE = Path(__file__).resolve().parent
+RESULT_MD = HERE.parent / "IndexChartResult.md"
 STATS_JSON = HERE / "summary_stats.json"
 SINYI_CSV = HERE / "tw_house_price_sinyi.csv"
 
@@ -314,6 +317,7 @@ def load_cape_tw(cpi: dict[tuple[int, int], float]) -> tuple[list[tuple[float, f
                 monthly[(yr_ad, mon)] = (float(t_val), float(p_val))
 
     now_yr = dt.datetime.now(TZ8).year
+
     def _fetch_yr(yr: int) -> tuple[int, bytes | None]:
         try:
             return yr, fetch(f"https://www.twse.com.tw/staticFiles/inspection/inspection/02/001/{yr}12_C02001.zip", timeout=12)
@@ -325,7 +329,6 @@ def load_cape_tw(cpi: dict[tuple[int, int], float]) -> tuple[list[tuple[float, f
             if raw:
                 parse_c02001(raw, yr)
 
-    # 透過 TWSE statistics API 自動找最新一檔月報
     for check_yr in (now_yr, now_yr - 1):
         try:
             meta = json.loads(
@@ -342,7 +345,6 @@ def load_cape_tw(cpi: dict[tuple[int, int], float]) -> tuple[list[tuple[float, f
         except Exception:
             pass
 
-    # 1998-2002 年報回補為月資料（僅供 10 年移動平均實質盈餘分母銜接）
     for yr in sorted(annual):
         if (yr, 12) not in monthly:
             for m in range(1, 13):
@@ -443,7 +445,6 @@ def load_fred_monthly(series_id: str) -> dict[tuple[int, int], float]:
 
 
 def load_reit_us() -> dict:
-    # Dividend Yield: Nareit MonthlyHistoricalReturns.xls Col 27 (All Equity REITs)
     wb_dy = xlrd.open_workbook(
         file_contents=fetch("https://www.reit.com/sites/default/files/returns/MonthlyHistoricalReturns.xls")
     )
@@ -472,7 +473,6 @@ def load_reit_us() -> dict:
         MAX_YEARS,
     )
 
-    # P/B: Nareit T-Tracker Excel
     t_url = "https://www.reit.com/sites/default/files/2026-11/REIT_Industry_Tracker_2026Q3.xlsx"
     try:
         t_html = fetch("https://www.reit.com/data-research/reit-market-data/nareit-t-tracker-quarterly-operating-performance-series").decode("utf-8", "ignore")
@@ -529,7 +529,6 @@ def load_reit_us() -> dict:
             dm = sh_pb.cell(dm_row, col_idx).value
             eb = sh_pb.cell(eb_row, col_idx).value
             if all(isinstance(v, (int, float)) and v > 0 for v in (db, dm, eb)):
-                # Nareit T-Tracker 欄位單位為百分比（如 34.75 代表 34.75%）
                 db_f = float(db) / 100.0 if db > 1.0 else float(db)
                 dm_f = float(dm) / 100.0 if dm > 1.0 else float(dm)
                 eb_f = float(eb) / 100.0 if eb > 1.0 else float(eb)
@@ -603,7 +602,6 @@ def load_reit_jp() -> dict:
     pb_pts = clip_years([(ym_to_x(y, m), v, fmt_ym(y, m)) for (y, m), v in sorted(nav_map.items())], MAX_YEARS)
     dy_pts = clip_years([(ym_to_x(y, m), v, fmt_ym(y, m)) for (y, m), v in sorted(dy_map.items())], MAX_YEARS)
 
-    # 日銀負利率／YCC 近零利率期間（10Y JGB ≤ 0.25%）比值因分母趨近零或為負而失真，設為 NaN 並遮罩
     ratio_pts: list[tuple[float, float, str]] = []
     masked_spans: list[tuple[float, float]] = []
     cur_start: float | None = None
@@ -647,7 +645,6 @@ def _extract_10y_val(rec: dict) -> float | None:
 def load_hkma_10y_monthly() -> dict[tuple[int, int], float]:
     rates: dict[tuple[int, int], float] = {}
 
-    # 1. 1996-10 .. 2015-02: EFBN 10Y (pagesize capped at 100 on HKMA API)
     for off in (0, 100, 200, 300):
         u1 = f"https://api.hkma.gov.hk/public/market-data-and-statistics/monthly-statistical-bulletin/efbn/efbn-yield-endperiod?pagesize=100&offset={off}"
         recs = json.loads(fetch(u1).decode()).get("result", {}).get("records", [])
@@ -660,7 +657,6 @@ def load_hkma_10y_monthly() -> dict[tuple[int, int], float]:
             if m and isinstance(v, (int, float)) and v > 0:
                 rates[(int(m.group(1)), int(m.group(2)))] = float(v)
 
-    # 2. 2014-10 .. 2025-01: Institutional Gov Bond daily Benchmark (keys have ** suffix!)
     def _fetch_gov_page(off: int) -> list[dict]:
         u = f"https://api.hkma.gov.hk/public/market-data-and-statistics/monthly-statistical-bulletin/gov-bond/instit-bond-price-yield-daily?segment=Benchmark&pagesize=100&offset={off}"
         try:
@@ -682,7 +678,6 @@ def load_hkma_10y_monthly() -> dict[tuple[int, int], float]:
     for ym, (_, v) in gov_daily.items():
         rates[ym] = v
 
-    # 3. 2025-01 .. 2025-12: IBP/GSBP end-of-period 10Y
     u3 = "https://api.hkma.gov.hk/public/market-data-and-statistics/monthly-statistical-bulletin/ibpgsbp/instit-bond-price-yield-endperiod-ibpgsbp-hkd?segment=Benchmark&pagesize=100"
     for r in json.loads(fetch(u3).decode()).get("result", {}).get("records", []):
         ym_s = str(r.get("end_of_month", ""))
@@ -691,7 +686,6 @@ def load_hkma_10y_monthly() -> dict[tuple[int, int], float]:
         if m and v is not None:
             rates[(int(m.group(1)), int(m.group(2)))] = v
 
-    # 4. 2025-09 .. 2026-11+: monetary-statistics yield_govbond_10y
     u4 = "https://api.hkma.gov.hk/public/market-data-and-statistics/monthly-statistical-bulletin/financial/monetary-statistics?pagesize=100"
     for r in json.loads(fetch(u4).decode()).get("result", {}).get("records", []):
         ym_s = str(r.get("end_of_month", ""))
@@ -700,7 +694,6 @@ def load_hkma_10y_monthly() -> dict[tuple[int, int], float]:
         if m and m.group(2) != "00" and isinstance(v, (int, float)) and v > 0:
             rates[(int(m.group(1)), int(m.group(2)))] = float(v)
 
-    # 5. Latest daily IBP/GSBP HKD (for current month e.g. 2026-12)
     u5 = "https://api.hkma.gov.hk/public/market-data-and-statistics/monthly-statistical-bulletin/ibpgsbp/instit-bond-price-yield-daily-ibpgsbp-hkd?segment=Benchmark&pagesize=60"
     latest_d: dict[tuple[int, int], tuple[str, float]] = {}
     for r in json.loads(fetch(u5).decode()).get("result", {}).get("records", []):
@@ -891,7 +884,6 @@ def draw_cape_chart(
     ax.set_xticks(_nice_xticks(xs[0], xs[-1]))
     ax.xaxis.set_major_formatter(lambda v, _p: f"{v:.0f}")
 
-    # Median line & top-layer label
     med = st["median"]
     ax.axhline(med, color=AMBER, lw=1.2, ls=(0, (4, 3)), zorder=2)
     ax.text(
@@ -910,7 +902,6 @@ def draw_cape_chart(
     hi_pt = max(pts, key=lambda p: p[1])
     lo_pt = min(pts, key=lambda p: p[1])
 
-    # Latest point: place below if declining from previous point so it never hits prior peak
     last_below = len(ys) >= 2 and last_y < ys[-2]
     _annotate_point(
         ax, last_x, last_y, f"最新 {last_y:.1f}x（{last_d}）", BLUE,
@@ -1020,7 +1011,6 @@ def draw_reit_3panel(
             _annotate_point(ax, hi_pt[0], hi_pt[1], f"高 {fmt_u(hi_pt[1])}({hi_pt[2][:4]})", RED, ha=hi_ha, va="bottom", dy=6)
         if abs(lo_pt[0] - last_pt[0]) > (x_max - x_min) * 0.08:
             lo_ha = "left" if lo_pt[0] < x_min + (x_max - x_min) * 0.16 else ("right" if lo_pt[0] > x_max - (x_max - x_min) * 0.16 else "center")
-            # 若低點貼近下軸，將文字放在點正下方內縮或正上方避免撞到年份刻度
             near_bottom = (lo_pt[1] - y_bot) < (y_top - y_bot) * 0.18
             _annotate_point(
                 ax, lo_pt[0], lo_pt[1], f"低 {fmt_u(lo_pt[1])}({lo_pt[2][:4]})", INK2,
@@ -1110,7 +1100,6 @@ def draw_real_house_chart(
             path_effects=[withStroke(linewidth=2.5, foreground="white")],
         )
 
-    # 若最新點接近高點且低於高點，最新標籤一律放下方避免與高點標籤重疊
     near_hi_x = abs(hi_pt[0] - xs[-1]) < (xs[-1] - xs[0]) * 0.18
     last_below = (len(ys) >= 4 and ys[-1] <= ys[-4]) or (near_hi_x and ys[-1] < hi_pt[1])
     _annotate_point(
@@ -1137,7 +1126,7 @@ def draw_real_house_chart(
     return st
 
 
-# ───────────────────────── 5. 主流程與 selftest ─────────────────────────
+# ───────────────────────── 5. 自測與結果檔驗收 ─────────────────────────
 def selftest() -> int:
     s = [(2000.5, 10.0, "2000-06"), (2010.5, 20.0, "2010-06"), (2020.5, 30.0, "2020-06")]
     st = calc_series_stats(s)
@@ -1147,87 +1136,171 @@ def selftest() -> int:
     assert len(clip_years([(1990.5, 1.0, "1990"), (2000.5, 2.0, "2000"), (2025.5, 3.0, "2025")], 30)) == 2
     assert _extract_10y_val({"ind_pricing_10y**": 3.39}) == 3.39
     assert SINYI_CSV.exists(), f"缺少 {SINYI_CSV}"
-    # Verify US REIT P/B identity with percentage inputs (2026 Q3: db=48.48, dm=34.75, eb=44.86 -> ~2.029)
     pb_check = ((1.0 - 0.3475) / 0.3475) * (0.4848 / 0.4486)
     assert 2.0 < pb_check < 2.1
     log("selftest: OK (7/7)")
     return 0
 
 
+def verify_result() -> int:
+    if not RESULT_MD.exists():
+        log(f"FAIL: 找不到 {RESULT_MD}")
+        return 1
+    md = RESULT_MD.read_text(encoding="utf-8")
+    fails: list[str] = []
+
+    table_lines = [i + 1 for i, l in enumerate(md.splitlines()) if l.lstrip().startswith("|") or "<table" in l.lower()]
+    if table_lines:
+        fails.append(f"含禁用表格列：{table_lines[:5]}")
+
+    imgs = re.findall(r"!\[[^\]]*\]\(([^)]+)\)", md)
+    if len(imgs) != 13:
+        fails.append(f"應嵌入 13 張 PNG，實得 {len(imgs)} 張")
+    for img in imgs:
+        p = RESULT_MD.parent / img
+        if not p.exists() or p.stat().st_size < 20_000:
+            fails.append(f"圖檔不存在或過小：{p}")
+
+    # 驗證「人看與圖表置頂、AI 資料全收最底」：所有圖檔必須出現在 AI 區塊標題之前
+    ai_sec = re.search(r"^##\s+.*🤖\s*給\s*AI\s*看", md, re.M)
+    if not ai_sec:
+        fails.append("缺少底部「🤖 給 AI 看」章節")
+    else:
+        after_ai = md[ai_sec.start():]
+        if re.search(r"!\[[^\]]*\]\(", after_ai):
+            fails.append("AI 區不應放圖表（圖表必須全數置於上方人看區）")
+
+    links = re.findall(r"\[[^\]]+\]\(#(ai-\d+)\)", md)
+    anchors = re.findall(r'<a id="(ai-\d+)"></a>', md)
+    if sorted(links) != sorted(anchors) or len(links) != len(set(links)) or not anchors:
+        fails.append(f"AI 連結與錨點不符：links={links}, anchors={anchors}")
+
+    ta_terms = ["均線", "RSI", "KD", "MACD", "布林", "支撐位", "壓力位", "K 線", "K線", "頭肩", "W 底", "爆量", "量縮", "52 週", "52週"]
+    hits = [t for t in ta_terms if t in md]
+    if hits:
+        fails.append(f"含禁用技術分析詞彙：{hits}")
+
+    if fails:
+        for f in fails:
+            log(f"FAIL: {f}")
+        return 1
+    log(f"verify-result: OK ({len(md.splitlines())} 行, {len(imgs)} 張 PNG 皆在人看區, {len(anchors)} 個 AI 錨點, 0 表格, 0 技術分析)")
+    return 0
+
+
+def _run_step(name: str, fn, errors: list[str], strict: bool):
+    try:
+        return fn()
+    except Exception as e:
+        msg = f"{name}: {type(e).__name__}: {e}"
+        log(f"⚠️ {msg}（保留舊圖繼續）")
+        errors.append(msg)
+        if strict:
+            raise
+        return None
+
+
 def main() -> int:
-    ap = argparse.ArgumentParser(description="產生 IndexChartResult.md 的 13 張總經與估值走勢圖")
+    ap = argparse.ArgumentParser(description="產生 Analysis/IndexChartResult.md 的 13 張總經與估值走勢圖")
     ap.add_argument("--only", choices=["all", "cape", "reit", "house"], default="all")
+    ap.add_argument("--strict", action="store_true", help="任一來源失敗即中止並回傳錯誤碼")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--verify-result", action="store_true")
     args = ap.parse_args()
     if args.selftest:
         return selftest()
+    if args.verify_result:
+        return verify_result()
 
     init_mpl()
-    summary: dict = {"generated_at_utc8": dt.datetime.now(TZ8).strftime("%Y/%m/%d %H:%M:%S (UTC+8)")}
-    if STATS_JSON.exists() and args.only != "all":
-        summary.update(json.loads(STATS_JSON.read_text(encoding="utf-8")))
+    summary: dict = {}
+    if STATS_JSON.exists():
+        try:
+            summary = json.loads(STATS_JSON.read_text(encoding="utf-8"))
+        except Exception:
+            summary = {}
+    summary["generated_at_utc8"] = dt.datetime.now(TZ8).strftime("%Y/%m/%d %H:%M:%S (UTC+8)")
+    errors: list[str] = []
 
     cpi_tw = None
     if args.only in ("all", "cape", "house"):
         log("抓取台灣主計總處 CPI（cpiidx.xls）...")
-        cpi_tw = load_dgbas_cpi()
+        cpi_tw = _run_step("dgbas_cpi", load_dgbas_cpi, errors, args.strict)
 
     if args.only in ("all", "cape"):
-        summary["cape"] = {}
-        log("1/5 產製美股 CAPE（cape_us.png）...")
-        us_pts, us_src = load_cape_us()
-        st = calc_series_stats(us_pts)
-        summary["cape"]["us"] = draw_cape_chart(
-            us_pts, "美國標普 500 席勒本益比（US CAPE）",
-            f"最新 {st['latest']:.1f} 倍｜高於近 30 年中位數 {st['median']:.1f} 倍（第 {st['percentile']:.0f} 百分位）",
-            us_src, HERE / "cape_us.png",
-        )
+        summary.setdefault("cape", {})
 
-        log("2/5 產製台股 CAPE（cape_tw.png）...")
-        assert cpi_tw is not None
-        tw_pts, tw_src = load_cape_tw(cpi_tw)
-        st = calc_series_stats(tw_pts)
-        summary["cape"]["tw"] = draw_cape_chart(
-            tw_pts, "台灣加權指數席勒本益比（Taiwan CAPE）",
-            f"最新 {st['latest']:.1f} 倍｜高於近 {st['span_years']:.0f} 年中位數 {st['median']:.1f} 倍（第 {st['percentile']:.0f} 百分位）",
-            tw_src, HERE / "cape_tw.png",
-        )
+        def _cape_us():
+            pts, src = load_cape_us()
+            st = calc_series_stats(pts)
+            return draw_cape_chart(
+                pts, "美國標普 500 席勒本益比（US CAPE）",
+                f"最新 {st['latest']:.1f} 倍｜高於近 30 年中位數 {st['median']:.1f} 倍（第 {st['percentile']:.0f} 百分位）",
+                src, HERE / "cape_us.png",
+            )
+
+        log("1/5 產製美股 CAPE（cape_us.png）...")
+        res = _run_step("cape_us", _cape_us, errors, args.strict)
+        if res:
+            summary["cape"]["us"] = res
+
+        if cpi_tw is not None:
+            def _cape_tw():
+                pts, src = load_cape_tw(cpi_tw)
+                st = calc_series_stats(pts)
+                return draw_cape_chart(
+                    pts, "台灣加權指數席勒本益比（Taiwan CAPE）",
+                    f"最新 {st['latest']:.1f} 倍｜高於近 {st['span_years']:.0f} 年中位數 {st['median']:.1f} 倍（第 {st['percentile']:.0f} 百分位）",
+                    src, HERE / "cape_tw.png",
+                )
+
+            log("2/5 產製台股 CAPE（cape_tw.png）...")
+            res = _run_step("cape_tw", _cape_tw, errors, args.strict)
+            if res:
+                summary["cape"]["tw"] = res
 
         log("3/5 & 4/5 產製日股、陸股 CAPE（cape_jp.png、cape_cn.png）...")
-        sib = load_cape_siblis_countries()
-        for code, title_zh in (("jp", "日本股市席勒本益比（Japan CAPE）"), ("cn", "中國大陸股市席勒本益比（China CAPE）")):
-            pts = sib[code]
+        sib = _run_step("cape_siblis_jp_cn", load_cape_siblis_countries, errors, args.strict)
+        if sib:
+            for code, title_zh in (("jp", "日本股市席勒本益比（Japan CAPE）"), ("cn", "中國大陸股市席勒本益比（China CAPE）")):
+                pts = sib[code]
+                st = calc_series_stats(pts)
+                rel = "高於" if st["latest"] >= st["median"] else "低於"
+                summary["cape"][code] = draw_cape_chart(
+                    pts, title_zh,
+                    f"最新 {st['latest']:.1f} 倍｜{rel}近 {st['span_years']:.0f} 年中位數 {st['median']:.1f} 倍（第 {st['percentile']:.0f} 百分位）",
+                    "Siblis Research（cape-ratios-by-country）", HERE / f"cape_{code}.png", is_annual=True,
+                )
+
+        def _cape_hk():
+            pts, src = load_cape_hk()
             st = calc_series_stats(pts)
             rel = "高於" if st["latest"] >= st["median"] else "低於"
-            summary["cape"][code] = draw_cape_chart(
-                pts, title_zh,
+            return draw_cape_chart(
+                pts, "香港恒生指數席勒本益比（Hong Kong CAPE）",
                 f"最新 {st['latest']:.1f} 倍｜{rel}近 {st['span_years']:.0f} 年中位數 {st['median']:.1f} 倍（第 {st['percentile']:.0f} 百分位）",
-                "Siblis Research（cape-ratios-by-country）", HERE / f"cape_{code}.png", is_annual=True,
+                src, HERE / "cape_hk.png", is_annual=True,
             )
 
         log("5/5 產製港股 CAPE（cape_hk.png）...")
-        hk_pts, hk_src = load_cape_hk()
-        st = calc_series_stats(hk_pts)
-        rel = "高於" if st["latest"] >= st["median"] else "低於"
-        summary["cape"]["hk"] = draw_cape_chart(
-            hk_pts, "香港恒生指數席勒本益比（Hong Kong CAPE）",
-            f"最新 {st['latest']:.1f} 倍｜{rel}近 {st['span_years']:.0f} 年中位數 {st['median']:.1f} 倍（第 {st['percentile']:.0f} 百分位）",
-            hk_src, HERE / "cape_hk.png", is_annual=True,
-        )
+        res = _run_step("cape_hk", _cape_hk, errors, args.strict)
+        if res:
+            summary["cape"]["hk"] = res
 
     if args.only in ("all", "reit"):
-        summary["reit"] = {}
-        log("1/3 產製美股 REIT 三合一圖（reit_us.png）...")
-        summary["reit"]["us"] = draw_reit_3panel(load_reit_us(), "美國權益型 REIT：P/B、殖利率與公債利率比值", HERE / "reit_us.png")
-
-        log("2/3 產製日股 REIT 三合一圖（reit_jp.png）...")
-        summary["reit"]["jp"] = draw_reit_3panel(load_reit_jp(), "日本 J-REIT：P/NAV、殖利率與公債利率比值", HERE / "reit_jp.png")
-
-        log("3/3 產製港股 REIT 三合一圖（reit_hk.png）...")
-        summary["reit"]["hk"] = draw_reit_3panel(load_reit_hk(), "香港 REIT 籃子：P/B、殖利率與公債利率比值", HERE / "reit_hk.png")
+        summary.setdefault("reit", {})
+        for code, loader, title in (
+            ("us", load_reit_us, "美國權益型 REIT：P/B、殖利率與公債利率比值"),
+            ("jp", load_reit_jp, "日本 J-REIT：P/NAV、殖利率與公債利率比值"),
+            ("hk", load_reit_hk, "香港 REIT 籃子：P/B、殖利率與公債利率比值"),
+        ):
+            log(f"產製 REIT 三合一圖（reit_{code}.png）...")
+            res = _run_step(f"reit_{code}", lambda l=loader, t=title, c=code: draw_reit_3panel(l(), t, HERE / f"reit_{c}.png"), errors, args.strict)
+            if res:
+                summary["reit"][code] = res
 
     if args.only in ("all", "house"):
-        summary["house"] = {}
+        summary.setdefault("house", {})
         bis_specs = [
             ("hk", "HK", "香港", None),
             ("jp", "JP", "日本", (2008.25, "← 2008 Q2 前為住宅地價")),
@@ -1236,16 +1309,27 @@ def main() -> int:
         ]
         for code, bis_cc, zh, brk in bis_specs:
             log(f"產製{zh}實質房價指數（real_house_price_{code}.png）...")
-            pts, src = load_bis_real_house(bis_cc)
-            summary["house"][code] = draw_real_house_chart(pts, zh, src, HERE / f"real_house_price_{code}.png", break_info=brk)
+            res = _run_step(
+                f"house_{code}",
+                lambda cc=bis_cc, z=zh, c=code, b=brk: draw_real_house_chart(*load_bis_real_house(cc), z, HERE / f"real_house_price_{c}.png", break_info=b) if False else (lambda pts_src: draw_real_house_chart(pts_src[0], z, pts_src[1], HERE / f"real_house_price_{c}.png", break_info=b))(load_bis_real_house(cc)),
+                errors, args.strict,
+            )
+            if res:
+                summary["house"][code] = res
 
-        log("產製台灣實質房價指數（real_house_price_tw.png）...")
-        assert cpi_tw is not None
-        tw_h_pts, tw_h_src = load_tw_real_house(cpi_tw)
-        summary["house"]["tw"] = draw_real_house_chart(tw_h_pts, "台灣", tw_h_src, HERE / "real_house_price_tw.png")
+        if cpi_tw is not None:
+            log("產製台灣實質房價指數（real_house_price_tw.png）...")
+            res = _run_step(
+                "house_tw",
+                lambda: (lambda pts_src: draw_real_house_chart(pts_src[0], "台灣", pts_src[1], HERE / "real_house_price_tw.png"))(load_tw_real_house(cpi_tw)),
+                errors, args.strict,
+            )
+            if res:
+                summary["house"]["tw"] = res
 
+    summary["errors"] = errors
     STATS_JSON.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    log(f"完成！統計摘要已寫入 {STATS_JSON}")
+    log(f"完成！統計摘要已寫入 {STATS_JSON}（錯誤數：{len(errors)}）")
     return 0
 
 
