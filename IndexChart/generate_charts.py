@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""產生 Analysis/IndexChartResult.md 所需之 13 張總經與估值長期走勢圖（上限 30 年，支援排程自動執行）。
+"""產生 IndexChart/IndexChartResult.md 所需之 13 張總經與估值長期走勢圖（上限 30 年，支援排程自動執行）。
 
-輸出於 Analysis/IndexChart/：
+輸出於 IndexChart/：
   1. 五大股市席勒本益比（CAPE）PNG（5 張）：
      - cape_tw.png（台股 TAIEX：TWSE C02001 ＋ 主計總處 CPI 自算，19 年月資料）
      - cape_hk.png（港股恒生指數：Siblis Research，10 年）
@@ -21,11 +21,11 @@
      - real_house_price_cn.png（BIS / FRED QCNR628BIS，21.25 年）
 
 用法：
-  python3 Analysis/IndexChart/generate_charts.py                  # 全自動排程模式（單源失敗保留舊圖並記錯）
-  python3 Analysis/IndexChart/generate_charts.py --strict         # 任一來源失敗即回傳非零碼
-  python3 Analysis/IndexChart/generate_charts.py --only reit      # 僅重跑指定大類
-  python3 Analysis/IndexChart/generate_charts.py --selftest       # 離線邏輯自測
-  python3 Analysis/IndexChart/generate_charts.py --verify-result  # 驗收 Analysis/IndexChartResult.md 版面與圖檔
+  python3 IndexChart/generate_charts.py                  # 全自動排程模式（單源失敗保留舊圖並記錯）
+  python3 IndexChart/generate_charts.py --strict         # 任一來源失敗即回傳非零碼
+  python3 IndexChart/generate_charts.py --only reit      # 僅重跑指定大類
+  python3 IndexChart/generate_charts.py --selftest       # 離線邏輯自測
+  python3 IndexChart/generate_charts.py --verify-result  # 驗收 IndexChart/IndexChartResult.md 版面與圖檔
 """
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ import openpyxl
 import xlrd
 
 HERE = Path(__file__).resolve().parent
-RESULT_MD = HERE.parent / "IndexChartResult.md"
+RESULT_MD = HERE / "IndexChartResult.md"
 STATS_JSON = HERE / "summary_stats.json"
 SINYI_CSV = HERE / "tw_house_price_sinyi.csv"
 
@@ -1185,11 +1185,14 @@ def verify_result() -> int:
     if hits:
         fails.append(f"含禁用技術分析詞彙：{hits}")
 
+    if "30 秒跨市場總覽" in md:
+        fails.append("不應包含已移除的「30 秒跨市場總覽」區塊")
+
     if fails:
         for f in fails:
             log(f"FAIL: {f}")
         return 1
-    log(f"verify-result: OK ({len(md.splitlines())} 行, {len(imgs)} 張 PNG 皆在人看區, {len(anchors)} 個 AI 錨點, 0 表格, 0 技術分析)")
+    log(f"verify-result: OK ({len(md.splitlines())} 行, {len(imgs)} 張 PNG 皆在第一章置頂, {len(anchors)} 個 AI 錨點, 0 表格, 0 技術分析)")
     return 0
 
 
@@ -1206,7 +1209,7 @@ def _run_step(name: str, fn, errors: list[str], strict: bool):
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="產生 Analysis/IndexChartResult.md 的 13 張總經與估值走勢圖")
+    ap = argparse.ArgumentParser(description="產生 IndexChart/IndexChartResult.md 的 13 張總經與估值走勢圖")
     ap.add_argument("--only", choices=["all", "cape", "reit", "house"], default="all")
     ap.add_argument("--strict", action="store_true", help="任一來源失敗即中止並回傳錯誤碼")
     ap.add_argument("--selftest", action="store_true")

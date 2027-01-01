@@ -26,7 +26,7 @@ FILENAME = "sector.md"
 
 # 與 ArrangePublicOpinionMd、Routines_Move2History 的排除清單一致
 EXCLUDE_DIRS = {".git", ".github", ".claude", ".agents", "Log", "Prompt", "StkScreenerResult",
-                "HkReitScreenerResult", "JpReitScreenerResult", "discard", "History", "Analysis", "Invest"}
+                "HkReitScreenerResult", "JpReitScreenerResult", "discard", "History", "Analysis", "Invest", "IndexChart"}
 SPECIAL_CODES = {"financial-holding", "reit", "property-developer", "holding-company",
                  "captive-finance", "conglomerate", "no-exact-fit"}
 MAX_LINES = 20        # 全檔行數上限（只給 AI 辨識公司與產業，不寫正文）
