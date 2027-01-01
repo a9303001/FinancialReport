@@ -49,7 +49,7 @@ python3 .claude/skills/ArrangePublicOpinionMd/scripts/arrange_public_opinion.py 
 - 如果 `git` 不可用或工作區有未提交的 `.md`，就繼續，但在報告開頭註明「無 git 保護，刪除不可復原」或未提交檔數，提醒先 commit。
 - **公司資料夾** = `ROOT` 第一層目錄，排除下列三類：
   - `.` 開頭目錄：`.git`、`.github`、`.claude`、`.agents` 等。
-  - 固定名稱：`Log`、`Prompt`、`Analysis`、`Invest`、`History`、`discard`、`StkScreenerResult`、`HkReitScreenerResult`、`JpReitScreenerResult`。
+  - 固定名稱：`Log`、`Prompt`、`Analysis`、`Invest`、`IndexChart`、`History`、`discard`、`StkScreenerResult`、`HkReitScreenerResult`、`JpReitScreenerResult`。
   - 名稱樣式：`*ScreenerResult`、`*_state`。
   - 只掃第一層，不遞迴。這份清單與 `Routines_Move2History.md` 的 `EXCLUDE_DIRS`、`.claude/skills/sector-router/scripts/sector_md.py` 一致；改一處要三處一起改。
 
