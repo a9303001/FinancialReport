@@ -55,6 +55,7 @@
 - `IndexChart/cape_tw.png`（台股 TAIEX）
   - 主來源：臺灣證券交易所（TWSE）月報 `C02001.zip`（1998～最新之加權指數與全體上市公司本益比）＋ 行政院主計總處月 CPI（`cpiidx.xls`）。
   - 公式：`實質加權指數 ÷ 過去 120 個月實質隱含盈餘平均`；因需 10 年前置盈餘，有效起點為 2007-12。
+  - 完整性：TWSE 併發太高會回 HTTP 307 限流；腳本以低併發抓取並補抓，2003 年起仍有缺月就報錯並保留舊圖，不用年平均頂替。
   - 交叉驗證：Siblis Research（`cape-ratios-by-country` 最新兩年台灣 CAPE）與財經 M 平方（MacroMicro）。
 - `IndexChart/cape_hk.png`（港股恒生指數）
   - 主來源：Siblis Research `https://siblisresearch.com/data/hang-seng-cape/`（免費歷史 10 年＋最新月份）。
@@ -119,14 +120,14 @@
    python3 IndexChart/material/generate_charts.py --selftest
    python3 IndexChart/material/generate_charts.py
    ```
-   - 預期：`selftest: OK (10/10)`，且 13 張 PNG 輸出至 `IndexChart/`、統計寫入 `IndexChart/material/summary_stats.json`。
+   - 預期：`selftest: OK (11/11)`，且 13 張 PNG 輸出至 `IndexChart/`、統計寫入 `IndexChart/material/summary_stats.json`。
 2. 檢查 `summary_stats.json` 的 `errors` 欄位：
    - 若為來源結構改版（非短暫逾時），先修正 `IndexChart/material/generate_charts.py`，再重跑 `python3 IndexChart/material/generate_charts.py --only {cape|reit|house}`。
    - 若為遠端暫時維護，保留舊圖並把錯誤記進結果檔底部 AI 區。
 
 ### Step 3：數據檢核與目視驗收 PNG
 
-1. 讀 `IndexChart/material/summary_stats.json`，確認 13 組數據最新日期與數值合理（美股 REIT P/B > 0、港股 REIT 殖利率序列無斷層）。
+1. 讀 `IndexChart/material/summary_stats.json`，確認 13 組數據最新日期與數值合理（美股 REIT P/B > 0、港股 REIT 殖利率序列無斷層）。同一期別的數值若與上一輪不同，先查是來源修訂還是漏抓，不可直接採用。
 2. 用看圖工具（Claude 用 `Read`、Gemini 用 `view_file`）檢查本輪異動的 PNG（首輪或改版查全 13 張），確認繁體中文無方框、標籤不重疊、無裁切。
 
 ### Step 4：整份重寫 `IndexChart/IndexChartResult.md`
