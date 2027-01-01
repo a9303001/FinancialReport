@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""github Skill 輔助工具：selftest（含 1000 行硬上限與鏡像檢查）、preflight、lesson、sync。
+"""github Skill 輔助工具：selftest（含行數上限與鏡像檢查）、preflight、lesson、sync。
 
 只用 Python 標準函式庫，Windows／macOS／Linux／雲端皆可執行。
 """
@@ -22,6 +22,7 @@ MIRROR_DIR = REPO_ROOT / ".agents" / "skills" / "github"
 IGNORE_NAMES = {".env", "__pycache__", ".DS_Store"}  # 與 docs_check.py 的 SKIP 一致
 
 MAX_TOTAL_LINES = 1000
+MAX_FILE_LINES = 800  # 單檔上限，與 docs_check.py 一致（Gemini 單次讀檔只回 800 行）
 SECTIONS = {
     "push": "## A. Push 與網路／代理失敗",
     "pull": "## B. Pull／Merge 與檔案保護",
@@ -151,8 +152,9 @@ def cmd_selftest(_: argparse.Namespace) -> int:
     l_lines = line_count(lessons_md)
     total_lines = s_lines + l_lines
 
-    if s_lines > MAX_TOTAL_LINES:
-        fails.append(f"SKILL.md 超過上限：{s_lines} > {MAX_TOTAL_LINES} 行")
+    for name, n in (("SKILL.md", s_lines), ("lessons.md", l_lines)):
+        if n > MAX_FILE_LINES:
+            fails.append(f"{name} 超過單檔上限：{n} > {MAX_FILE_LINES} 行")
     if total_lines > MAX_TOTAL_LINES:
         fails.append(
             f"Skill 總行數（SKILL.md + lessons.md）超過上限：{total_lines} > {MAX_TOTAL_LINES} 行；請先合併／精簡舊條目"
@@ -212,14 +214,16 @@ def cmd_lesson(args: argparse.Namespace) -> int:
     lines, replaced = upsert_lesson(lines, hdr, key, entry)
 
     new_total = line_count(skill_md) + len(lines)
-    if new_total > MAX_TOTAL_LINES:
+    if new_total > MAX_TOTAL_LINES or len(lines) > MAX_FILE_LINES:
         print(
-            f"ERROR: 寫入後總行數將達 {new_total} > {MAX_TOTAL_LINES} 行，已中止；請先精簡或合併舊條目。",
+            f"ERROR: 寫入後 lessons.md 將有 {len(lines)} 行（上限 {MAX_FILE_LINES}）、合計 {new_total} 行"
+            f"（上限 {MAX_TOTAL_LINES}），已中止；請先精簡或合併舊條目。",
             file=sys.stderr,
         )
         return 1
 
-    lessons_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with lessons_md.open("w", encoding="utf-8", newline="\n") as f:  # Windows 預設會寫成 CRLF，整份檔都變成差異
+        f.write("\n".join(lines) + "\n")
     sync_mirror()
     action = "更新既有條目" if replaced else "新增條目"
     print(f"lesson: {action} [{args.section}] **{key}**（總行數 {new_total}/{MAX_TOTAL_LINES}，已同步 .agents）")
@@ -278,7 +282,7 @@ def main() -> int:
             s.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="github Skill 輔助工具")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("selftest", help="檢查行數上限（≤1000）、frontmatter、區塊與 .agents 鏡像")
+    sub.add_parser("selftest", help="檢查行數上限（單檔 ≤800、合計 ≤1000）、frontmatter、區塊與 .agents 鏡像")
     sub.add_parser("sync", help="將 .claude/skills/github 鏡像同步到 .agents/skills/github")
     sub.add_parser("preflight", help="只讀檢查分支、status、refspec 與受保護檔案狀態")
 

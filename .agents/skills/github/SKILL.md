@@ -24,7 +24,7 @@ description: FinancialReport 儲存庫專用 Git 與 GitHub 操作指南：規�
    - `Invest/checkSheet.xlsx` 不修改也不暫存，因為那是使用者手動維護的帳本。
    - `.env`、憑證檔、`.playwright-mcp/`、`scratch/` 暫存檔不暫存。
 7. **保護憑證**：不印出、不記錄 `GH_TOKEN`、`gh auth token` 或 `/opt/antigravity/tokens` 的內容。雲端代理環境（Antigravity 等）不執行 `gh auth login`、`gh auth setup-git`，也不自行下載覆蓋 `gh`，改照 §3 處理。
-8. **行數上限**：`SKILL.md`＋`references/lessons.md` 合計必須 ≤ 1,000 行（`GH_OPS selftest` 會檢查）；接近上限時先合併同類條目、刪掉過時內容。
+8. **行數上限**：`SKILL.md`＋`references/lessons.md` 合計必須 ≤ 1,000 行，且各自 ≤ 800 行（`GH_OPS selftest` 會檢查）；接近上限時先合併同類條目、刪掉過時內容。
 9. **只改 `.claude/skills/github/`**：改完跑 `GH_OPS sync` 與 `GH_OPS selftest`，確認鏡像一致。
 
 ---
@@ -37,6 +37,7 @@ description: FinancialReport 儲存庫專用 Git 與 GitHub 操作指南：規�
 
 ```bash
 python3 .claude/skills/github/scripts/github_ops.py preflight   # 只讀檢查
+[ "$(git rev-parse --is-shallow-repository)" = true ] && git fetch --unshallow origin master   # 雲端淺層 clone 才需要
 git fetch origin master --prune
 git merge origin/master --no-edit
 ```
@@ -169,5 +170,5 @@ gh api "repos/a9303001/FinancialReport/pulls?state=open&per_page=100" --jq '.[] 
 
 ## 6. 變更紀錄
 
+- 2027-01-01（RewriteDocs）：§1.1 開工時先補齊淺層 clone 的歷史；單檔 800 行上限加進 selftest。
 - 2026-12-29（RewriteDocs）：修正 §1.3 第 3 步（被拒時要先併入該分支）；§4 補 422 與淺層 clone，422 由經驗庫移入。
-- 2026-12-24（RewriteDocs 第 5 輪）：`merge=union` 疊出兩份內容的防法由經驗庫移進 §1.3、§4；推送前加跑 `docs_check.py check`。
