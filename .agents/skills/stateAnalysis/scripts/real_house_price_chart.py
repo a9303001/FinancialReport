@@ -15,7 +15,8 @@
   python3 real_house_price_chart.py --cc tw --nominal-csv <SCRATCH>/hpi.csv --cpi-csv <SCRATCH>/cpi.csv \\
       --source-name "內政部住宅價格指數 ÷ 主計總處 CPI"
   python3 real_house_price_chart.py --selftest
-CSV 兩欄：日期（YYYY-MM-DD、YYYY-MM 或 YYYY-Q1）,數值；可有標題列；月資料會先平均成季。
+CSV 兩欄：日期（西元 YYYY-MM-DD、YYYY-MM 或 YYYY-Q1）,數值；可有標題列；月資料會先平均成季，
+最後一季不滿 3 個月就不算，因為房價與 CPI 的月數不同會算錯；算完至少要 8 季。
 hk 有兩格，用 CSV 時加 --area HK 或 --area CN 指定補哪一格，另一格照常抓。
 需要 matplotlib（pip install matplotlib）與中文字型（Linux：apt-get install -y fonts-noto-cjk）。
 """
@@ -27,6 +28,7 @@ import datetime as dt
 import io
 import re
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -38,6 +40,7 @@ REPO = Path(__file__).resolve().parents[4]
 OUT_NAME = "RealHousePrice.png"  # 改名要同步 state_analysis_tools.py 的 CHART_FILE 與 collectState 的 PROTECTED
 FRED_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}"
 BIS_URL = "https://data.bis.org/static/bulk/WS_SPP_csv_flat.zip"
+MIN_QUARTERS = 8  # 少於這個季數就不畫，不然會用殘缺資料蓋掉舊圖
 STALE_MONTHS = 10  # BIS 約落後 2 季；超過這個月數就警告
 
 PANELS = {"hk": ["HK", "CN"], "uk": ["GB"]}  # 其他國家＝cc 大寫一格
@@ -79,7 +82,7 @@ def to_num(s: str):
 
 
 def quarterly(text: str) -> dict:
-    """兩欄 CSV → {(年, 季): 平均值}；標題列與缺值略過。"""
+    """兩欄 CSV → {(年, 季): 平均值}；標題列與缺值略過；月資料的最後一季不滿 3 個月就拿掉。"""
     acc: dict = {}
     for row in csv.reader(io.StringIO(text.lstrip("\ufeff"))):
         if len(row) < 2:
@@ -87,6 +90,8 @@ def quarterly(text: str) -> dict:
         q, v = parse_quarter(row[0]), to_num(row[1])
         if q and v is not None:
             acc.setdefault(q, []).append(v)
+    if acc and max(map(len, acc.values())) >= 3 and len(acc[max(acc)]) < 3:
+        del acc[max(acc)]
     return {q: sum(v) / len(v) for q, v in sorted(acc.items())}
 
 
@@ -108,6 +113,20 @@ def real_index(nominal: dict, cpi: dict):
     first = next(iter(raw))
     base, label = (sum(y2010) / 4, "2010 年平均＝100") if len(y2010) == 4 else (raw[first], f"{q_text(first)}＝100")
     return {q: v / base * 100 for q, v in raw.items()}, label
+
+
+def read_csv(path: str) -> dict:
+    """讀呼叫者準備的 CSV；讀不到、編碼或日期格式不對時丟 ValueError，訊息直接給人看。"""
+    try:
+        text = Path(path).read_text(encoding="utf-8-sig")
+    except OSError as e:
+        raise ValueError(f"讀不到 CSV：{path}（{e.strerror}）") from e
+    except UnicodeDecodeError as e:
+        raise ValueError(f"CSV 不是 UTF-8，請先轉存：{path}") from e
+    data = quarterly(text)
+    if not data:
+        raise ValueError(f"CSV 沒有可用資料：{path}（第 1 欄要西元日期，例：2026-04、2026-Q2；民國年要先加 1911）")
+    return data
 
 
 # ───────────────────────── 抓資料 ─────────────────────────
@@ -149,17 +168,18 @@ def from_bis(area: str) -> dict:
 def load(area: str, a) -> dict:
     """回傳 {area, data, base, source}；三層都失敗就結束。"""
     if a.nominal_csv and (a.area or a.areas[0]) == area:
-        nominal, cpi = (quarterly(Path(p).read_text(encoding="utf-8-sig")) for p in (a.nominal_csv, a.cpi_csv))
         try:
-            data, base = real_index(nominal, cpi)
+            data, base = real_index(read_csv(a.nominal_csv), read_csv(a.cpi_csv))
+            if len(data) < MIN_QUARTERS:
+                raise ValueError(f"名目房價與 CPI 重疊只有 {len(data)} 季，至少要 {MIN_QUARTERS} 季")
         except ValueError as e:
-            sys.exit(f"[錯誤] {area}：{e}")
+            sys.exit(f"[錯誤] {area}：{e}（舊圖沒有動）")
         return {"area": area, "data": data, "base": base, "source": f"{a.source_name}（自行計算）"}
     for name, fn, src in (("FRED", from_fred, f"國際清算銀行（BIS），取自 FRED：Q{area}R628BIS"),
                           ("BIS", from_bis, f"國際清算銀行（BIS）：Q.{area}.R.628")):
         try:
             data = fn(area)
-            if len(data) >= 8:
+            if len(data) >= MIN_QUARTERS:
                 return {"area": area, "data": data, "base": "2010 年平均＝100", "source": src}
             out(f"- ⚠️ {area}：{name} 沒有可用資料，改試下一層")
         except Exception as e:  # noqa: BLE001 — 任何一層失敗都要往下一層走
@@ -205,6 +225,8 @@ def sentence(s: dict) -> list[str]:
 def pick_font(path):
     from matplotlib import font_manager as fm
     if path:
+        if not Path(path).is_file():
+            sys.exit(f"[錯誤] 找不到字型檔：{path}（舊圖沒有動）")
         fm.fontManager.addfont(path)
         return fm.FontProperties(fname=path).get_name()
     have = {f.name for f in fm.fontManager.ttflist}
@@ -276,12 +298,30 @@ def draw(panels: list[dict], path: Path, font) -> None:
     notes = [f"{NAMES.get(p['area'], p['area'])}資料：{p['source']}，到 {q_text(p['stats']['last'])}" for p in panels]
     fig.text(0.035, 0.1 / h, "\n".join(notes), fontsize=8, color=INK2, va="bottom", linespacing=1.5)
     tmp = path.with_suffix(".tmp.png")  # 畫完才取代，失敗時舊圖還在
-    fig.savefig(tmp, facecolor="white", metadata={"Title": "RealHousePrice", "Source": "；".join(p["source"] for p in panels)})
-    plt.close(fig)
-    tmp.replace(path)
+    try:
+        fig.savefig(tmp, facecolor="white", metadata={"Title": "RealHousePrice", "Source": "；".join(p["source"] for p in panels)})
+        tmp.replace(path)
+    finally:
+        plt.close(fig)
+        tmp.unlink(missing_ok=True)  # 存到一半失敗時不留殘檔，不然 collectState 的 check 會擋
 
 
 # ───────────────────────── selftest（不連網、不需 matplotlib） ─────────────────────────
+def csv_error(content) -> str:
+    """把內容當 CSV 走一次 load()，回傳錯誤訊息；沒有報錯回空字串。content＝None 代表檔案不存在。"""
+    with tempfile.TemporaryDirectory() as tmp:
+        good, test = Path(tmp) / "good.csv", Path(tmp) / "test.csv"
+        good.write_text("".join(f"{y}-Q{k},100\n" for y in range(2020, 2026) for k in range(1, 5)), encoding="utf-8")
+        if content is not None:
+            test.write_bytes(content)
+        a = argparse.Namespace(nominal_csv=str(test), cpi_csv=str(good), source_name="測試", area=None, areas=["TW"])
+        try:
+            load("TW", a)
+        except SystemExit as e:
+            return str(e.code)
+    return ""
+
+
 def selftest() -> int:
     nominal = quarterly("date,v\n" + "".join(f"{y}-{m:02d},{(100 + y - 2009) * 1.0}\n" for y in range(2009, 2012) for m in range(1, 13)))
     cpi = quarterly("".join(f"{y}-Q{k},100\n" for y in range(2009, 2012) for k in range(1, 5)))
@@ -297,6 +337,11 @@ def selftest() -> int:
         ("缺值略過", quarterly("d,v\n2026-01-01,.\n2026-04-01,5\n"), {(2026, 2): 5.0}),
         ("基期 2010", (round(real[(2010, 1)], 6), base), (100.0, "2010 年平均＝100")),
         ("扣掉物價", (round(short[(2020, 2)], 6), sbase), (100.0, "2020 年第 1 季＝100")),
+        ("最後一季不滿 3 個月不算", list(quarterly("".join(f"2026-{m:02d},1\n" for m in range(1, 6)))), [(2026, 1)]),
+        ("CSV 正常", csv_error("".join(f"{y}-Q{k},90\n" for y in range(2020, 2026) for k in range(1, 5)).encode()), ""),
+        *((f"CSV {n}要擋", w in csv_error(c), True) for n, c, w in (
+            ("季數太少", b"2025-Q1,100\n", "只有 1 季"), ("民國年", b"114Q1,100\n", "民國年"),
+            ("不是 UTF-8", "季別,指數\n2025Q1,100\n".encode("big5"), "不是 UTF-8"), ("檔案不存在", None, "讀不到"))),
         ("視窗 20 年", (min(win), max(win)), ((2006, 4), (2026, 4))),
         ("高點與年變動", (st["hi"], round(st["from_hi"]), round(st["yoy"])), ((2020, 1), -25, 50)),
         ("白話", sentence(st), ["比 20 年前漲 50%", "比近 20 年高點（2020 年）低 25%", "比一年前漲 50%"]),
@@ -325,6 +370,8 @@ def main() -> int:
     cc = (a.cc or "").lower().strip()
     if not re.fullmatch(r"[a-z]{2}", cc):
         ap.error("--cc 要 2 個英文字母，例：jp")
+    if a.years < 1:
+        ap.error("--years 至少要 1")
     csv_args = (a.nominal_csv, a.cpi_csv, a.source_name)
     if any(csv_args) and not all(csv_args):
         ap.error("--nominal-csv、--cpi-csv、--source-name 要一起給")

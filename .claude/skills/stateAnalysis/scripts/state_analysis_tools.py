@@ -168,6 +168,7 @@ JARGON_REGEX = {  # 顯示名稱 → 正規表示式（容許空白差異）
 # ───────────────────────── 長序列格式（SKILL.md §5.4） ─────────────────────────
 SERIES_HEAD_RE = re.compile(r"^\s*[-*]\s.*MoM\s*序列")
 MONTH_RE = re.compile(r"^\s+[-*]\s*(\d{4})-(\d{2})\s*[：:]\s*(.*?)\s*$")
+BAD_MONTH_RE = re.compile(r"^\s+[-*]\s*\d{4}\D")  # 像月份列但格式不對（2026-6、2026/06）；不報錯的話，後面的月份會被整段略過
 VAL_RE = re.compile(r"([+\-−–]?)\s*(\d+(?:\.\d+)?)\s*%")
 
 
@@ -345,6 +346,8 @@ def check_chart(lines: list[str], sec: dict, folder: Path, fails: list[str]) -> 
     if not any(x.startswith("![") and x.rstrip().endswith(f"]({CHART_FILE})") for x in rows):
         fails.append(f"第{THERMO_CH}章缺房價走勢圖 `![…]({CHART_FILE})`（跑 real_house_price_chart.py；畫不出來寫 📈 …N/A（原因））")
         return
+    if not any("📈" in x for x in rows):
+        fails.append(f"第{THERMO_CH}章有圖但缺 📈 文字摘要（照抄 real_house_price_chart.py 印出的那一行）")
     png = folder / CHART_FILE
     if not png.is_file() or png.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
         fails.append(f"圖檔不存在或不是 PNG：{png}（跑 real_house_price_chart.py）")
@@ -513,7 +516,11 @@ def parse_series(lines: list[str]):
         while j < len(lines):
             mm = MONTH_RE.match(lines[j])
             if not mm:
-                break
+                if not BAD_MONTH_RE.match(lines[j]):
+                    break
+                errors.append(f"第 {j + 1} 行：月份列要寫成「  - yyyy-MM：…」：{lines[j].strip()[:30]}")
+                j += 1
+                continue
             ym = f"{mm.group(1)}-{mm.group(2)}"
             cells = [c.strip() for c in mm.group(3).split("｜")]
             if not 1 <= int(mm.group(2)) <= 12:
@@ -982,6 +989,10 @@ def cmd_selftest(_a) -> int:
         check_chart(body, sec, TPL.parent, cf)  # 有放圖，但旁邊沒有圖檔
         if len(cf) != 2 or "缺房價走勢圖" not in cf[0] or "圖檔不存在" not in cf[1]:
             fails.append("check_chart：樣板第一章要放圖；沒放圖、沒圖檔時要各報 1 個 FAIL")
+        cf = []
+        check_chart([x for x in body if "📈" not in x], sec, TPL.parent, cf)
+        if not any("📈" in x for x in cf):
+            fails.append("check_chart：有圖但缺 📈 摘要時要 FAIL")
         cut = next(i for i, x in enumerate(body) if x == ai_link(PRICE_CH))
         broken = body[:cut] + ["- **口徑**：x"] + body[cut + 1:]
         af = []
@@ -1027,6 +1038,10 @@ def cmd_selftest(_a) -> int:
     b = parse_series(demo)[0][0]
     if [region_stats(b["months"], [r[k] for r in b["values"]])["streak"] for k in (0, 1)] != [5, 4]:
         fails.append("series：達標門檻 −0.10% 或連續月數算錯")
+    for wrong in ("  - 2026-4：+0.10%｜−0.10%", "  - 2026/04：+0.10%｜−0.10%"):
+        blocks, errs = parse_series(demo[:3] + [wrong] + demo[4:])
+        if len(errs) != 1 or len(blocks[0]["months"]) != 4:
+            fails.append(f"series：月份格式寫錯（{wrong.strip()[:8]}）要報錯，而且後面的月份要照讀")
     tick = {"某某（401A）": 1, "（00823）": 1, "2971.T": 1, "401A.T": 1, "負債 46.8%": 0, "（12-23）": 0}
     fails += [f"TICKER_RE 對「{s}」判斷錯" for s, want in tick.items() if bool(TICKER_RE.search(s)) != bool(want)]
 
