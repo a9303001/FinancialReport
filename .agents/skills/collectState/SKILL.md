@@ -18,9 +18,9 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 1. **窗口**：只收「原文發布日」落在 `WINDOW_START ～ TODAY` 的內容。`TODAY` 用台北時間（UTC+8），因為雲端容器預設 UTC，會差一天；`WINDOW_START`＝TODAY − 1 個月，由 `window` 子命令算。查不到發布日就視為窗口外，不收。
 2. **防幻覺**：只記錄真實抓到的內容，附真實 URL 與發布日；抓不到就寫失敗原因，不用訓練記憶補。
 3. **先清後收、不重抓**：先跑 `window` → `purge`，再收集；`state_known_urls.txt` 裡的 URL 不再下載。
-4. **全轉 Markdown**：結束時 `{cc}_state/` 只剩 `.md`；轉不了的原檔保留，並寫進報告。
+4. **全轉 Markdown**：結束時 `{cc}_state/` 只剩 `.md` 與 `RealHousePrice.png`；轉不了的原檔保留，並寫進報告。
 5. **即時存檔**：每抓完一份就寫檔並記 manifest，因為中途斷線時已抓的資料才不會遺失。
-6. **檔案隔離**：只寫 `{cc}_state/`（其中 `AnalysisResult.md` 只讀）、`Log/collectState_*`、`Log/conversion_summary.md` 與本 Skill；其他目錄只讀。
+6. **檔案隔離**：只寫 `{cc}_state/`（其中 `AnalysisResult.md`、`RealHousePrice.png` 只讀）、`Log/collectState_*`、`Log/conversion_summary.md` 與本 Skill；其他目錄只讀。
 
 ## 1. 參數與路徑
 
@@ -35,6 +35,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
   - 類型：`Data`（官方統計）、`Policy`（政策／央行）、`Report`（研究報告）、`News`、`REIT`（REIT 市場數據與影響整體市場的事件）、`Sentiment`（長文輿情）。
 - **月度彙整檔（下稱月檔）**：`{yyyyMM}_{CC}_輿情新聞.md`（格式見 §3.3）。
 - **`0.Index.md`**：由 `finalize` 自動產生，不手改。
+- **`RealHousePrice.png`**：`stateAnalysis` 畫的房價走勢圖，受保護；不改、不刪、不轉檔。
 - **`AnalysisResult.md`**：`stateAnalysis` 的輸出，受保護。本 Skill 只在 §2 第 3 步盤點時讀它，不改、不刪。
 - 同一內容只下載一種格式（PDF ＞ HTML ＞ 其他）；如果 MCP 直接回 Markdown 正文，就直接存 `.md`。
 
@@ -48,7 +49,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 1. **準備**：解析 `cc` → 建 `<FOLDER>` → `git fetch origin master && git merge --no-edit FETCH_HEAD`（失敗就記錄後繼續）。
 2. **窗口與清理**（必須在收集前做，因為窗口外的檔不該被拿來去重或盤點）：
    - `python3 <TOOLS> window --folder <FOLDER> --scratch <SCRATCH>` → 印出窗口與月檔檔名，並輸出 `<SCRATCH>/state_known_urls.txt`。
-   - `python3 <TOOLS> purge --folder <FOLDER>`（預設 dry-run，只列出）→ 確認清單都是窗口外的檔 → 加 `--apply` 實際刪除。判斷依據是檔名日期前綴；沒有前綴的檔改看 git 首次加入日，再沒有才看 mtime，所以看到「無日期前綴」警告要先改檔名。`0.Index.md`、`AnalysisResult.md` 受保護。
+   - `python3 <TOOLS> purge --folder <FOLDER>`（預設 dry-run，只列出）→ 確認清單都是窗口外的檔 → 加 `--apply` 實際刪除。判斷依據是檔名日期前綴；沒有前綴的檔改看 git 首次加入日，再沒有才看 mtime，所以看到「無日期前綴」警告要先改檔名。`0.Index.md`、`AnalysisResult.md`、`RealHousePrice.png` 受保護。
 3. **盤點**（決定這次補什麼）：已收 URL 清單；`AnalysisResult.md` 第十五章「第十四章：待辦與本次清償」的 P0～P2（優先補）與第十四章的 30 天行事曆；當月（或上月）月檔中每個來源最後收到的日期；REIT 市場口徑見 §4 與 `stateAnalysis/references/{cc}.md`。
 4. **收集**（§3、§4、§5）：可分 2～3 個子代理人平行：A＝官方＋報告、B＝新聞＋REIT、C＝輿情。這裡的 A、B、C 只用來區分檔名，與 §3.2 的資料類別 A～F 無關。各子代理人寫單篇檔、manifest 與 `<SCRATCH>/digest_{A|B|C}.md`；月檔只由主代理人寫，避免互相覆蓋。
 5. **轉 Markdown**：
@@ -211,7 +212,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 
 1. 站點有新行為（封鎖、新 API、網址改變、發布日改變）→ 改寫 §4、§5 對應那一行；合併不追加。用到某個來源就把 `[yyyy-mm]` 改成當月；失效或沒在用的直接刪。個股站點寫回 `collectStk` §4（`collectStk/references/` 對應市場檔）。
 2. 只改 `.claude/`，再跑 `python3 .claude/scripts/docs_check.py sync` 鏡像到 `.agents/`，因為 Gemini 讀 `.agents/`，兩份必須完全相同。
-3. `AnalysisResult.md` 列在 `state_tools.py` 的 `PROTECTED`；如果 `stateAnalysis` 改輸出檔名，就同步改這裡。
+3. `AnalysisResult.md`、`RealHousePrice.png` 列在 `state_tools.py` 的 `PROTECTED`；如果 `stateAnalysis` 改輸出檔名，就同步改這裡。
 4. 窗口不可短於 1 個月，因為 `stateAnalysis` 會讀當月與上月月檔。
 5. 改過 `state_tools.py` 後跑 `python3 <TOOLS> selftest`，預期 `selftest：OK`。
 6. 本 Skill 依賴 `Convert2md` 的 `scripts/scan_pending.py` 第 3 個參數（掃描範圍）。

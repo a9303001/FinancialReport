@@ -10,13 +10,13 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 - **重心**：房地產景氣是主角（約 7 成篇幅），REIT 只是「景氣傳到投資人手上的出口」，所以只判斷**整體市場**，不挑個股。
 - **何時用**：使用者下 `{cc} /stateAnalysis`，或根目錄 `Routines_jp_state.md`／`Routines_hk_state.md` 排程觸發。
 - **輸入**：`$ARGUMENTS`＝國家代碼；如果空白或不像國家代碼，就從使用者訊息解析；仍沒有就詢問使用者，不要猜。
-- **產出**：`{cc}_state/AnalysisResult.md`、`Log/stateAnalysis_{CC}_{yyyyMMdd}.md`。
+- **產出**：`{cc}_state/AnalysisResult.md`、`{cc}_state/RealHousePrice.png`（扣掉物價後的房價指數長期走勢圖）、`Log/stateAnalysis_{CC}_{yyyyMMdd}.md`。
 - **讀者**：沒有財經背景、用手機看的台灣投資人。只看〇章（30 秒）就知道要不要動作；看完〇～四章（約 3 分鐘）就知道房市在哪個階段、REIT 整體為什麼現在買或不買、要等哪一天的什麼消息；第五～十四章是給想查證的人看的佐證；第十五章給 AI 看，讀者可以略過。
 - **分工**：`collectState` 只收原始資料到 `{cc}_state/` → 本 Skill 是唯一做判斷與寫結論的地方 → **個別 REIT 的分析一律交給 `StockAnalysis`**（本 Skill 不寫逐檔燈號、逐檔數據、標的池）。
 - **檔案**：
   - 每次讀：`references/output_template.md`（版面的唯一來源）｜`references/chapter_guide.md`（§4.2、§4.3 各章寫法）｜`references/{cc}.md`（該國門檻、市場口徑、錨點、行事曆；只讀當次國家）
   - 只在新增國家或改本 Skill 時讀：`references/maintenance.md`（§6、§8 維護）
-  - 腳本：`scripts/state_analysis_tools.py`（子命令 `skeleton`／`series`／`budget`／`check`／`selftest`）。
+  - 腳本：`scripts/state_analysis_tools.py`（子命令 `skeleton`／`series`／`budget`／`check`／`selftest`）｜`scripts/real_house_price_chart.py`（房價走勢圖）。
 
 ## 0. 不可違反規則
 
@@ -29,7 +29,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 7. **零表格**：用條列與全形「｜」寫，不用 Markdown 表格、`<table>`、Tab 對齊、code block，因為手機上會跑版。
 8. **整份重寫**：以上一版為素材重新寫一份，不接在舊內容後面；只留會改變判斷的內容；長期記憶（§3.2）要完整帶過去。
 9. **長度**：全檔 ≤ 800 行（目標 ≤ 650）、≤ 50,000 字元、單行 ≤ 200 字元（一般人區 ≤ 120）；各章守 §4.1；用腳本實測。
-10. **檔案隔離**：只寫 `{cc}_state/AnalysisResult.md`、`Log/stateAnalysis_{CC}_{yyyyMMdd}.md`、本 Skill（維護用）。`{cc}_state/` 其他檔是 collectState 的，只讀不改。
+10. **檔案隔離**：只寫 `{cc}_state/AnalysisResult.md`、`{cc}_state/RealHousePrice.png`、`Log/stateAnalysis_{CC}_{yyyyMMdd}.md`、本 Skill（維護用）。`{cc}_state/` 其他檔是 collectState 的，只讀不改。
 
 ## 1. 參數與路徑
 
@@ -49,9 +49,10 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 3. **Delta Scan**：依 `<REF>` 發布行事曆確認上一版之後哪些數據有新一期；沒有新一期的標 `＝（自 yyyy-mm-dd 起未更新）`。
 4. **Deep research**：先清上一版第十五章待辦的 P0，再做本輪焦點與每輪必抓（§3.1）。
 5. **判定**（依序，因為後一步要用前一步的結果）：新月份寫進序列 → `python3 <TOOLS> series --file <草稿>` → 溫度計（各板塊 → 整體）→ 四階段 → 五盞燈 → 借錢成本與便宜度 → REIT 市場體檢 → 市場燈號（§5.5）→ 政策劇本 → 最快進場時點。
-6. **Final Rewrite**（§7）：先砍 → 寫第十五章（AI 區）→ 佐證區（五～十四章）→ 名詞小辭典 → 一般人區（四 → 三 → 二 → 一 → 〇；最後寫最重要的〇章，因為它必須是全文的濃縮）→ 前置資訊條；寫作中可跑 `python3 <TOOLS> check --cc {cc} --file <草稿> --draft`。
-7. **蓋時間戳** → `python3 <TOOLS> check --cc {cc} --file <OUT>`，必須印出 `0 個 FAIL`（結束碼 0）；WARN 不影響結束碼，但要逐項處理或在日誌說明。
-8. **交付**（§8）。
+6. **房價走勢圖**：`python3 <SKILL>/scripts/real_house_price_chart.py --cc {cc}`，每輪重畫；印出的圖片行與 📈 行照抄進第一章。三層資料來源與失敗處理見 `references/chapter_guide.md`「房價走勢圖」。
+7. **Final Rewrite**（§7）：先砍 → 寫第十五章（AI 區）→ 佐證區（五～十四章）→ 名詞小辭典 → 一般人區（四 → 三 → 二 → 一 → 〇；最後寫最重要的〇章，因為它必須是全文的濃縮）→ 前置資訊條；寫作中可跑 `python3 <TOOLS> check --cc {cc} --file <草稿> --draft`。
+8. **蓋時間戳** → `python3 <TOOLS> check --cc {cc} --file <OUT>`，必須印出 `0 個 FAIL`（結束碼 0）；WARN 不影響結束碼，但要逐項處理或在日誌說明。
+9. **交付**（§8）。
 
 ## 3. 資料、記憶與研究
 
@@ -82,7 +83,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 一般人區（零術語，約 3 分鐘）：
 - 前置：≤ 7 行
 - 〇、30 秒看結論：≤ 10 行
-- 一、房市景氣溫度計：≤ 28 行
+- 一、房市景氣溫度計：≤ 32 行
 - 二、房地產信託整體適合買嗎：≤ 24 行
 - 三、最重要的好消息與壞消息：≤ 24 行
 - 四、接下來盯這 3 件事：≤ 6 行
@@ -103,7 +104,7 @@ argument-hint: "<國家代碼：jp | hk | tw | us | sg …>"
 AI 區（全檔最後；第七、八、十、十一、十三、十四章最後一行用 `#ai-N` 連過來）：
 - 十五、給 AI 看（投資人可以略過）：≤ 190 行
 
-合計 588 行。每章行數＝`##` 標題到下一個 `##` 前一行，空行也算；標題前 1 個空行，清單內不留空行。
+合計 592 行。每章行數＝`##` 標題到下一個 `##` 前一行，空行也算；標題前 1 個空行，清單內不留空行。
 **不重複**：同一件事在一般人區只寫一次（〇章寫結論、一～四章各管一件事），佐證區只補數字與來源，不重抄一般人區的句子；同一數字最多出現「一般人區一處＋佐證區一處」。
 
 ### 4.2 一般人區（〇～四章；品質權重最高）

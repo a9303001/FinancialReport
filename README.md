@@ -79,6 +79,7 @@ FinancialReport/
 ├── JpReitScreenerResult/          # 日股 REIT 殖利率篩選結果（Analysis/Reit_Jp.md 產出）
 ├── <cc>_state/                    # 國家層級 REIT 情報（如 jp_state、hk_state；collectState 收集、stateAnalysis 分析；只留最近 1 個月發布的資料）
 │   ├── AnalysisResult.md          #   該國房地產景氣 × REIT 深度分析（有就先讀）
+│   ├── RealHousePrice.png         #   扣掉物價後的房價指數走勢圖（近 20 年，給人看）
 │   ├── 0.Index.md                 #   資料索引（自動產生）
 │   ├── <yyyyMM>_<CC>_輿情新聞.md   #   月度輿情與新聞彙整
 │   └── <yyyyMMdd>_<類型>_<來源>_<標題>.md  # 單篇新聞／報告／官方數據（已轉 Markdown）
@@ -176,7 +177,7 @@ https://raw.githubusercontent.com/a9303001/FinancialReport/master/<已編碼資�
 | `Convert2md` | PDF 轉 Markdown（MCP `convert_pdf_to_markdown`）；加 `--html` 轉 SEC HTML／iXBRL；檢查亂碼、刪除失敗檔並產生報告；可只轉指定資料夾 |
 | `ArrangePublicOpinionMd` | 清掉過期的財報與輿情檔（期限見 [`index.md` §3](index.md#s3)），並把零散輿情 `.md` 依年份合併成 `{YYYY}_PublicOpinion.md`；`--dry-run` 可預覽 |
 | `collectState` | `jp /collectState`、`hk /collectState`：收集該國最近 1 個月的總經／房地產／REIT 數據、報告、新聞與輿情（hk 加中國房地產）到 `<cc>_state/`，並刪掉更舊的；只收集不分析 |
-| `stateAnalysis` | `jp /stateAnalysis`、`hk /stateAnalysis`：判斷該國房地產景氣，只對 REIT 整體市場給燈號與進場時點（個別 REIT 用 `StockAnalysis`），整份重寫 `<cc>_state/AnalysisResult.md` |
+| `stateAnalysis` | `jp /stateAnalysis`、`hk /stateAnalysis`：判斷該國房地產景氣，只對 REIT 整體市場給燈號與進場時點（個別 REIT 用 `StockAnalysis`），整份重寫 `<cc>_state/AnalysisResult.md`，並重畫房價走勢圖 `RealHousePrice.png` |
 | `sector-router` | 產業分流：分析任何個股時先載入；有 `sector.md` 就直接採用，沒有就依最新財報判定產業（可多個）並自動生成，載入對應 `sector-*` 並套用共通框架；已存在的 `sector.md` 只由 `Routines_StockAnalysis.md` 更新 |
 | `sector-*`（18 個） | 各產業的必看 KPI、附註、紅旗與評價方法；完整清單與涵蓋範圍見 `sector-router` §4 |
 | `InvestFolder` | 說明 `Invest/checkSheet.xlsx` 的結構，並用 `scripts/invest_folder.py summary` 輸出持股、交易摘要、實收股利與成本殖利率；只讀，不改活頁簿 |
