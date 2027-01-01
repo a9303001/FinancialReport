@@ -38,6 +38,10 @@ Read order for a single company (same as `index.md` §5):
 - [Japan](https://raw.githubusercontent.com/a9303001/FinancialReport/master/jp_state/AnalysisResult.md): Japan property cycle and whether J-REITs as a whole are worth buying now.
 - [Hong Kong / China](https://raw.githubusercontent.com/a9303001/FinancialReport/master/hk_state/AnalysisResult.md): Hong Kong and mainland China property cycle and the Hong Kong REIT market as a whole.
 
+## Global valuation charts
+
+- [IndexChart](https://raw.githubusercontent.com/a9303001/FinancialReport/master/IndexChart/IndexChartResult.md): Long-run charts with commentary — CAPE for TW / HK / CN / JP / US equities, REIT valuation for HK / US / JP, and real house prices for HK / TW / JP / US / CN.
+
 ## Optional
 
 - [Routines_collectStk.md](https://raw.githubusercontent.com/a9303001/FinancialReport/master/Routines_collectStk.md): Daily rotation table — the single source of truth for which companies are tracked and on which day of the month they refresh.

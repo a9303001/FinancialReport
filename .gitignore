@@ -5,6 +5,8 @@
 
 # Claude Code 個人授權紀錄（每台電腦各自產生，可能含指令內容）
 settings.local.json
+# 個人指令檔：有它時 Claude Code 就不讀 AGENTS.md
+CLAUDE.local.md
 
 # Claude Code 子代理的獨立工作區（整份 repo 的副本）
 .claude/worktrees/

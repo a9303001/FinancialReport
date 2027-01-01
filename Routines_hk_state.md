@@ -1,6 +1,6 @@
 # Routines — 香港（含中國房地產）國家層級 REIT 情報
 
-> **目的**：更新 `hk_state/` 最近 1 個月的原始資料，再整份重寫 `hk_state/AnalysisResult.md`。
+> **目的**：更新 `hk_state/` 最近 1 個月的原始資料，再整份重寫 `hk_state/AnalysisResult.md`，並重畫房價走勢圖 `hk_state/RealHousePrice.png`。
 > **執行模式**：全自動，中途不停下來問使用者。依序執行，前一步做完才做下一步，因為分析要讀剛收好的資料。
 > **執行 Skill**：有 `Skill` 工具就呼叫它；沒有（例：Gemini）就直接讀 `.claude/skills/<Skill 名稱>/SKILL.md` 照做。
 

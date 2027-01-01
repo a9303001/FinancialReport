@@ -61,9 +61,9 @@ git ls-files .claude ':(glob)*'      # .claude/ 全部檔案＋根目錄全部�
 
 ### 1.2 不可動
 
-- **不建立 `CLAUDE.md`**：使用者 2026-12-24 刻意刪除，共通規則只放 `AGENTS.md`。
+- **不建立 `CLAUDE.md`、`CLAUDE.local.md`**：使用者 2026-12-24 刻意刪除，共通規則只放 `AGENTS.md`；有其中一個時 Claude Code 預設就不讀 `AGENTS.md`（`check` 會擋）。
 - **公司資料夾**（根目錄 `<代號><名稱>/`、`UHS/`、`CF/`、`EVTC/`、`AES-KY/`）與 `History/`。
-- **其他資料夾**：`Analysis/`、`Prompt/`、`hk_state/`、`jp_state/`、`*ScreenerResult/`、`Invest/`、`.github/`、`Log/`（本任務的報告除外）。
+- **其他資料夾**：`Analysis/`、`Prompt/`、`hk_state/`、`jp_state/`、`*ScreenerResult/`、`IndexChart/`、`Invest/`、`.github/`、`Log/`（本任務的報告除外）。
   - 例外：你的修改讓這些資料夾裡的引用失效時，只修那個引用，並寫進報告。
 
 ---
@@ -294,6 +294,7 @@ Windows 用 `python` 代替 `python3`；下列指令用 bash 執行（Windows �
 ### 步驟 0 — 同步與基準線
 
 ```bash
+[ "$(git rev-parse --is-shallow-repository)" = true ] && git fetch --unshallow origin master   # 雲端淺層 clone 要先補齊，否則找不到上次的 commit 與報告
 git fetch origin master && git merge --no-edit origin/master
 git update-ref refs/rewritedocs/base HEAD         # 記住改前版本；存在 git 裡，換 shell 也讀得到
 git log --oneline -5 --grep=RewriteDocs          # 看上次做到哪
@@ -304,8 +305,8 @@ python3 .claude/scripts/docs_check.py unused     # 沒在用的條目清單
 
 - 跑 §2.6 第 2 點的三個指令，記下改前的數字；超過 800 行或 46,080 bytes 的 `.md` 這次一定要處理完，列為該組的第一件事。
 - 核對 §2.6 第 1 點列的官方文件，讀取表與上限有變就先改本檔。
-- 雲端是淺層 clone 時先跑 `git fetch --unshallow origin master`，否則 `git log` 找不到上次的 commit 與報告。
-- 讀最近一份 `Log/RewriteDocs_Summary_*.md`（被刪就用 `git log -- Log/` 找），把「未完成」「沒有修改的檔」「待使用者確認」列進這次的待辦；上次沒改到的檔這次優先看。
+- 讀最近一份 `Log/RewriteDocs_Summary_*.md`，把「未完成」「沒有修改的檔」「待使用者確認」列進這次的待辦；上次沒改到的檔這次優先看。
+  - 檔案已被刪除時從 git 取回：先跑 `git log --diff-filter=A --format=%h --name-only -3 -- 'Log/RewriteDocs_Summary_*'` 找 commit，再跑 `git show <commit>:<檔名>`。
   - 找不到就當作沒有上次的待辦，在報告總覽寫明，照常全做。
 - 如果有另一個 session 正在做同一件事（open PR 或遠端分支有 `docs(RewriteDocs)` commit），就以它的結果為起點，先做它沒改的檔。
 - 基準線有錯就先修，不是你造成的也一起修好；鏡像不同時依 §4 第 5 條。
@@ -320,10 +321,12 @@ python3 .claude/scripts/docs_check.py unused     # 沒在用的條目清單
 
 可以把 B～F 組分給子代理平行做：每個只改自己那組的 `.claude/` 檔，不跑 `sync`、不 commit；主代理看過 `git diff` 後才依步驟 3 驗證並 commit，因為同時同步會互相蓋掉。
 
+子代理新增的稅率、法規與日期，主代理要抽查官方原文；只看到搜尋摘要的在檔內標 `[未驗證]`，因為個股分析會直接引用。
+
 | 組 | 檔案 | 重點 |
 | --- | --- | --- |
 | A | `AGENTS.md`、`github` | 共用規則；規則內容不變；守住 24,000 bytes |
-| B | `sector-router`、18 個 `sector-*` | 骨架一致；優先 KPI 明確；法規與生效日現在還對 |
+| B | `sector-router`、18 個 `sector-*` | 骨架一致；優先 KPI 明確；法規與生效日現在還對；`sector-router/references/us_tariffs.md` 每次重查 |
 | C | `edinet`、`edgar`、`hkexnews`、`mops` | 四個寫法一致；和腳本相符；經驗庫只留有在用的 |
 | D | `collectStk`、`Convert2md`、`ArrangePublicOpinionMd`、`InvestFolder` | 守住行數上限；`collectStk/references/` 逐條查有沒有在用 |
 | E | `StockAnalysis` | `SKILL.md` 只留規則與流程，新細節寫進 `references/`（`fcf`、`reit_dpu`、`writing_rules`、`layout`、`final_check`） |
@@ -345,7 +348,7 @@ git commit -m "docs(RewriteDocs): B sector skills 補優先 KPI"
 ```
 
 - 每組 `git add` 之後、commit 之前跑一次 §2.6 第 2 點的指令，這一組的 `.md` 不可出現在輸出裡。
-- `check` 會跑全部 Skill 的自我檢查（下載 Skill 是離線版）、設定檔、frontmatter、行數上限、輪替表、公司數與 `index.md` §9 網址、重複標題與鏡像。
+- `check` 會跑全部 Skill 的自我檢查（下載 Skill 是離線版）、設定檔、frontmatter、行數上限、輪替表、公司數與 `index.md` §9 網址、根目錄資料夾說明、重複標題與鏡像。
 - `check` 也會擋超過上限的 `.md`（800 行、46,080 bytes；`AGENTS.md` 與 `SKILL.md` 本文 24,000 bytes），以及「`檔名` §N」指到不存在章節的引用；`Log/` 的報告不在 `check` 範圍，要自己用 `wc -lc` 量。
 - `lost` 一次只比一個檔，搬到別檔的內容也會列成不見；在新檔找得到就算沒漏。
 - commit 訊息必須以 `docs(RewriteDocs)` 開頭，因為步驟 4 靠它找出這次改過的檔。

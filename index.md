@@ -13,7 +13,7 @@ content_type: "plain Markdown (UTF-8), no PDF parsing required"
 active_companies: 32
 archived_companies: 29
 ai_crawlers_allowed: true
-last_updated: "2026-12-29"
+last_updated: "2027-01-01"
 schema_version: "3.0"
 ---
 
@@ -31,7 +31,7 @@ schema_version: "3.0"
   "encodingFormat": "text/markdown",
   "isAccessibleForFree": true,
   "keywords": "annual report, quarterly report, 10-K, 10-Q, fundamental analysis, REIT, Taiwan stocks, US stocks, Japan stocks, Hong Kong stocks, LLM context, AI readable",
-  "dateModified": "2026-12-29",
+  "dateModified": "2027-01-01",
   "dataset": {
     "@type": "Dataset",
     "name": "Per-company filing and analysis folders",
@@ -81,7 +81,7 @@ archived_folders: 29               # History/
 markets:         [TW, US, JP, HK]
 best_first_read: <FOLDER>/AnalysisResult.md   # 最新結論，比整包年報省約 90% token
 url_template:    {raw_base}/{FOLDER_percent_encoded}/{FILE}.md
-last_updated:    2026-12-29
+last_updated:    2027-01-01
 ```
 
 ---
@@ -133,8 +133,8 @@ last_updated:    2026-12-29
 | :--- | :--- | :-: |
 | `AnalysisResult.md` | **最新深度分析報告**（結論、估值、每股化數據、風險／利多；第一行是更新時間戳） | ★★★ 先讀這個 |
 | `*_PublicOpinion.md` | 年度**輿情彙整總檔**（合併當年所有月度討論區／新聞） | ★★★ |
-| `*_AnnualReport_*.md`（新制）、`*_annual_*.md`、`*年年報.md`、`*_FY*_annual_results.md`、`*_10K_*.md` | 年報全文（Annual Report／10-K／有価証券報告書） | ★★ |
-| `*_Quarter_*Q*.md`（新制）、`*_quarter_*Q*.md`、`*_10Q_*.md`、`*_QuarterlyReport_*.md`、`*_quarterly_report.md` | 季報全文（Quarterly／10-Q） | ★★ |
+| `*_AnnualReport_*.md`（新制）、`*_annual_*.md`、`*年年報.md`、`*_FY*_annual_results.md`（日股全年業績）、`*_10K_*.md` | 年報全文（Annual Report／10-K／有価証券報告書） | ★★ |
+| `*_Quarter_*Q*.md`（新制）、`*_quarter_*Q*.md`、`*_10Q_*.md`、`*_QuarterlyReport_*.md`、`*_quarterly_report.md`、`*_FY*_Q*_results.md` | 季報全文（Quarterly／10-Q） | ★★ |
 | `*_interim_*.md`、`*_Interim*.md`、`*中期業績公告.md`、`*_Quarter_*H1*.md` | 港股中期報告（Interim Report）或中期業績公告 | ★★ |
 | `*有価証券報告書*.md`、`*決算短信*.md` | 日股原檔名的年報（有価証券報告書）與決算速報；短信的期別看檔名寫的「第N四半期」，沒寫就是全年 | ★★ |
 | `<小寫代號>-<YYYYMMDD>.md`（例：`evtc-20251231.md`） | 美股 SEC 原檔名；日期是期末日，年底是 10-K，其他季底是 10-Q | ★★ |
@@ -143,7 +143,7 @@ last_updated:    2026-12-29
 | `*_EDINET.md`（日股）、`*_EDGAR.md`（美股）、`*_HKEX.md`／`*_EN.md`（港股，`_EN` 是英文版）、`*_MOPS.md`（台股） | 與既有同名檔的文件種類（或語言）不同時另存的官方詳細版；兩份並存，內容不同 | ★★ |
 | `*_輿情新聞.md`（前綴 `YYYYMM`） | 單月輿情／新聞原始檔（已併入 `*_PublicOpinion.md`） | ★ |
 | `yyyyMMddHH.md`、`yyyyMMddHHmm.md`（10／12 碼，可帶 `_n`） | 手機存檔的單篇貼文／文章原文（雪球、note 等），由 `ArrangePublicOpinionMd` 併入 `*_PublicOpinion.md` | ★ |
-| 13 碼純數字 `.md`（例：`2026042200516.md`） | 港交所 HKEX 原始編號檔名的公告或報告（年報、通函等），看內文判斷種類 | ★ |
+| 13 碼純數字 `.md`（例：`2026042200516.md`）、`ltn<編號>.md` | 港交所 HKEX 原始編號檔名的公告或報告（年報、通函等），看內文判斷種類 | ★ |
 | `*_Official_IR.md` | 公司官方 IR 公告整理 | ★ |
 | `*_AI1*.md`、`*_AI3*.md`、`*_AIA*.md`、`*_AIC*.md` | 台股公開資訊觀測站季報／年度財報原檔（開頭 `202601` = 2026 Q1），檔名可能帶下載時間戳；同期別有 `*_Quarter_*` 就讀那份 | ★ |
 | `*F04*.md`、`*FE4*.md`、`*FE6*.md` | 台股股東會年報原檔（`F04` 中文；`FE4`、`FE6` 英文）；開頭 4 碼是年度 | ★ |
@@ -151,7 +151,7 @@ last_updated:    2026-12-29
 | `sector.md` | 給 AI 讀的公司簡介與產業分類：屬於哪些 `sector-*` 產業 Skill（可多個；≤ 20 行；不存在時自動生成，只由 `Routines_StockAnalysis.md` 更新） | ★★ 分析前讀，決定載入哪些產業 Skill |
 | `orange.md`／`Orange.md` | 補充筆記 | ☆ |
 
-- **沒有 `AnalysisResult.md` 時**：直接從年報與季報讀起，並在回覆註明「本資料庫尚無該公司分析檔」。2026-12-29 實測：現役 32 家都有；封存公司有 7 家沒有（§9.2 標 *無分析檔* 者）。
+- **沒有 `AnalysisResult.md` 時**：直接從年報與季報讀起，並在回覆註明「本資料庫尚無該公司分析檔」。2027-01-01 實測：現役 32 家都有；封存公司有 7 家沒有（§9.2 標 *無分析檔* 者）。
 - **結果檔版面**：`AnalysisResult.md` 與各榜單每章只放給人看的內容；計算過程、逐則來源、口徑、待補清單集中在檔尾「給 AI 看」，章末連結 `#ai-N` 可跳過去（規則見 `AGENTS.md`「六」）。
 - **年份判讀**：檔名的 4 位數字是會計年度或報告年度（例：`02318_AnnualReport_2025.md` = 2025 年報）。日股會計年度跨年，所以 `7203_Quarter_2027Q1.md` 是 FY2027 第一季，不是未來資料。
 - **保存期限**：根目錄公司資料夾只留期末日在 3 年內的年報與輿情彙整、1 年內的季報／半年報（每家保底留最新 2 期年報＋1 期季報），由 `ArrangePublicOpinionMd` 清理；更舊的期別請改查官方來源或 git 歷史。`History/` 不清理。
@@ -221,6 +221,7 @@ last_updated:    2026-12-29
 | `Log/` | 排程執行紀錄與彙總報告 |
 | `Prompt/` | 維護規則（`prompt.md`：兩張輪替表必須同步）與參考文件 |
 | `Analysis/` | 選股（`gemini_StkScreener.md`）、REIT 殖利率篩選（`Reit_Hk.md`、`Reit_Jp.md`）、持股追蹤（`MyBuy*`）的 routine 與結果檔 |
+| `IndexChart/` | 總經與估值長期圖表：五大股市 CAPE、港美日 REIT 估值、五地實質房價共 13 張 PNG。先讀 `IndexChartResult.md`（判讀）；由 `IndexChart.md` 排程產出，程式與原始資料在 `material/` |
 | `.claude/skills/`、`.agents/skills/` | Skill 定義（兩份內容相同，供不同 agent 載入；只編輯 `.claude/`） |
 | `.claude/scripts/` | 維護工具：`docs_check.py`（檢查文件、章節引用、鏡像與輪替表，並列出沒在用的站點條目）、`playwright-mcp.mjs`（啟動瀏覽器 MCP） |
 
@@ -405,9 +406,10 @@ A: 不算。這是公開資訊整理與研究筆記，資料可能延遲或有�
 | `Routines_*.md` | 排程任務：每日輪替收集（`collectStk`）、每日深度分析（`StockAnalysis`）、根目錄 ↔ `History/` 歸檔同步（`Move2History`）、日港國家層級 REIT 情報（`jp_state`／`hk_state`）、文件重寫（`RewriteDocs`） |
 | `hourAnalysis.md` | 臨時指定的個股分析任務清單 |
 | `Analysis/Reit_Hk.md`、`Analysis/Reit_Jp.md` | 港股／日股 REIT 殖利率篩選 routine |
+| `IndexChart/IndexChart.md` | 五大股市 CAPE、三地 REIT 估值與五地實質房價圖表 routine，結果在 `IndexChart/IndexChartResult.md` |
 
 ---
 
-© Financial Report Analysis · Last updated 2026-12-29
+© Financial Report Analysis · Last updated 2027-01-01
 **免責聲明**：本資料庫內容為公開資訊整理與研究筆記，非投資建議。資料可能延遲或有誤，投資有風險，請自行查證。
 **Disclaimer**: Research notes compiled from public filings. Not investment advice. Data may be delayed or inaccurate — verify independently.
