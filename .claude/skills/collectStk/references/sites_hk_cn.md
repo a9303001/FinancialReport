@@ -23,8 +23,9 @@
   - 做法：**A 股公告／季報第一站**（子公司為 A 股時也適用，如 3445 ↔ 688432），JSON，`curl` 可讀；取 `list[].notice_date`、`art_code`、`title`。
   - 限制：帶其他網域的 `Referer`（例：`finance.sina.com.cn`）會回 HTTP 567，所以不加 `Referer`。
   - PDF：`https://pdf.dfcfw.com/pdf/H2_{art_code}_1.pdf`，`curl` 可直接下載、`pdftotext` 0 個 `(cid:`。
-- **上證 e 互動／上證路演中心**（A+H 股，如 00883 ↔ 600938）[2026-12]
+- **上證 e 互動／上證路演中心**（A+H 股，如 00883 ↔ 600938）[2027-01]
   - 做法：Exa `web_search_exa`（query 寫「上证e互动 {A股簡稱} {A股代碼} 董秘回答 {年月}」），可取 `sns.sseinfo.com/company.do?uid=...` 與 `roadshow.sseinfo.com` 業績說明會的問答全文與回覆時間；減值、復產、回購這類公告沒寫的事最有用。依 §3.6 標註為索引。
+  - 業績說明會全文：`firecrawl_scrape`（markdown）抓 `equibles.com/stocks/xshg/{A股代碼}/calls/{年}-q{季}`，是上證路演中心問答的完整轉載（00941 的 2026 Q3 實測），數字仍要與本機財報核對。
 
 ### 新聞與報價
 
@@ -34,14 +35,14 @@
   - 異動快訊：`aastocks.com/tc/stocks/news/aamm-content/{id}/price-dropped`（`id` 前 6 碼為 yyMMdd）不在個股新聞列表內 → 用 `WebSearch`「{公司名} {代號} 急跌 {月日}」找網址，`curl -L` 可取標題與分鐘級時間；約 3 週後頁面只剩框架，只能引用搜尋標題。
   - 發布時間：取單篇 HTML 內第一個 `ConvertToLocalTime({dt:'yyyy/MM/dd HH:mm'`；內文的股價與沽空比率是開頁當天的即時值，Exa 也會拿它誤標日期（例：NOW.1517721 花旗報告實為 2026-04-15，被標成 2026-12-25）。
   - 限制：`/hk-stock-news/2` 回傳與第 1 頁相同，無法翻頁。
-- **富途新聞列表** `futunn.com/hk/stock/{5碼}-HK/news` [2026-11]
+- **富途新聞列表** `futunn.com/hk/stock/{5碼}-HK/news` [2027-01]
   - 做法：`curl` 有 SSR 時解析 `li.news-item` 的 `news-title`、`news-source` 與時間 span（已是香港時間，不換算）。
   - 只回約 11KB `<title>Document` JS 外殼時：直接改 Playwright，snapshot 存在 `.playwright-mcp/page-*.yml`，用 `grep "link "` 取各則標題、摘要、來源與時間（UTC，+8 小時）。
   - 限制：只列最新 20 則（財報後熱門期約 1~2 天，冷門期約 1 個月），較早期間改看 AAStocks／股吧；很多連結只指向騰訊通用殼頁（無文章 ID）；智通回購/CCASS 快訊偶爾漏日，要與 HKEX 披露交叉核對。
 - **富途內文與個股頁** `news.futunn.com/hk/post/*`、`/quote`、`/announcement` [2026-10]
   - 做法：都是 JS 外殼，內文用 Playwright 可取全文（MT Newswires 文章仍需登入）；渲染出的發文時間是 UTC，+8 小時才是香港時間。`/community` 導向登入頁。
 - **新浪港股新聞** `stock.finance.sina.com.cn/hkstock/news/{代號}.html` [2027-01]
-  - 做法：SSR，`curl`（gb18030 解碼）可讀，含券商研報標題。研報頁 `stock.finance.sina.com.cn/stock/go.php/vReport_Show/kind/search/rptid/{id}/`（SSR，gb18030）正文在 `div.blk_container`、機構/研究員/日期在 `div.creab`。
+  - 做法：SSR，`curl`（gb18030 解碼）可讀，含券商研報標題。研報頁 `stock.finance.sina.com.cn/stock/go.php/vReport_Show/kind/search/rptid/{id}/`（SSR，gb18030）正文在 `div.blk_container`、機構/研究員/日期在 `div.creab`（同名 CSS 規則先出現，要找 `<div class="…"`，不能取第一個符合處）。
   - 報價：`curl -H "Referer: https://finance.sina.com.cn" https://hq.sinajs.cn/list=rt_hk{5碼}`（gb18030），逗號分隔依序為英文名、中文名、開、前收、高、低、現價、漲跌、漲跌%、買、賣、成交額、成交量…日期、時間；yfinance 港股最新一日 OHLC 常為空值，用它補。
   - 限制：只列約 30 則（財報後熱門期約 2 天，冷門期約 1 個月）。
 - **新浪財經內文** `finance.sina.com.cn`、`t.cj.sina.cn`、`cj.sina.cn` [2026-12]
@@ -52,22 +53,22 @@
     2. 轉載全文：智通「港股異動」稿在富途 `news.futunn.com/hk/post/*`；A+H 股的上證報／證券時報轉載稿常在東方財富股吧單篇（§5.5）。
     3. Exa `web_search_exa`（依 §3.6 標註為索引）。
     4. 都沒有才只引用列表標題。
-- **香港經濟日報** `hket.com` [2026-12]
+- **香港經濟日報** `hket.com` [2027-01]
   - 做法：用 `WebSearch` 搭 `allowed_domains: ["hket.com"]` 找網址，再 `firecrawl_scrape`（basic proxy）取標題、作者、發布日期與導言；網址要帶搜尋結果中的完整 slug，只填 `article/{id}` 會全引擎失敗。
   - 限制：後段是會員牆，不必再跑 MCP 鏈；`inews` 回 HTTP 405 真人驗證；`invest.hket.com/article/{id}` 用 `curl` 只拿到外殼（帶完整 slug 用 `firecrawl_scrape` 可取發布時間與導言）；搜尋頁 403 Cloudflare。
 
 ### 輿情
 
-- **moomoo 社區** `moomoo.com/hk/stock/{5碼}-HK/community` [2026-12]
+- **moomoo 社區** `moomoo.com/hk/stock/{5碼}-HK/community` [2027-01]
   - 做法：**直接用 Playwright，且要排在富途新聞之前開**，因為兩站同屬 Futu，連續請求會觸發頻率限制。會導向 `/hant/stock/...`；snapshot 內含作者、`yyyy/MM/dd HH:MM` 時間連結與貼文摘要。
   - 過濾：頁面下半部「Moomoo Insights」與熱門文章是平台推薦、與個股無關，要排除；大型權重股（如 00941）討論流多為恒指覆盤專欄、只把個股當成份股標註，要逐篇確認有無個股論點；冷門港股常數月才一則。
   - 備援：`firecrawl_scrape`（basic、`waitFor: 4000`、markdown），可取得討論流（作者、`MM/dd HH:mm` 或「N小時前」、專欄全文摘要）。被導到 `moomoo.com/403`「Operations too frequent」試 2 次即記 ❌。
   - 無效路徑：Bright Data（403 或 `Document` 外殼）、Apify `rag-web-browser`（只有外殼）、`apify--web-fetch`（60 秒逾時）。
-- **雪球** `xueqiu.com/S/{代號}` [2026-12]
+- **雪球** `xueqiu.com/S/{代號}` [2027-01]
   - 做法：照 §5.6（`firecrawl_scrape` stealth 可取討論流）。
   - 無效路徑：Apify `rag-web-browser` 只拿到 WAF JS 外殼；Playwright 回 HTTP 567「请求异常已被安全策略拦截」；Bright Data 個股頁逾時或只回行情框。
 - **東方財富股吧** `guba.eastmoney.com` [2027-01]：第一頁是 SSR，但會連續回空殼 → 照 §5.5。
-- **LIHKG** [2026-12]
+- **LIHKG** [2027-01]
   - 做法：**先用 `firecrawl_scrape`**（basic、`waitFor: 4000`、markdown）抓 `lihkg.com/search?q={關鍵字}&sort=desc_create_time`，可取標題、作者、相對時間（「N 個月前」）與頁數。
   - 限制：`curl` 只拿到 JS 外殼；Playwright 開搜尋頁與頁內 `api_v2` 都回 403 Cloudflare；`api_v2` 直接打回 `error_code 5` → Firecrawl 不可用就記 ❌，不再試其他工具。
 

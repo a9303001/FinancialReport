@@ -1,7 +1,7 @@
 ---
 company_folder: 00941中國移動
 business: 中國移動（China Mobile，港股 00941）：國營電信，行動／寬頻＋算力（IDC、雲）＋政企智能服務
-updated: 2026-12-25
+updated: 2027-01-02
 basis_period: FY2025 年報＋2026 中期報告＋2026 Q3 季報
 special: []
 sectors:
