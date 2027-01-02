@@ -19,6 +19,8 @@
   - 董事 Form 3A 代碼 1101「purchased」不一定是自掏腰包：先看第 34 欄 Supplementary information，寫「vested … Key Employee Share Purchase Plan」就是員工持股計畫歸屬（例：02318 馬明哲 2026-12-16）。
   - 投行長倉（UBS、JPMorgan）單日跳升要連看隔日申報：02318 的 UBS 12-15 為 8.09%、12-16 即回到 6.96%，媒體只報前半段會誤導。
   - 代碼 1201「sale」搭代價 3102「Assets other than cash」：要看大股東 Form 2 第 27 欄 Supplementary information（例：春泉管理人以基金單位派實物股息）；新浪／智通自動快訊一律寫成「減持」，不可直接當市場拋售。
+  - 代碼 1305（Mercuria、RCA 申報）搭 1104／身分 2106（銀行申報）：是大股東把單位質押給銀行，淡倉增加不是放空或賣出；用質押權人那份 Form 2 的 Box 18／19 算質押總量與占比（例：01426 的 SMBC 2026-12-22 由 22.37% 升到 25.28%）。
+  - 大股東是日本上市公司時（01426 的 Mercuria，7347），用 Exa 查「{公司日文名} {代碼} {年月} お知らせ」，可取 `shikiho.toyokeizai.net/files/tdnet/` 的 TDnet 公告全文，補港交所表格沒寫的資金與股權背景。
 - **東方財富公告 API** `np-anotice-stock.eastmoney.com/api/security/ann?sr=-1&page_size=40&page_index=1&ann_type=A&client_source=web&stock_list={A股代碼}` [2027-01]
   - 做法：**A 股公告／季報第一站**（子公司為 A 股時也適用，如 3445 ↔ 688432），JSON，`curl` 可讀；取 `list[].notice_date`、`art_code`、`title`。
   - 限制：帶其他網域的 `Referer`（例：`finance.sina.com.cn`）會回 HTTP 567，所以不加 `Referer`。
